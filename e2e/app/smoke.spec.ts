@@ -77,7 +77,14 @@ test('the built app opens, shows music and its sign-in button works', async () =
     const page = await mainPage(browser);
     // Not the sidebar: it folds away on a small screen, such as a build machine's.
     await expect(page.getByRole('searchbox')).toBeVisible();
-    await showsMusic(page);
+    try {
+      await showsMusic(page);
+    } catch (error) {
+      // Nobody can watch a build machine: keep what was on the screen.
+      process.stdout.write(`${await page.locator('body').ariaSnapshot()}\n`);
+      await page.screenshot({ path: test.info().outputPath('failure.png') });
+      throw error;
+    }
 
     const bar = page.getByRole('banner');
     const signIn = bar.getByRole('button', { name: 'Увійти' });
