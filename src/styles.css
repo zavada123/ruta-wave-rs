@@ -1135,3 +1135,280 @@ h2 {
   translate: -50% 0;
   pointer-events: none;
 }
+
+/* The pages of albums, artists, playlists and shows. */
+.column:has(> .entity:not([data-kind='artist'])) {
+  background: linear-gradient(#3d3d3d, transparent 400px);
+}
+
+.entity {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.entity > .shelf + .shelf {
+  margin-top: 24px;
+}
+
+.entity-header {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: end;
+  gap: 32px;
+}
+
+.entity-header > .artwork {
+  width: 240px;
+  height: 240px;
+  border-radius: 8px;
+}
+
+.entity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.entity-text h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@container (max-width: 640px) {
+  .entity-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .entity-header > .artwork {
+    width: 160px;
+    height: 160px;
+  }
+}
+
+.entity-owners {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.entity-line {
+  color: var(--text-secondary);
+}
+
+.entity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.entity-actions .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--surface-inverse);
+  color: var(--text-on-inverse);
+}
+
+.round-play {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-inverse);
+  color: var(--text-on-inverse);
+}
+
+.round-play svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+.icon.round {
+  width: 40px;
+  height: 40px;
+  background: var(--surface-fill);
+}
+
+.filter {
+  box-sizing: border-box;
+  width: 200px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.expandable {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.expandable p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.expandable p[data-expanded='true'] {
+  display: block;
+}
+
+.hero {
+  position: relative;
+  height: min(360px, 45vh);
+  margin: -24px -32px 0;
+  overflow: hidden;
+}
+
+.hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero h1 {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 48px 32px 16px;
+  background: linear-gradient(transparent, var(--theme-base));
+}
+
+.empty-note {
+  padding: 16px 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* A name inside a card or row opens its page; it sits above the button that covers them. */
+.credit {
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  text-align: left;
+}
+
+.credit:hover {
+  text-decoration: underline;
+}
+
+.play-corner {
+  z-index: 2;
+}
+
+.play-art {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+}
+
+.play-art svg {
+  fill: currentcolor;
+}
+
+.track:hover .play-art,
+.play-art:focus-visible {
+  opacity: 1;
+}
+
+.rank {
+  position: relative;
+  height: 32px;
+}
+
+/* Without a picture, the play button and the bars of the current track take the number's place. */
+.rank .play-art,
+.rank .play-mark {
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.track[data-selected='true'] {
+  background: var(--surface-raised);
+}
+
+.track[data-unavailable='true'],
+.card-item[data-unavailable='true'] {
+  opacity: 0.5;
+}
+
+/* Playlists can run to thousands of rows; only those in sight are laid out. */
+.entity .rows > .track {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+.entity .rows > .track.episode {
+  align-items: flex-start;
+  height: auto;
+  padding: 8px;
+  contain-intrinsic-size: auto 112px;
+}
+
+.episode-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.heard {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+.heard svg {
+  width: 14px;
+  height: 14px;
+}
+
+.heard-part {
+  width: 240px;
+  max-width: 100%;
+  height: 3px;
+  appearance: none;
+  border: 0;
+  background: var(--surface-fill);
+}
+
+.heard-part::-webkit-progress-bar {
+  background: var(--surface-fill);
+}
+
+.heard-part::-webkit-progress-value {
+  background: var(--text-secondary);
+}

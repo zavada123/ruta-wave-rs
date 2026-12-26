@@ -11,6 +11,7 @@ const song: Item = {
   title: 'Обійми',
   artists: [{ name: 'Океан Ельзи', page: { browseId: 'UC1' } }],
   explicit: false,
+  available: true,
 };
 
 const idle: View = {
@@ -107,7 +108,7 @@ test('knows what each item plays and writes times', () => {
     ...song,
     target: { kind: 'playlist', page: { browseId: 'VLPL1' }, playlistId: 'PL1' },
   };
-  expect(playRequestOf(list)).toEqual({ kind: 'list', playlistId: 'PL1' });
+  expect(playRequestOf(list)).toEqual({ kind: 'list', playlistId: 'PL1', params: null });
   expect(playRequestOf({ ...song, target: { kind: 'artist', page: { browseId: 'UC1' } } })).toBe(
     null,
   );

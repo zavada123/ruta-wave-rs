@@ -58,7 +58,10 @@
     "explicit": false,
     "duration": null,
     "rank": null,
-    "stripe": null
+    "stripe": null,
+    "available": true,
+    "description": null,
+    "played": null
   },
   "results": {
     "kind": "grouped",
@@ -89,7 +92,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQIIAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -120,7 +126,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQIQAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -153,7 +162,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQIYAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -177,7 +189,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQIgAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -210,7 +225,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgeKAQQoAEABahIQBRAJEBAQAxAEEAoQDhAVEBE%3D"
@@ -242,7 +260,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQJQAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -263,7 +284,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQJIAWoSEAUQCRAQEAMQBBAKEA4QFRAR"

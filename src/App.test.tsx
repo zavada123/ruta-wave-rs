@@ -17,6 +17,7 @@ const explore: Page = {
           title: 'Чарти',
           artists: [],
           explicit: false,
+          available: true,
         },
       ],
     },

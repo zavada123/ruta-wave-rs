@@ -6,8 +6,8 @@ Kruhlyk. The logo and colours are RutaWave's, used under its MIT license. This p
 affiliated with or endorsed by its author, Google or YouTube.
 
 **Status:** early. The window layout, guest mode, signing in with Google, Home, Explore, charts,
-search and playback with a player bar work. Album, artist, playlist and podcast pages, the
-library, the queue, lyrics and likes are not built yet.
+search, album, artist, playlist and podcast pages, and playback with a player bar work. The
+library, the queue, lyrics, context menus and likes are not built yet.
 
 ## Requirements
 

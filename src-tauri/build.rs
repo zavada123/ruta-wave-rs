@@ -11,6 +11,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "sign_out",
         "browse",
         "browse_more",
+        "entity",
+        "list_more",
         "search",
         "search_more",
         "player_subscribe",

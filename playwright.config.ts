@@ -19,7 +19,7 @@ export default defineConfig({
       // The real app on Windows, driven through WebView2. Build it first; run by hand.
       name: 'app',
       testDir: 'e2e/app',
-      timeout: 180_000,
+      timeout: 240_000,
     },
   ],
   webServer: {

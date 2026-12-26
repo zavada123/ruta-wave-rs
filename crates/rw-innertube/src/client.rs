@@ -6,13 +6,15 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
-use rw_domain::catalog::{BrowseTarget, CountryCode, Page, Query, SearchPage, Token};
+use rw_domain::catalog::{
+    BrowseTarget, CountryCode, Entity, EntityKind, ListPart, Page, Query, SearchPage, Token,
+};
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use tokio::sync::OnceCell;
 
-use crate::{next, page, search};
+use crate::{entity, next, page, search};
 
 const SITE: &str = "https://music.youtube.com";
 const CHARTS: &str = "FEmusic_charts";
@@ -214,6 +216,62 @@ impl Client {
         search::search(&answer).ok_or(Error::Unreadable)
     }
 
+    /// The page of an album, an artist, a playlist or a podcast show.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]. [`Error::Unavailable`] when there is no such page.
+    pub async fn entity(
+        &self,
+        target: &BrowseTarget,
+        credentials: Option<&Credentials>,
+    ) -> Result<Entity, Error> {
+        let parse = match EntityKind::of(target).ok_or(Error::Unavailable)? {
+            EntityKind::Album => entity::album,
+            EntityKind::Artist => entity::artist,
+            EntityKind::Playlist => entity::playlist,
+            EntityKind::Podcast => entity::podcast,
+        };
+        let mut body = json!({ "browseId": target.browse_id.as_str() });
+        insert(&mut body, "params", target.params.as_ref());
+        let answer = self.post("browse", body, credentials).await?;
+        // A private or missing page is a normal answer without contents.
+        if answer.get("contents").is_none() {
+            return Err(Error::Unavailable);
+        }
+        parse(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The next rows of a playlist.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn more_tracks(
+        &self,
+        token: &Token,
+        credentials: Option<&Credentials>,
+    ) -> Result<ListPart, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("browse", body, credentials).await?;
+        entity::more_tracks(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The next episodes of a podcast show.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn more_episodes(
+        &self,
+        token: &Token,
+        credentials: Option<&Credentials>,
+    ) -> Result<ListPart, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("browse", body, credentials).await?;
+        entity::more_episodes(&answer).ok_or(Error::Unreadable)
+    }
+
     /// The first track of a playlist, mix or album, for starting it.
     ///
     /// # Errors
@@ -222,9 +280,11 @@ impl Client {
     pub async fn first_track(
         &self,
         playlist: &PlaylistId,
+        params: Option<&Token>,
         credentials: Option<&Credentials>,
     ) -> Result<VideoId, Error> {
-        let body = json!({ "playlistId": playlist.as_str() });
+        let mut body = json!({ "playlistId": playlist.as_str() });
+        insert(&mut body, "params", params);
         let answer = self.post("next", body, credentials).await?;
         next::first_track(&answer).ok_or(Error::Unavailable)
     }

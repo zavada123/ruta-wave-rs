@@ -62,7 +62,10 @@
     "explicit": false,
     "duration": null,
     "rank": null,
-    "stripe": null
+    "stripe": null,
+    "available": true,
+    "description": null,
+    "played": null
   },
   "results": {
     "kind": "grouped",
@@ -95,7 +98,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQIYAWoSEAUQCRAQEAMQChAEEA4QFRAR"
@@ -116,7 +122,10 @@
             "explicit": false,
             "duration": null,
             "rank": null,
-            "stripe": null
+            "stripe": null,
+            "available": true,
+            "description": null,
+            "played": null
           }
         ],
         "more": "EgWKAQJIAWoSEAUQCRAQEAMQChAEEA4QFRAR"

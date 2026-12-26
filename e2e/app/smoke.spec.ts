@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
+import { chromium, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 // Windows only. Build first with `pnpm tauri build`, then run `pnpm e2e:app`.
 const exe = path.resolve('target/release/rutawave.exe');
@@ -59,7 +59,92 @@ async function plays(page: Page): Promise<void> {
   const first = await title.innerText();
   await bar.getByRole('button', { name: 'Наступний' }).click();
   await expect(title).not.toHaveText(first, slow);
+  await expect(pause).toBeVisible(slow);
+  await obeys(bar);
   await pause.click(slow);
+}
+
+/** Elapsed and total time as the bar shows them, in seconds. */
+async function times(bar: Locator): Promise<{ elapsed: number; total: number }> {
+  const text = await bar.getByTitle('Показати, скільки залишилось').innerText();
+  const seconds = (clock: string): number =>
+    clock.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  const [elapsed = '', total = ''] = text.split(' / ');
+  return { elapsed: seconds(elapsed), total: seconds(total) };
+}
+
+/** Every control of the bar, against what the real page then reports. */
+async function obeys(bar: Locator): Promise<void> {
+  const slow = { timeout: 20_000 };
+  await expect.poll(async () => (await times(bar)).total, slow).toBeGreaterThan(30);
+
+  // A click in the middle of the line moves there; "previous" then starts the track over.
+  await bar.getByRole('slider', { name: 'Позиція відтворення' }).click();
+  await expect
+    .poll(async () => {
+      const { elapsed, total } = await times(bar);
+      return Math.abs(elapsed / total - 0.5) < 0.1;
+    }, slow)
+    .toBe(true);
+  await bar.getByRole('button', { name: 'Попередній' }).click();
+  await expect.poll(async () => (await times(bar)).elapsed, slow).toBeLessThan(20);
+
+  const volume = bar.getByRole('slider', { name: 'Гучність' });
+  const before = await volume.inputValue();
+  await volume.fill('35');
+  await expect(volume).toHaveValue('35', slow);
+  await bar.getByRole('button', { name: 'Вимкнути звук' }).click();
+  await expect(volume).toHaveValue('0', slow);
+  await bar.getByRole('button', { name: 'Увімкнути звук' }).click();
+  await expect(volume).toHaveValue('35', slow);
+  await volume.fill(before);
+
+  for (const [from, to] of [
+    ['Повтор: вимкнено', 'Повтор: усі'],
+    ['Повтор: усі', 'Повтор: один'],
+    ['Повтор: один', 'Повтор: вимкнено'],
+  ] as const) {
+    await bar.getByRole('button', { name: from }).click();
+    await expect(bar.getByRole('button', { name: to })).toBeVisible(slow);
+  }
+
+  const shuffle = bar.getByRole('button', { name: 'Перемішати' });
+  for (const pressed of ['true', 'false']) {
+    await shuffle.click();
+    await expect(shuffle).toHaveAttribute('aria-pressed', pressed, slow);
+  }
+}
+
+/** The pages of an album, its artist and a playlist, from the search results and back. */
+async function opensPages(page: Page): Promise<void> {
+  const main = page.getByRole('main');
+  const back = page.getByRole('banner').getByRole('button', { name: 'Назад' });
+  const rows = main.locator('.entity .rows > li');
+  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const slow = { timeout: 45_000 };
+  const open = async (region: string): Promise<void> => {
+    await main
+      .getByRole('region', { name: region })
+      .getByRole('button', { name: /^Відкрити: / })
+      .first()
+      .click();
+    await expect(rows.first()).toBeVisible(slow);
+  };
+
+  // A track of an album plays on a double click.
+  await open('Альбоми');
+  await rows.first().locator('button[aria-pressed]').dblclick();
+  await expect(bar.getByRole('button', { name: 'Пауза' })).toBeVisible(slow);
+  await bar.getByRole('button', { name: 'Пауза' }).click();
+
+  await main.locator('.entity-owners button').first().click();
+  await expect(main.locator('.hero h1')).toBeVisible(slow);
+  await expect(main.getByRole('region').first()).toBeVisible(slow);
+  await back.click();
+  await back.click();
+
+  await open('Плейлисти');
+  await back.click();
 }
 
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
@@ -87,11 +172,12 @@ async function showsMusic(page: Page): Promise<void> {
   await expect(main.getByRole('combobox', { name: 'Країна' })).toBeVisible(slow);
   await expect(shelves.first()).toBeVisible(slow);
 
-  const box = page.getByRole('searchbox');
+  const box = page.getByRole('searchbox', { name: 'Пошук' });
   await box.fill('Океан Ельзи');
   await box.press('Enter');
   await expect(main.getByRole('region', { name: 'Найкращий результат' })).toBeVisible(slow);
   await plays(page);
+  await opensPages(page);
   await main.getByRole('group', { name: 'Фільтри' }).getByRole('button').nth(1).click();
   await expect(main.getByRole('listitem').first()).toBeVisible(slow);
   await page.keyboard.press('Control+Digit1');
@@ -111,7 +197,7 @@ test('the built app opens, shows music and its sign-in button works', async () =
     const browser = await connect();
     const page = await mainPage(browser);
     // Not the sidebar: it folds away on a small screen, such as a build machine's.
-    await expect(page.getByRole('searchbox')).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Пошук' })).toBeVisible();
     try {
       await showsMusic(page);
     } catch (error) {

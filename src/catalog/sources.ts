@@ -13,7 +13,7 @@ export interface SearchRequest {
 }
 
 /** What `more` adds that is not there yet. */
-function unseen<T>(have: readonly T[], more: readonly T[]): T[] {
+export function unseen<T>(have: readonly T[], more: readonly T[]): T[] {
   const seen = new Set(have.map((entry) => JSON.stringify(entry)));
   return more.filter((entry) => !seen.has(JSON.stringify(entry)));
 }

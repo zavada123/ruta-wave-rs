@@ -6,6 +6,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use rw_domain::catalog::Token;
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::Client;
 use rw_player::{Command, Effect, Engine, PageMessage, View, is_player_navigation};
@@ -66,6 +67,8 @@ pub(crate) enum PlayRequest {
     List {
         /// The list.
         playlist_id: PlaylistId,
+        /// How to queue it, as a shuffle button says.
+        params: Option<Token>,
     },
 }
 
@@ -151,10 +154,13 @@ async fn start(app: &AppHandle, request: PlayRequest) -> Result<(), Failure> {
             playlist_id,
         } => (video_id, playlist_id, true),
         PlayRequest::Episode { video_id } => (video_id, None, false),
-        PlayRequest::List { playlist_id } => {
+        PlayRequest::List {
+            playlist_id,
+            params,
+        } => {
             let first = app
                 .state::<Client>()
-                .first_track(&playlist_id, session.as_ref())
+                .first_track(&playlist_id, params.as_ref(), session.as_ref())
                 .await?;
             (first, Some(playlist_id), false)
         }

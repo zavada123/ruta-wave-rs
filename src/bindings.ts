@@ -15,6 +15,10 @@ export const commands = {
 	browse: (target: BrowseTarget, country: CountryCode | null, options?: InvokeOptions) => __TAURI_INVOKE<PageReply>("browse", { target, country }, options),
 	/** The next part of a page. */
 	browseMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<PageReply>("browse_more", { token }, options),
+	/** Shows the page of an album, an artist, a playlist or a show. */
+	entity: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<EntityReply>("entity", { target }, options),
+	/** The next rows of a long list. */
+	listMore: (list: ListKind, token: Token, options?: InvokeOptions) => __TAURI_INVOKE<ListReply>("list_more", { list, token }, options),
 	/** Searches, optionally with a filter. */
 	search: (query: Query, filter: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search", { query, filter }, options),
 	/** The next part of filtered search results. */
@@ -35,6 +39,26 @@ export const commands = {
 };
 
 /* Types */
+/**  An artist's page. */
+export type ArtistPage = {
+	/**  Their name. */
+	name: string,
+	/**  The large picture at the top. */
+	thumbnail?: string | null,
+	/**  How many follow them, as the site words it. */
+	subscribers?: string | null,
+	/**  Plays their songs shuffled. */
+	shuffle?: Watch | null,
+	/**  A mix that starts from them. */
+	radio?: Watch | null,
+	/**  Songs, albums and the rest. */
+	shelves: Shelf[],
+	/**  Who they are. */
+	description?: string | null,
+	/**  How often they were watched. */
+	views?: string | null,
+};
+
 /**  A page of the catalogue: an album, an artist or a shelf. */
 export type BrowseId = string;
 
@@ -116,6 +140,50 @@ export type Credit = {
 	page: BrowseTarget,
 };
 
+/**  The page of an album, an artist, a playlist or a podcast show. */
+export type Entity = 
+/**  An album with its tracks. */
+{ kind: "album"; 
+/**  The top of the page. */
+header: Header; 
+/**  The tracks, numbered through [`Item::rank`]. */
+tracks: Item[]; 
+/**  Other versions and more to discover. */
+shelves: Shelf[] } | 
+/**  An artist. */
+{ kind: "artist"; 
+/**  Everything on it. */
+artist: ArtistPage } | 
+/**  A playlist. */
+{ kind: "playlist"; 
+/**  The top of the page. */
+header: Header; 
+/**  The first part of the tracks. */
+tracks: Item[]; 
+/**  Asks for the next part of the tracks. */
+continuation?: Token | null; 
+/**  Asks for what the site shows below the tracks. */
+related?: Token | null } | 
+/**  A podcast show. */
+{ kind: "podcast"; 
+/**  The top of the page. */
+header: Header; 
+/**  The first part of the episodes. */
+episodes: Item[]; 
+/**  Asks for the next part. */
+continuation?: Token | null };
+
+/**  The page of an album, an artist, a playlist or a show, or why there is none. */
+export type EntityReply = 
+/**  The page. */
+{ kind: "loaded"; 
+/**  What it holds. */
+entity: Entity } | 
+/**  No page. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
 /**  Why something could not be shown. */
 export type Failure = 
 /**  `YouTube Music` could not be reached or refused to answer. */
@@ -126,6 +194,30 @@ export type Failure =
 "sessionEnded" | 
 /**  The answer, or the app itself, was not as expected. */
 "unexpected";
+
+/**  The top of an album, a playlist or a podcast show. */
+export type Header = {
+	/**  Its name. */
+	title: string,
+	/**  What it is and from when, such as "Album • 1997". */
+	subtitle?: string | null,
+	/**  How many tracks and how long. */
+	details?: string | null,
+	/**  What it is about. */
+	description?: string | null,
+	/**  Cover art, always from a Google image host. */
+	thumbnail?: string | null,
+	/**  Who made it. */
+	owners: Owner[],
+	/**  Marked as explicit. */
+	explicit: boolean,
+	/**  What the play button plays. */
+	play?: Watch | null,
+	/**  The same, shuffled. */
+	shuffle?: Watch | null,
+	/**  A mix that starts from it. */
+	radio?: Watch | null,
+};
 
 /**  One card or row. */
 export type Item = {
@@ -149,6 +241,12 @@ export type Item = {
 	rank?: Rank | null,
 	/**  Colour of a mood button, as `0xAARRGGBB`. */
 	stripe?: number | null,
+	/**  `false` when the site greys the track out: it cannot be played. */
+	available: boolean,
+	/**  What an episode is about. */
+	description?: string | null,
+	/**  How much of an episode has been heard, in percent. */
+	played?: number | null,
 };
 
 /**  How a shelf lays out its items. */
@@ -161,6 +259,40 @@ export type Layout =
 "grid" | 
 /**  A vertical list. */
 "list";
+
+/**  Which list to continue. */
+export type ListKind = 
+/**  The tracks of a playlist. */
+"tracks" | 
+/**  The episodes of a show. */
+"episodes";
+
+/**  The next part of a list of tracks or episodes. */
+export type ListPart = {
+	/**  The rows. */
+	items: Item[],
+	/**  Asks for the part after this one. */
+	continuation?: Token | null,
+};
+
+/**  The next rows of a list, or why there are none. */
+export type ListReply = 
+/**  The rows. */
+{ kind: "loaded"; 
+/**  They, and where to go on. */
+part: ListPart } | 
+/**  No rows. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
+/**  Who a page is by. Some, such as the site's own lists, have no page. */
+export type Owner = {
+	/**  Their name. */
+	name: string,
+	/**  Their page. */
+	page?: BrowseTarget | null,
+};
 
 /**  A catalogue page, or the next part of one. */
 export type Page = {
@@ -221,7 +353,9 @@ videoId: VideoId } |
 /**  An album, playlist or mix, from its first track. */
 { kind: "list"; 
 /**  The list. */
-playlistId: PlaylistId };
+playlistId: PlaylistId; 
+/**  How to queue it, as a shuffle button says. */
+params?: Token | null };
 
 /**  A playlist. */
 export type PlaylistId = string;
@@ -527,4 +661,14 @@ export type View = {
 	buffering: boolean,
 	/**  The latest problem. */
 	problem?: Problem | null,
+};
+
+/**  What a play, shuffle or radio button plays. At least one of the two identifiers is there. */
+export type Watch = {
+	/**  The first track, when the button names one. */
+	videoId?: VideoId | null,
+	/**  The list it plays. */
+	playlistId?: PlaylistId | null,
+	/**  How the list is to be queued, such as shuffled. */
+	params?: Token | null,
 };

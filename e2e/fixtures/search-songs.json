@@ -75,7 +75,10 @@
         "explicit": true,
         "duration": "3:59",
         "rank": null,
-        "stripe": null
+        "stripe": null,
+        "available": true,
+        "description": null,
+        "played": null
       },
       {
         "target": {
@@ -106,7 +109,10 @@
         "explicit": false,
         "duration": "5:00",
         "rank": null,
-        "stripe": null
+        "stripe": null,
+        "available": true,
+        "description": null,
+        "played": null
       },
       {
         "target": {
@@ -137,7 +143,10 @@
         "explicit": false,
         "duration": "4:09",
         "rank": null,
-        "stripe": null
+        "stripe": null,
+        "available": true,
+        "description": null,
+        "played": null
       }
     ],
     "continuation": "PLACEHOLDER_CONTINUATION_1"

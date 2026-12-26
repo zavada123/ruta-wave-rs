@@ -24,7 +24,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -42,7 +45,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -60,7 +66,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     },
@@ -98,7 +107,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -125,7 +137,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -152,7 +167,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     },
@@ -181,7 +199,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": 4288988671
+          "stripe": 4288988671,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -199,7 +220,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": 4294951424
+          "stripe": 4294951424,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -217,7 +241,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": 4294961024
+          "stripe": 4294961024,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     },
@@ -262,7 +289,10 @@
             "position": 1,
             "trend": null
           },
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -290,7 +320,10 @@
             "position": 2,
             "trend": null
           },
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -331,7 +364,10 @@
             "position": 3,
             "trend": null
           },
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     },
@@ -367,7 +403,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -390,7 +429,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -415,7 +457,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     }

@@ -1,13 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
 
-import type { BrowseTarget, Shelf } from '../bindings';
+import type { Shelf } from '../bindings';
 import { Card } from './Card';
 import { itemKey, linksOf, tileIcon, type LinkItem, type RowDensity } from './items';
+import { useOpen } from './open';
 import { Row } from './Row';
 import { ScrollArrows } from './ScrollArrows';
 import { useScroller } from './useScroller';
-
-type OpenLink = (target: BrowseTarget, title: string) => void;
 
 /** Narrowest a mood button may be, and the gap between two. */
 const linkWidth = 180;
@@ -18,13 +17,8 @@ function colour(argb: number): string {
   return `#${(argb & 0xffffff).toString(16).padStart(6, '0')}`;
 }
 
-function ExploreTiles({
-  links,
-  onOpen,
-}: {
-  readonly links: readonly LinkItem[];
-  readonly onOpen: OpenLink;
-}): ReactElement {
+function ExploreTiles({ links }: { readonly links: readonly LinkItem[] }): ReactElement {
+  const onOpen = useOpen();
   return (
     <div className="tiles">
       {links.map(({ title, page }) => {
@@ -51,13 +45,12 @@ function ExploreTiles({
 function LinkGrid({
   links,
   twoRows,
-  onOpen,
 }: {
   readonly links: readonly LinkItem[];
   /** Whether the rest is behind "Show all". */
   readonly twoRows: boolean;
-  readonly onOpen: OpenLink;
 }): ReactElement {
+  const onOpen = useOpen();
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [columns, setColumns] = useState(1);
   useEffect(() => {
@@ -186,22 +179,21 @@ interface Props {
   readonly shelf: Shelf;
   /** Behind "Show all"; `null` when there is nothing to open. */
   readonly onMore: (() => void) | null;
-  readonly onOpen: OpenLink;
 }
 
-function body({ shelf, onMore, onOpen }: Props): ReactElement {
+function body({ shelf, onMore }: Props): ReactElement {
   const links = linksOf(shelf);
   const header = (
     <ShelfHeader title={shelf.title ?? null} strapline={shelf.strapline ?? null} onMore={onMore} />
   );
   if (links?.every((link) => tileIcon(link.page.browseId) !== null) === true) {
-    return <ExploreTiles links={links} onOpen={onOpen} />;
+    return <ExploreTiles links={links} />;
   }
   if (links !== null) {
     return (
       <>
         {header}
-        <LinkGrid links={links} twoRows={onMore !== null} onOpen={onOpen} />
+        <LinkGrid links={links} twoRows={onMore !== null} />
       </>
     );
   }

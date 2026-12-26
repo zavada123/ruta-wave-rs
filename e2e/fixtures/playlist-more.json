@@ -1,0 +1,95 @@
+{
+  "items": [
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "TnGzgenHpvU",
+        "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+        "video": true
+      },
+      "title": "Long Train Runnin'",
+      "subtitle": "The Doobie Brothers",
+      "artists": [
+        {
+          "name": "The Doobie Brothers",
+          "page": {
+            "browseId": "UCu_glVzsM9pvbSyXi2zzuVA",
+            "params": null
+          }
+        }
+      ],
+      "album": null,
+      "thumbnail": "https://i.ytimg.com/vi/TnGzgenHpvU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lh_zEeoEyEIFG9hVRyldWkpdWm3g",
+      "explicit": false,
+      "duration": "3:29",
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "0CVLVaBECuc",
+        "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+        "video": true
+      },
+      "title": "Small Town (Official Music Video)",
+      "subtitle": "John Mellencamp",
+      "artists": [
+        {
+          "name": "John Mellencamp",
+          "page": {
+            "browseId": "UCmlelS5UQVygg4mLuJSf6pw",
+            "params": null
+          }
+        }
+      ],
+      "album": null,
+      "thumbnail": "https://i.ytimg.com/vi/0CVLVaBECuc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lyWgoAjaLDkiLxTt6QulzZXVZg7A",
+      "explicit": false,
+      "duration": "3:42",
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "Ug1qRiLUwac",
+        "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+        "video": false
+      },
+      "title": "Hot Blooded",
+      "subtitle": "Foreigner • Double Vision (Expanded)",
+      "artists": [
+        {
+          "name": "Foreigner",
+          "page": {
+            "browseId": "UClWBvmriAFpqxngoC7DPhJg",
+            "params": null
+          }
+        }
+      ],
+      "album": {
+        "name": "Double Vision (Expanded)",
+        "page": {
+          "browseId": "MPREb_qDv4CCCZpKU",
+          "params": null
+        }
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/78XKI4LC4FYwD2wdyaR2Sgcbxds7rBpfkzu4rU1duFUOUU38x_gzbSgsSdEMcp_nnC6_t1bHIOg6N8eCTA=w120-h120-l90-rj",
+      "explicit": false,
+      "duration": "4:29",
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    }
+  ],
+  "continuation": null
+}

@@ -5,6 +5,9 @@ import { playRequestOf } from '../player/items';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { Artwork, Explicit } from './Artwork';
 import { ChipRow } from './ChipRow';
+import { LinkedLine } from './Credits';
+import { pageOf } from './items';
+import { OpenButton } from './OpenButton';
 import type { PageStore } from './pageStore';
 import { CardGrid, RowList, ShelfView } from './ShelfView';
 import type { SearchRequest } from './sources';
@@ -25,6 +28,7 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
   const subtitle = item.subtitle ?? null;
   const state = useIndicator(item);
   const playable = playRequestOf(item) !== null;
+  const page = pageOf(item);
   return (
     <section className="shelf" aria-label="Найкращий результат">
       <div className="shelf-header">
@@ -32,16 +36,28 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
       </div>
       <div className="top-result">
         <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'}>
-          {playable && <PlayMark state={state} />}
+          {playable && page === null && <PlayMark state={state} />}
+          {playable && page !== null && <PlayButton item={item} place="corner" state={state} />}
         </Artwork>
         <div>
           <span className="title-line">
             <span className="top-title">{item.title}</span>
             {item.explicit && <Explicit />}
           </span>
-          {subtitle !== null && <p className="card-subtitle">{subtitle}</p>}
+          {subtitle !== null && (
+            <p className="card-subtitle">
+              <LinkedLine
+                line={subtitle}
+                credits={[...item.artists, ...(item.album ? [item.album] : [])]}
+              />
+            </p>
+          )}
         </div>
-        {playable && <PlayButton item={item} place="cover" state={state} />}
+        {page !== null ? (
+          <OpenButton page={page} title={item.title} />
+        ) : (
+          playable && <PlayButton item={item} place="cover" state={state} />
+        )}
       </div>
     </section>
   );
@@ -83,13 +99,7 @@ function Section({
     case 'artists':
     case 'playlists':
     case 'podcasts':
-      return (
-        <ShelfView
-          shelf={{ title, layout: 'cards', items: section.items }}
-          onMore={onMore}
-          onOpen={() => undefined}
-        />
-      );
+      return <ShelfView shelf={{ title, layout: 'cards', items: section.items }} onMore={onMore} />;
   }
 }
 

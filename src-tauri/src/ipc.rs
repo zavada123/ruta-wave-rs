@@ -107,6 +107,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             sign_out,
             catalog::browse,
             catalog::browse_more,
+            catalog::entity,
+            catalog::list_more,
             catalog::search,
             catalog::search_more,
             player::player_subscribe,

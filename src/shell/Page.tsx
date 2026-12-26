@@ -2,11 +2,13 @@ import type { ReactElement } from 'react';
 
 import type { BrowseTarget, Page as Catalogue, SearchPage } from '../bindings';
 import { BrowseView, type BrowseActions } from '../catalog/BrowseView';
-import { chartsPage, explorePage, homePage } from '../catalog/items';
+import { chartsPage, entityKindOf, explorePage, homePage } from '../catalog/items';
 import type { PageStore } from '../catalog/pageStore';
 import { SearchView } from '../catalog/SearchView';
 import type { BrowseRequest, SearchRequest } from '../catalog/sources';
 import { Skeleton } from '../catalog/states';
+import { EntityView } from '../entity/EntityView';
+import type { EntityData } from '../entity/source';
 import type { Route } from '../navigation';
 import { sectionInfo, type Section } from '../sections';
 
@@ -18,6 +20,8 @@ interface Props extends BrowseActions {
   readonly signedIn: boolean;
   readonly pages: PageStore<BrowseRequest, Catalogue>;
   readonly searches: PageStore<SearchRequest, SearchPage>;
+  readonly entities: PageStore<BrowseTarget, EntityData>;
+  readonly onBack: () => void;
   readonly homeFilter: string | null;
   readonly country: string | null;
   readonly onFilter: (params: string | null) => void;
@@ -57,7 +61,6 @@ export function Page(props: Props): ReactElement {
         store={props.pages}
         request={{ target: page, country: page.browseId === chartsPage ? props.country : null }}
         title={name}
-        onOpen={props.onOpen}
         onChip={props.onChip}
         onCountry={props.onCountry}
       />
@@ -69,6 +72,18 @@ export function Page(props: Props): ReactElement {
   if (!ready && !(guestOnly && route === null)) return <Skeleton />;
 
   if (route !== null) {
+    const kind = route.kind === 'browse' ? entityKindOf(route.target) : null;
+    if (route.kind === 'browse' && kind !== null) {
+      return (
+        <EntityView
+          key={route.target.browseId}
+          store={props.entities}
+          target={route.target}
+          kind={kind}
+          onBack={props.onBack}
+        />
+      );
+    }
     return route.kind === 'search' ? (
       <SearchView
         store={props.searches}

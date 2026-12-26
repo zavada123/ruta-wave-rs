@@ -3,6 +3,7 @@
 //! Answers are read defensively: an item of an unknown shape is skipped, never guessed.
 
 mod client;
+mod entity;
 mod items;
 mod json;
 mod next;

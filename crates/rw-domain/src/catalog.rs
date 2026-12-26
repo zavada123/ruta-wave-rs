@@ -141,6 +141,40 @@ pub struct BrowseTarget {
     pub params: Option<Token>,
 }
 
+/// The kinds of page that are not made of shelves alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntityKind {
+    /// An album.
+    Album,
+    /// An artist.
+    Artist,
+    /// A playlist or a mix.
+    Playlist,
+    /// A podcast show.
+    Podcast,
+}
+
+impl EntityKind {
+    /// The kind of page a target opens, or `None` for a page of shelves, such as Explore or a
+    /// list behind "Show all". The interface has the same rule.
+    #[must_use]
+    pub fn of(target: &BrowseTarget) -> Option<Self> {
+        let id = target.browse_id.as_str();
+        if id.starts_with("VL") {
+            Some(Self::Playlist)
+        } else if id.starts_with("MPSP") {
+            Some(Self::Podcast)
+        } else if id.starts_with("MPREb") {
+            Some(Self::Album)
+        } else if id.starts_with("UC") && target.params.is_none() {
+            // With parameters, a channel is a list of an artist's releases.
+            Some(Self::Artist)
+        } else {
+            None
+        }
+    }
+}
+
 /// What choosing an item leads to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(
@@ -249,6 +283,12 @@ pub struct Item {
     pub rank: Option<Rank>,
     /// Colour of a mood button, as `0xAARRGGBB`.
     pub stripe: Option<u32>,
+    /// `false` when the site greys the track out: it cannot be played.
+    pub available: bool,
+    /// What an episode is about.
+    pub description: Option<String>,
+    /// How much of an episode has been heard, in percent.
+    pub played: Option<u8>,
 }
 
 /// How a shelf lays out its items.
@@ -301,6 +341,130 @@ pub struct Country {
     pub code: CountryCode,
     /// Its name, in the language of the request.
     pub name: String,
+}
+
+/// What a play, shuffle or radio button plays. At least one of the two identifiers is there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Watch {
+    /// The first track, when the button names one.
+    pub video_id: Option<VideoId>,
+    /// The list it plays.
+    pub playlist_id: Option<PlaylistId>,
+    /// How the list is to be queued, such as shuffled.
+    pub params: Option<Token>,
+}
+
+/// Who a page is by. Some, such as the site's own lists, have no page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Owner {
+    /// Their name.
+    pub name: String,
+    /// Their page.
+    pub page: Option<BrowseTarget>,
+}
+
+/// The top of an album, a playlist or a podcast show.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Header {
+    /// Its name.
+    pub title: String,
+    /// What it is and from when, such as "Album • 1997".
+    pub subtitle: Option<String>,
+    /// How many tracks and how long.
+    pub details: Option<String>,
+    /// What it is about.
+    pub description: Option<String>,
+    /// Cover art, always from a Google image host.
+    pub thumbnail: Option<String>,
+    /// Who made it.
+    pub owners: Vec<Owner>,
+    /// Marked as explicit.
+    pub explicit: bool,
+    /// What the play button plays.
+    pub play: Option<Watch>,
+    /// The same, shuffled.
+    pub shuffle: Option<Watch>,
+    /// A mix that starts from it.
+    pub radio: Option<Watch>,
+}
+
+/// An artist's page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistPage {
+    /// Their name.
+    pub name: String,
+    /// The large picture at the top.
+    pub thumbnail: Option<String>,
+    /// How many follow them, as the site words it.
+    pub subscribers: Option<String>,
+    /// Plays their songs shuffled.
+    pub shuffle: Option<Watch>,
+    /// A mix that starts from them.
+    pub radio: Option<Watch>,
+    /// Songs, albums and the rest.
+    pub shelves: Vec<Shelf>,
+    /// Who they are.
+    pub description: Option<String>,
+    /// How often they were watched.
+    pub views: Option<String>,
+}
+
+/// The page of an album, an artist, a playlist or a podcast show.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Entity {
+    /// An album with its tracks.
+    Album {
+        /// The top of the page.
+        header: Box<Header>,
+        /// The tracks, numbered through [`Item::rank`].
+        tracks: Vec<Item>,
+        /// Other versions and more to discover.
+        shelves: Vec<Shelf>,
+    },
+    /// An artist.
+    Artist {
+        /// Everything on it.
+        artist: Box<ArtistPage>,
+    },
+    /// A playlist.
+    Playlist {
+        /// The top of the page.
+        header: Box<Header>,
+        /// The first part of the tracks.
+        tracks: Vec<Item>,
+        /// Asks for the next part of the tracks.
+        continuation: Option<Token>,
+        /// Asks for what the site shows below the tracks.
+        related: Option<Token>,
+    },
+    /// A podcast show.
+    Podcast {
+        /// The top of the page.
+        header: Box<Header>,
+        /// The first part of the episodes.
+        episodes: Vec<Item>,
+        /// Asks for the next part.
+        continuation: Option<Token>,
+    },
+}
+
+/// The next part of a list of tracks or episodes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ListPart {
+    /// The rows.
+    pub items: Vec<Item>,
+    /// Asks for the part after this one.
+    pub continuation: Option<Token>,
 }
 
 /// A catalogue page, or the next part of one.

@@ -1,7 +1,7 @@
 import { Channel } from '@tauri-apps/api/core';
 
 import { commands } from '../bindings';
-import type { Command, Failure, Item, ProblemKind, View } from '../bindings';
+import type { Command, Failure, Item, PlayRequest, ProblemKind, View } from '../bindings';
 import { playRequestOf, requestKey } from './items';
 
 /** How long a start may take before it is given up. */
@@ -9,12 +9,16 @@ export const START_LIMIT = 20_000;
 /** How long a notice stays. */
 export const NOTICE_TIME = 3000;
 
-/** What was chosen, shown until the player has it. */
-export interface Pending {
-  readonly key: string;
+/** How something on its way is named on the bar. */
+export interface Chosen {
   readonly title: string;
   readonly subtitle: string | null;
   readonly artwork: string | null;
+}
+
+/** What was chosen, shown until the player has it. */
+export interface Pending extends Chosen {
+  readonly key: string;
   /** Whether the player has said it is starting something. */
   readonly seen: boolean;
 }
@@ -72,25 +76,25 @@ export class PlayerStore {
   play(item: Item): void {
     const request = playRequestOf(item);
     if (request === null) return;
+    const subtitle = item.subtitle ?? null;
+    const names = item.artists.map((artist) => artist.name).join(', ');
+    this.start(request, {
+      title: item.title,
+      subtitle: names === '' ? subtitle : names,
+      artwork: item.thumbnail ?? null,
+    });
+  }
+
+  start(request: PlayRequest, chosen: Chosen): void {
     const key = requestKey(request);
     // A second click on what is already on its way changes nothing.
     if (this.#snapshot.pending?.key === key) return;
-    const subtitle = item.subtitle ?? null;
-    const names = item.artists.map((artist) => artist.name).join(', ');
-    this.#set({
-      pending: {
-        key,
-        title: item.title,
-        subtitle: names === '' ? subtitle : names,
-        artwork: item.thumbnail ?? null,
-        seen: false,
-      },
-    });
+    this.#set({ pending: { ...chosen, key, seen: false } });
     this.#limitStart();
     const failed = (reason: Failure): void => {
       if (this.#snapshot.pending?.key !== key) return;
       this.#clearPending();
-      this.#notify(failures[reason]);
+      this.notify(failures[reason]);
     };
     commands.playerPlay(request).then(
       (reply) => {
@@ -102,13 +106,22 @@ export class PlayerStore {
     );
   }
 
+  /** A short message over the bar, such as that a link was copied. */
+  notify(notice: string): void {
+    window.clearTimeout(this.#noticeTimer);
+    this.#noticeTimer = window.setTimeout(() => {
+      this.#set({ notice: null });
+    }, NOTICE_TIME);
+    this.#set({ notice });
+  }
+
   command(command: Command): void {
     // Pause while something is starting cancels the start.
     if (command.kind === 'pause' || (command.kind === 'toggle' && this.#isStarting())) {
       this.#clearPending();
     }
     commands.playerCommand(command).catch(() => {
-      this.#notify(failures.unexpected);
+      this.notify(failures.unexpected);
     });
   }
 
@@ -127,7 +140,7 @@ export class PlayerStore {
     }
     if (problem !== null && problem.number !== before && this.#snapshot.view !== null) {
       pending = null;
-      this.#notify(problems[problem.kind]);
+      this.notify(problems[problem.kind]);
     }
     if (pending === null) window.clearTimeout(this.#startTimer);
     this.#set({ view, pending });
@@ -143,21 +156,13 @@ export class PlayerStore {
         return;
       }
       this.command({ kind: 'pause' });
-      this.#notify(didNotStart);
+      this.notify(didNotStart);
     }, START_LIMIT);
   }
 
   #clearPending(): void {
     window.clearTimeout(this.#startTimer);
     this.#set({ pending: null });
-  }
-
-  #notify(notice: string): void {
-    window.clearTimeout(this.#noticeTimer);
-    this.#noticeTimer = window.setTimeout(() => {
-      this.#set({ notice: null });
-    }, NOTICE_TIME);
-    this.#set({ notice });
   }
 
   #set(change: Partial<PlayerSnapshot>): void {

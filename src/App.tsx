@@ -1,8 +1,11 @@
-import { useEffect, useReducer, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactElement } from 'react';
 
 import { hasSession } from './account';
+import type { BrowseTarget } from './bindings';
+import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
+import { entitySource } from './entity/source';
 import { canGoBack, canGoForward, currentRoute, initialNavigation, navigate } from './navigation';
 import { PlayerContext } from './player/context';
 import { PlayerBar } from './player/PlayerBar';
@@ -32,6 +35,7 @@ export function App(): ReactElement {
 
   const [pages] = useState(() => new PageStore(browseSource));
   const [searches] = useState(() => new PageStore(searchSource));
+  const [entities] = useState(() => new PageStore(entitySource));
   const [player] = useState(() => new PlayerStore());
   usePlayerShortcuts(player);
   useEffect(() => {
@@ -50,7 +54,12 @@ export function App(): ReactElement {
   useEffect(() => {
     pages.clear();
     searches.clear();
-  }, [signedIn, pages, searches]);
+    entities.clear();
+  }, [signedIn, pages, searches, entities]);
+
+  const open = useCallback((target: BrowseTarget, title: string) => {
+    dispatch({ type: 'open', route: { kind: 'browse', target, title } });
+  }, []);
 
   function selectSection(section: Section): void {
     if (section === navigation.section) scrollToTop();
@@ -59,66 +68,69 @@ export function App(): ReactElement {
 
   return (
     <PlayerContext value={player}>
-      <div className="shell" data-sidebar={sidebar.visible}>
-        <TopBar
-          account={account}
-          section={navigation.section}
-          sidebarVisible={sidebar.visible}
-          canGoBack={canGoBack(navigation)}
-          canGoForward={canGoForward(navigation)}
-          searchRef={searchRef}
-          onToggleSidebar={sidebar.toggle}
-          onSelectSection={selectSection}
-          onBack={() => {
-            dispatch({ type: 'back' });
-          }}
-          onForward={() => {
-            dispatch({ type: 'forward' });
-          }}
-          onSearch={(query) => {
-            dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
-          }}
-          onSignIn={signIn}
-          onSignOut={signOut}
-        />
-        {sidebar.visible && (
-          <Sidebar
-            selected={route?.kind === 'search' ? null : navigation.section}
-            signedIn={signedIn}
-            onSelect={selectSection}
+      <OpenContext value={open}>
+        <div className="shell" data-sidebar={sidebar.visible}>
+          <TopBar
+            account={account}
+            section={navigation.section}
+            sidebarVisible={sidebar.visible}
+            canGoBack={canGoBack(navigation)}
+            canGoForward={canGoForward(navigation)}
+            searchRef={searchRef}
+            onToggleSidebar={sidebar.toggle}
+            onSelectSection={selectSection}
+            onBack={() => {
+              dispatch({ type: 'back' });
+            }}
+            onForward={() => {
+              dispatch({ type: 'forward' });
+            }}
+            onSearch={(query) => {
+              dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
+            }}
             onSignIn={signIn}
+            onSignOut={signOut}
           />
-        )}
-        <main ref={contentRef} onScroll={rememberScroll} className="content">
-          <div className="column">
-            <Page
-              section={navigation.section}
-              route={route}
-              ready={account.status !== 'checking'}
+          {sidebar.visible && (
+            <Sidebar
+              selected={route?.kind === 'search' ? null : navigation.section}
               signedIn={signedIn}
-              pages={pages}
-              searches={searches}
-              homeFilter={homeFilter}
-              country={country}
-              onOpen={(target, title) => {
-                dispatch({ type: 'open', route: { kind: 'browse', target, title } });
-              }}
-              onChip={setHomeFilter}
-              onCountry={setCountry}
-              onFilter={(filter) => {
-                if (route?.kind !== 'search') return;
-                dispatch({ type: 'replace', route: { ...route, filter } });
-              }}
-              onSearch={(query, filter) => {
-                dispatch({ type: 'open', route: { kind: 'search', query, filter } });
-              }}
+              onSelect={selectSection}
               onSignIn={signIn}
             />
-          </div>
-        </main>
-        <PlayerBar />
-        <Toasts account={account} onDismiss={dismissNotice} />
-      </div>
+          )}
+          <main ref={contentRef} onScroll={rememberScroll} className="content">
+            <div className="column">
+              <Page
+                section={navigation.section}
+                route={route}
+                ready={account.status !== 'checking'}
+                signedIn={signedIn}
+                pages={pages}
+                searches={searches}
+                entities={entities}
+                onBack={() => {
+                  dispatch({ type: 'back' });
+                }}
+                homeFilter={homeFilter}
+                country={country}
+                onChip={setHomeFilter}
+                onCountry={setCountry}
+                onFilter={(filter) => {
+                  if (route?.kind !== 'search') return;
+                  dispatch({ type: 'replace', route: { ...route, filter } });
+                }}
+                onSearch={(query, filter) => {
+                  dispatch({ type: 'open', route: { kind: 'search', query, filter } });
+                }}
+                onSignIn={signIn}
+              />
+            </div>
+          </main>
+          <PlayerBar />
+          <Toasts account={account} onDismiss={dismissNotice} />
+        </div>
+      </OpenContext>
     </PlayerContext>
   );
 }

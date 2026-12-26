@@ -4,15 +4,25 @@ import type { Item } from '../bindings';
 import { playRequestOf } from '../player/items';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { Artwork, Explicit } from './Artwork';
+import { LinkedLine } from './Credits';
+import { pageOf } from './items';
+import { OpenButton } from './OpenButton';
 
 export function Card({ item }: { readonly item: Item }): ReactElement {
   const artist = item.target.kind === 'artist';
-  const track = item.target.kind === 'song' || item.target.kind === 'episode';
+  const page = pageOf(item);
+  const track = page === null;
   const list = !track && playRequestOf(item) !== null;
   const state = useIndicator(item);
   const subtitle = item.subtitle ?? null;
+  const credits = [...item.artists, ...(item.album ? [item.album] : [])];
   return (
-    <li className="card-item" data-artist={artist} data-track={track}>
+    <li
+      className="card-item"
+      data-artist={artist}
+      data-track={track}
+      data-unavailable={!item.available}
+    >
       <Artwork src={item.thumbnail ?? null} round={artist}>
         {(track || state !== 'idle') && <PlayMark state={state} />}
         {list && <PlayButton item={item} place="corner" state={state} />}
@@ -23,8 +33,13 @@ export function Card({ item }: { readonly item: Item }): ReactElement {
         </span>
         {item.explicit && <Explicit />}
       </span>
-      {subtitle !== null && <span className="card-subtitle">{subtitle}</span>}
-      {track && <PlayButton item={item} place="cover" state={state} />}
+      {subtitle !== null && (
+        <span className="card-subtitle">
+          <LinkedLine line={subtitle} credits={credits} />
+        </span>
+      )}
+      {track && item.available && <PlayButton item={item} place="cover" state={state} />}
+      {page !== null && <OpenButton page={page} title={item.title} />}
     </li>
   );
 }

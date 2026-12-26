@@ -4,7 +4,9 @@ import path from 'node:path';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 import type {
+  Entity,
   Failure,
+  ListPart,
   Page as Catalogue,
   PlayReply,
   SearchPage,
@@ -46,6 +48,38 @@ export function searchFixture(name: string): SearchPage {
   return value;
 }
 
+function isEntity(value: unknown): value is Entity {
+  return typeof value === 'object' && value !== null && 'kind' in value;
+}
+
+function isListPart(value: unknown): value is ListPart {
+  return typeof value === 'object' && value !== null && 'items' in value;
+}
+
+export function entityFixture(name: string): Entity {
+  const value = fixture(name);
+  if (!isEntity(value)) throw new Error(`${name} is not a page of its own`);
+  return value;
+}
+
+export function listFixture(name: string): ListPart {
+  const value = fixture(name);
+  if (!isListPart(value)) throw new Error(`${name} is not a part of a list`);
+  return value;
+}
+
+/** The page of its own that matches the identifier's prefix. */
+function entityFor(args: string): Entity {
+  for (const [prefix, name] of [
+    ['"VL', 'playlist'],
+    ['"MPSP', 'podcast'],
+    ['"MPREb', 'album'],
+  ] as const) {
+    if (args.includes(prefix)) return entityFixture(name);
+  }
+  return entityFixture('artist');
+}
+
 export interface Call {
   readonly command: string;
   /** The arguments as JSON, `{}` when there were none. */
@@ -61,6 +95,8 @@ interface Options {
   /** Fails this many page requests before answering. */
   readonly failures?: { count: number; readonly reason: Failure };
   readonly play?: PlayReply;
+  /** Fails every album, artist, playlist or show page. */
+  readonly entityFailure?: Failure;
   /** The page for a browse request, in place of the fixtures. */
   readonly browse?: (args: string) => Catalogue | null;
 }
@@ -121,6 +157,15 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             return { kind: 'failed', reason: options.failures.reason };
           }
           return { kind: 'loaded', page: options.browse?.(args) ?? browseFixture(args) };
+        case 'entity':
+          return options.entityFailure === undefined
+            ? { kind: 'loaded', entity: entityFor(args) }
+            : { kind: 'failed', reason: options.entityFailure };
+        case 'list_more':
+          return {
+            kind: 'loaded',
+            part: listFixture(args.includes('"episodes"') ? 'podcast-more' : 'playlist-more'),
+          };
         case 'browse_more': {
           const more = pageFixture('home-continuation');
           return { kind: 'loaded', page: { ...more, continuation: null } };

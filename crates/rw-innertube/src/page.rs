@@ -10,13 +10,7 @@ use crate::json::{list, string, text_at};
 
 /// A first page or the next part of one. `None` when the answer holds neither.
 pub(crate) fn page(answer: &Value) -> Option<Page> {
-    let sections = [
-        "/continuationContents/sectionListContinuation",
-        "/contents/singleColumnBrowseResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer",
-        "/contents/sectionListRenderer",
-    ]
-    .iter()
-    .find_map(|path| answer.pointer(path))?;
+    let sections = section_list(answer)?;
     Some(Page {
         title: text_at(answer, "/header/musicHeaderRenderer/title"),
         chips: chips(sections),
@@ -30,6 +24,17 @@ pub(crate) fn page(answer: &Value) -> Option<Page> {
             .find(|choice| choice.get("selected").and_then(Value::as_bool) == Some(true))
             .and_then(country_code),
     })
+}
+
+/// The list of shelves of a one-column page, or of its next part.
+pub(crate) fn section_list(answer: &Value) -> Option<&Value> {
+    [
+        "/continuationContents/sectionListContinuation",
+        "/contents/singleColumnBrowseResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer",
+        "/contents/sectionListRenderer",
+    ]
+    .iter()
+    .find_map(|path| answer.pointer(path))
 }
 
 /// The entries behind the country list of the charts.
@@ -102,7 +107,7 @@ fn chips(sections: &Value) -> Vec<Chip> {
         .collect()
 }
 
-fn shelf(block: &Value) -> Option<Shelf> {
+pub(crate) fn shelf(block: &Value) -> Option<Shelf> {
     let (title, strapline, more, layout, contents) =
         if let Some(carousel) = block.get("musicCarouselShelfRenderer") {
             let header = "/header/musicCarouselShelfBasicHeaderRenderer";

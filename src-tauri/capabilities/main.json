@@ -9,6 +9,8 @@
     "allow-sign-out",
     "allow-browse",
     "allow-browse-more",
+    "allow-entity",
+    "allow-list-more",
     "allow-search",
     "allow-search-more",
     "allow-player-subscribe",

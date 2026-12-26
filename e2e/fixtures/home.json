@@ -106,7 +106,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -125,7 +128,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -144,7 +150,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     },
@@ -171,7 +180,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -190,7 +202,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         },
         {
           "target": {
@@ -209,7 +224,10 @@
           "explicit": false,
           "duration": null,
           "rank": null,
-          "stripe": null
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
         }
       ]
     }

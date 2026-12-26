@@ -1,16 +1,9 @@
 import type { ReactElement } from 'react';
 
-import type { BrowseTarget, Page } from '../bindings';
+import type { Page } from '../bindings';
 import { ChipRow } from './ChipRow';
-import {
-  canOpen,
-  chartsPage,
-  explorePage,
-  homePage,
-  moodPage,
-  moodsPage,
-  newReleasesPage,
-} from './items';
+import { chartsPage, explorePage, homePage, moodPage, moodsPage, newReleasesPage } from './items';
+import { useOpen } from './open';
 import type { PageStore } from './pageStore';
 import { ShelfView } from './ShelfView';
 import type { BrowseRequest } from './sources';
@@ -96,7 +89,6 @@ function CountryPicker({
 }
 
 export interface BrowseActions {
-  readonly onOpen: (target: BrowseTarget, title: string) => void;
   /** A filter of the home page was pressed; `null` takes the filter off. */
   readonly onChip: (params: string | null) => void;
   readonly onCountry: (code: string) => void;
@@ -109,15 +101,9 @@ interface Props extends BrowseActions {
   readonly title: string | null;
 }
 
-export function BrowseView({
-  store,
-  request,
-  title,
-  onOpen,
-  onChip,
-  onCountry,
-}: Props): ReactElement {
+export function BrowseView({ store, request, title, onChip, onCountry }: Props): ReactElement {
   const state = usePage(store, request);
+  const onOpen = useOpen();
   const text = words(request.target.browseId);
   const heading = (state.status === 'loaded' ? state.data.title : null) ?? title;
 
@@ -158,13 +144,12 @@ export function BrowseView({
                   key={`${String(index)}-${shelf.title ?? ''}`}
                   shelf={shelf}
                   onMore={
-                    more !== null && canOpen(more)
+                    more !== null
                       ? () => {
                           onOpen(more, shelf.title ?? '');
                         }
                       : null
                   }
-                  onOpen={onOpen}
                 />
               );
             })

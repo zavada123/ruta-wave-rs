@@ -9,11 +9,12 @@ use std::fs;
 use std::path::Path;
 
 use rw_domain::catalog::{
-    Item, Layout, Page, Results, SearchKind, SearchPage, SearchSection, Shelf, Target, Token,
+    Entity, Header, Item, Layout, Page, Results, SearchKind, SearchPage, SearchSection, Shelf,
+    Target, Token,
 };
 use serde_json::Value;
 
-use crate::{next, page, search};
+use crate::{entity, next, page, search};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -249,6 +250,219 @@ fn a_playlist_starts_with_the_first_track_of_its_queue() {
     assert_eq!(next::first_track(&answer("{}")), None);
 }
 
+fn album() -> (Header, Vec<Item>, Vec<Shelf>) {
+    let Some(Entity::Album {
+        header,
+        tracks,
+        shelves,
+    }) = entity::album(&answer(include_str!("../tests/fixtures/album.json")))
+    else {
+        panic!("not an album");
+    };
+    (*header, tracks, shelves)
+}
+
+#[test]
+fn an_album_has_its_header_numbered_tracks_and_other_shelves() {
+    let (header, tracks, shelves) = album();
+    assert_eq!(header.title, "OK Computer");
+    assert_eq!(header.subtitle.as_deref(), Some("Album • 1997"));
+    assert_eq!(header.details.as_deref(), Some("12 songs • 53 minutes"));
+    let owner = &header.owners[0];
+    assert_eq!(owner.name, "Radiohead");
+    assert_eq!(
+        owner.page.as_ref().unwrap().browse_id.as_str(),
+        "UCr_iyUANcn9OX_yy9piYoLw"
+    );
+    let play = header.play.unwrap();
+    assert!(
+        play.playlist_id
+            .clone()
+            .unwrap()
+            .as_str()
+            .starts_with("OLAK5uy_")
+    );
+    let shuffle = header.shuffle.unwrap();
+    assert_eq!(shuffle.playlist_id, play.playlist_id);
+    assert!(shuffle.params.is_some());
+    let radio = header.radio.unwrap();
+    assert!(radio.playlist_id.unwrap().as_str().starts_with("RDAMPL"));
+
+    let numbers: Vec<_> = tracks
+        .iter()
+        .map(|track| track.rank.unwrap().position)
+        .collect();
+    assert_eq!(numbers, [1, 2, 3]);
+    assert_eq!(tracks[0].title, "Airbag");
+    assert_eq!(tracks[0].duration.as_deref(), Some("4:48"));
+    assert!(tracks.iter().all(|track| matches!(
+        &track.target,
+        Target::Song { playlist_id, .. } if *playlist_id == play.playlist_id
+    )));
+    assert_eq!(shelves.len(), 2);
+    assert!(shelves.iter().all(|shelf| shelf.layout == Layout::Cards));
+}
+
+#[test]
+fn an_artist_has_the_buttons_the_shelves_and_the_story() {
+    let Some(Entity::Artist { artist }) =
+        entity::artist(&answer(include_str!("../tests/fixtures/artist.json")))
+    else {
+        panic!("not an artist");
+    };
+    assert_eq!(artist.name, "Radiohead");
+    assert!(artist.thumbnail.is_some());
+    assert_eq!(artist.subscribers.as_deref(), Some("5.47M subscribers"));
+    assert!(artist.shuffle.is_some());
+    assert!(
+        artist
+            .radio
+            .unwrap()
+            .playlist_id
+            .unwrap()
+            .as_str()
+            .starts_with("RD")
+    );
+    let titles: Vec<_> = artist
+        .shelves
+        .iter()
+        .filter_map(|shelf| shelf.title.as_deref())
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Top songs",
+            "Albums",
+            "Singles & EPs",
+            "Videos",
+            "Live performances",
+            "Featured on",
+            "Playlists by Radiohead",
+            "Fans might also like",
+        ]
+    );
+    let top = &artist.shelves[0];
+    assert_eq!(top.layout, Layout::List);
+    assert!(
+        top.more
+            .as_ref()
+            .unwrap()
+            .browse_id
+            .as_str()
+            .starts_with("VLOLAK5uy_")
+    );
+    assert!(artist.description.unwrap().starts_with("Radiohead are"));
+    assert_eq!(artist.views.as_deref(), Some("5,409,889,352 views"));
+}
+
+#[test]
+fn a_podcast_authors_channel_is_an_artist_page_too() {
+    let Some(Entity::Artist { artist }) = entity::artist(&answer(include_str!(
+        "../tests/fixtures/artist-podcast-channel.json"
+    ))) else {
+        panic!("not an artist");
+    };
+    let titles: Vec<_> = artist
+        .shelves
+        .iter()
+        .filter_map(|shelf| shelf.title.as_deref())
+        .collect();
+    assert_eq!(titles, ["Відео", "Списки відтворення"]);
+}
+
+#[test]
+fn a_playlist_has_an_owner_tracks_and_both_tokens() {
+    let Some(Entity::Playlist {
+        header,
+        tracks,
+        continuation,
+        related,
+    }) = entity::playlist(&answer(include_str!("../tests/fixtures/playlist.json")))
+    else {
+        panic!("not a playlist");
+    };
+    assert_eq!(header.title, "Classic Rock's Greatest Hits");
+    assert_eq!(header.details.as_deref(), Some("117 songs • 7+ hours"));
+    assert_eq!(header.owners[0].name, "YouTube Music");
+    assert_eq!(header.owners[0].page, None);
+    let titles: Vec<_> = tracks.iter().map(|track| track.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        ["Every Breath You Take Video", "Dream On", "Thunderstruck"]
+    );
+    assert_eq!(tracks[1].artists[0].name, "Aerosmith");
+    assert_eq!(tracks[1].rank, None);
+    assert_eq!(
+        continuation.map(String::from).as_deref(),
+        Some("PLACEHOLDER_CONTINUATION_1")
+    );
+    assert_eq!(
+        related.map(String::from).as_deref(),
+        Some("PLACEHOLDER_CONTINUATION_2")
+    );
+}
+
+#[test]
+fn an_own_playlist_and_the_next_rows_read_the_same_way() {
+    let Some(Entity::Playlist { header, tracks, .. }) =
+        entity::playlist(&answer(include_str!("../tests/fixtures/playlist-own.json")))
+    else {
+        panic!("not a playlist");
+    };
+    assert_eq!(header.title, "Placeholder own playlist");
+    assert_eq!(tracks.len(), 2);
+    let next = entity::more_tracks(&answer(include_str!(
+        "../tests/fixtures/playlist-continuation.json"
+    )))
+    .unwrap();
+    assert_eq!(next.items.len(), 3);
+    assert_eq!(entity::more_tracks(&answer("{}")), None);
+}
+
+#[test]
+fn a_show_has_episodes_with_what_was_heard_of_them() {
+    let show = answer(include_str!("../tests/fixtures/podcast.json"));
+    let Some(Entity::Podcast {
+        header,
+        episodes,
+        continuation,
+    }) = entity::podcast(&show)
+    else {
+        panic!("not a show");
+    };
+    assert_eq!(header.title, "The Joe Rogan Experience");
+    assert_eq!(header.owners[0].name, "PowerfulJRE");
+    assert!(header.owners[0].page.is_some());
+    assert!(header.play.is_none());
+    assert_eq!(episodes.len(), 3);
+    assert_eq!(episodes[0].duration.as_deref(), Some("2 hr 53 min"));
+    assert_eq!(episodes[0].played, Some(0));
+    assert!(
+        episodes[0]
+            .description
+            .as_deref()
+            .unwrap()
+            .starts_with("Deric Poston")
+    );
+    assert!(continuation.is_some());
+
+    let saved = answer(include_str!("../tests/fixtures/podcast-saved.json"));
+    let Some(Entity::Podcast { episodes, .. }) = entity::podcast(&saved) else {
+        panic!("not a show");
+    };
+    let heard: Vec<_> = episodes
+        .iter()
+        .filter_map(|episode| episode.played)
+        .collect();
+    assert_eq!(heard, [30, 100, 0]);
+
+    let next = entity::more_episodes(&answer(include_str!(
+        "../tests/fixtures/podcast-continuation.json"
+    )))
+    .unwrap();
+    assert_eq!(next.items.len(), 3);
+}
+
 /// The interface tests show what the app would send for these answers. CI fails if the
 /// committed files are out of date.
 #[test]
@@ -299,4 +513,42 @@ fn export_pages_for_the_interface_tests() {
     for (name, text) in searches {
         write(name, serde_json::to_string_pretty(&results(text)).unwrap());
     }
+    let entity_page = |parse: fn(&Value) -> Option<Entity>, text: &str| {
+        serde_json::to_string_pretty(&parse(&answer(text)).unwrap()).unwrap()
+    };
+    write(
+        "album",
+        entity_page(entity::album, include_str!("../tests/fixtures/album.json")),
+    );
+    write(
+        "artist",
+        entity_page(
+            entity::artist,
+            include_str!("../tests/fixtures/artist.json"),
+        ),
+    );
+    write(
+        "playlist",
+        entity_page(
+            entity::playlist,
+            include_str!("../tests/fixtures/playlist.json"),
+        ),
+    );
+    write(
+        "podcast",
+        entity_page(
+            entity::podcast,
+            include_str!("../tests/fixtures/podcast-saved.json"),
+        ),
+    );
+    let shows = include_str!("../tests/fixtures/podcast-continuation.json");
+    write(
+        "podcast-more",
+        serde_json::to_string_pretty(&entity::more_episodes(&answer(shows)).unwrap()).unwrap(),
+    );
+    let tracks = include_str!("../tests/fixtures/playlist-continuation.json");
+    write(
+        "playlist-more",
+        serde_json::to_string_pretty(&entity::more_tracks(&answer(tracks)).unwrap()).unwrap(),
+    );
 }

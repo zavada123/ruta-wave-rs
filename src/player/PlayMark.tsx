@@ -44,28 +44,31 @@ export function PlayMark({ state }: { readonly state: Indicator }): ReactElement
   );
 }
 
-/** The button that plays an item: over the whole of a track, or in the corner of a cover. */
+/**
+ * The button that plays an item: over the whole of a track, in the corner of a cover, or over the
+ * picture of a row whose own click does something else.
+ */
 export function PlayButton({
   item,
   place,
   state,
 }: {
   readonly item: Item;
-  readonly place: 'cover' | 'corner';
+  readonly place: 'cover' | 'corner' | 'art';
   readonly state: Indicator;
 }): ReactElement {
   const store = usePlayerStore();
   return (
     <button
       type="button"
-      className={place === 'cover' ? 'play-cover' : 'play-corner'}
+      className={`play-${place}`}
       aria-label={`Відтворити: ${item.title}`}
       aria-busy={state === 'loading'}
       onClick={() => {
         store.play(item);
       }}
     >
-      {place === 'corner' && <Play aria-hidden />}
+      {place !== 'cover' && state === 'idle' && <Play aria-hidden />}
     </button>
   );
 }

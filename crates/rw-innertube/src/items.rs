@@ -92,6 +92,10 @@ fn bare(target: Target, title: String, renderer: &Value) -> Item {
         duration: None,
         rank: rank(renderer),
         stripe: None,
+        available: string(renderer, "/musicItemRendererDisplayPolicy")
+            != Some("MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"),
+        description: None,
+        played: None,
     }
 }
 
@@ -152,13 +156,23 @@ fn list_row(row: &Value) -> Option<Item> {
         .rfind(|words| is_duration(words))
         .map(str::to_owned);
     let (artists, album) = credits(details.iter().flat_map(|column| list(column, "/runs")));
+    let index = row
+        .get("index")
+        .and_then(text)
+        .and_then(|number| number.parse().ok());
+    let base = bare(target, title, row);
     Some(Item {
         subtitle: (!subtitle.is_empty()).then_some(subtitle),
         artists,
         album,
         thumbnail: row.get("thumbnail").and_then(thumbnail),
         duration,
-        ..bare(target, title, row)
+        // An album numbers its tracks; a chart ranks them.
+        rank: base.rank.or(index.map(|position| Rank {
+            position,
+            trend: None,
+        })),
+        ..base
     })
 }
 
@@ -168,9 +182,19 @@ fn multi_row(row: &Value) -> Option<Item> {
         .get("onTap")
         .or_else(|| row.pointer("/title/runs/0/navigationEndpoint"))?;
     let title = text_at(row, "/title")?;
+    let progress = row.pointer("/playbackProgress/musicPlaybackProgressRenderer");
     Some(Item {
         subtitle: text_at(row, "/subtitle"),
         thumbnail: row.get("thumbnail").and_then(thumbnail),
+        description: text_at(row, "/description"),
+        duration: progress
+            .and_then(|progress| text_at(progress, "/durationText"))
+            .map(|words| words.trim_matches([' ', '•']).to_owned())
+            .filter(|words| !words.is_empty()),
+        played: progress
+            .and_then(|progress| progress.get("playbackProgressPercentage"))
+            .and_then(Value::as_u64)
+            .map(|percent| u8::try_from(percent.min(100)).unwrap_or(100)),
         ..bare(destination(endpoint)?, title, row)
     })
 }
@@ -302,6 +326,11 @@ fn with_playlist(target: Target, played: Option<PlaylistId>) -> Target {
 
 /// A cover, only from Google's image hosts.
 fn thumbnail(container: &Value) -> Option<String> {
+    picture(container, SHARP_WIDTH)
+}
+
+/// The first size of a picture at least `width` wide, or the largest there is.
+pub(crate) fn picture(container: &Value, width: u64) -> Option<String> {
     let sizes = [
         "/musicThumbnailRenderer/thumbnail/thumbnails",
         "/croppedSquareThumbnailRenderer/thumbnail/thumbnails",
@@ -311,12 +340,12 @@ fn thumbnail(container: &Value) -> Option<String> {
     .find(|sizes| !sizes.is_empty())?;
     let chosen = sizes
         .iter()
-        .find(|size| size.get("width").and_then(Value::as_u64) >= Some(SHARP_WIDTH))
+        .find(|size| size.get("width").and_then(Value::as_u64) >= Some(width))
         .or_else(|| sizes.last())?;
     image_url(string(chosen, "/url")?)
 }
 
-fn is_explicit(renderer: &Value) -> bool {
+pub(crate) fn is_explicit(renderer: &Value) -> bool {
     ["/badges", "/subtitleBadges"].iter().any(|path| {
         list(renderer, path).iter().any(|badge| {
             string(badge, "/musicInlineBadgeRenderer/icon/iconType") == Some("MUSIC_EXPLICIT_BADGE")

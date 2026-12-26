@@ -1,0 +1,172 @@
+import { Pause, Play, Shuffle } from 'lucide-react';
+import { Fragment, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+
+import type { Header as PageHeader, Item, PlayRequest } from '../bindings';
+import { Artwork, Explicit } from '../catalog/Artwork';
+import { useOpen } from '../catalog/open';
+import { usePlayer, usePlayerStore } from '../player/context';
+import { CopyLink } from './actions';
+import { ExpandableText } from './ExpandableText';
+
+/** What the buttons of a page play, and how to tell that it is playing. */
+export interface PagePlayback {
+  readonly play: PlayRequest | null;
+  readonly shuffle: PlayRequest | null;
+  /** The list the page plays. */
+  readonly playlistId: string | null;
+  /** The episodes of a show, which has no list of its own. */
+  readonly episodes: readonly Item[];
+}
+
+interface Props {
+  readonly header: PageHeader;
+  readonly playback: PagePlayback;
+  /** A show offers its latest episode and no shuffle. */
+  readonly podcast?: boolean;
+  readonly share: string | null;
+  /** The filter of a track list. */
+  readonly children?: ReactNode;
+}
+
+function Owners({ header }: { readonly header: PageHeader }): ReactElement | null {
+  const open = useOpen();
+  if (header.owners.length === 0) return null;
+  return (
+    <p className="entity-owners">
+      {header.owners.map((owner, index) => {
+        const page = owner.page ?? null;
+        return (
+          <Fragment key={`${String(index)}-${owner.name}`}>
+            {index > 0 && ', '}
+            {page === null ? (
+              owner.name
+            ) : (
+              <button
+                type="button"
+                className="credit"
+                onClick={() => {
+                  open(page, owner.name);
+                }}
+              >
+                {owner.name}
+              </button>
+            )}
+          </Fragment>
+        );
+      })}
+    </p>
+  );
+}
+
+function Actions({
+  header,
+  playback,
+  podcast,
+  share,
+  children,
+}: {
+  readonly header: PageHeader;
+  readonly playback: PagePlayback;
+  readonly podcast: boolean;
+  readonly share: string | null;
+  readonly children: ReactNode;
+}): ReactElement {
+  const store = usePlayerStore();
+  const current = usePlayer((snapshot) => {
+    const song = snapshot.view?.song ?? null;
+    if (song === null) return false;
+    return podcast
+      ? playback.episodes.some(
+          ({ target }) => target.kind === 'episode' && target.videoId === song.videoId,
+        )
+      : playback.playlistId !== null && song.playlistId === playback.playlistId;
+  });
+  const paused = usePlayer((snapshot) => snapshot.view?.paused !== false);
+  const shuffled = usePlayer((snapshot) => snapshot.view?.shuffle === true);
+  const owners = header.owners.map((owner) => owner.name).join(', ');
+  const chosen = {
+    title: header.title,
+    subtitle: owners === '' ? null : owners,
+    artwork: header.thumbnail ?? null,
+  };
+  const playing = current && !paused;
+  const playLabel = playing ? 'Пауза' : podcast ? 'Відтворити найновіший' : 'Відтворити';
+
+  function start(request: PlayRequest | null): void {
+    if (request !== null) store.start(request, chosen);
+  }
+
+  function onPlay(event: MouseEvent): void {
+    const shuffles = !podcast && event.altKey;
+    if (current && !shuffles) store.command({ kind: 'toggle' });
+    else start(shuffles ? playback.shuffle : playback.play);
+  }
+
+  return (
+    <div className="entity-actions">
+      <button
+        type="button"
+        className="round-play"
+        aria-label={playLabel}
+        title={playing || podcast ? playLabel : 'Відтворити (Alt+клік перемішує)'}
+        disabled={playback.play === null}
+        onClick={onPlay}
+      >
+        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+      </button>
+      {!podcast && (
+        <button
+          type="button"
+          className="pill"
+          aria-pressed={current && shuffled}
+          disabled={playback.shuffle === null}
+          onClick={() => {
+            if (current) store.command({ kind: 'toggleShuffle' });
+            else start(playback.shuffle);
+          }}
+        >
+          <Shuffle aria-hidden />
+          Перемішати
+        </button>
+      )}
+      {share !== null && <CopyLink url={share} />}
+      {children}
+    </div>
+  );
+}
+
+/** The top of an album, a playlist or a show. */
+export function Header({
+  header,
+  playback,
+  podcast = false,
+  share,
+  children,
+}: Props): ReactElement {
+  const description = header.description ?? null;
+  return (
+    <header className="entity-header">
+      <Artwork src={header.thumbnail ?? null} round={false} />
+      <div className="entity-text">
+        <span className="title-line">
+          <h1 title={header.title}>{header.title}</h1>
+          {header.explicit && <Explicit />}
+        </span>
+        <Owners header={header} />
+        {[header.subtitle, header.details].map(
+          (line, index) =>
+            line !== null &&
+            line !== undefined && (
+              <p key={index} className="entity-line">
+                {line}
+              </p>
+            ),
+        )}
+        {description !== null && <ExpandableText text={description} />}
+        <Actions header={header} playback={playback} podcast={podcast} share={share}>
+          {children}
+        </Actions>
+      </div>
+    </header>
+  );
+}

@@ -1,4 +1,4 @@
-import type { Item, PlayRequest } from '../bindings';
+import type { Item, PlayRequest, Watch } from '../bindings';
 
 /** What choosing an item plays, or `null` when it only opens a page. */
 export function playRequestOf({ target }: Item): PlayRequest | null {
@@ -10,7 +10,7 @@ export function playRequestOf({ target }: Item): PlayRequest | null {
     case 'album':
     case 'playlist': {
       const playlistId = target.playlistId ?? null;
-      return playlistId === null ? null : { kind: 'list', playlistId };
+      return playlistId === null ? null : { kind: 'list', playlistId, params: null };
     }
     case 'artist':
     case 'podcast':
@@ -19,9 +19,20 @@ export function playRequestOf({ target }: Item): PlayRequest | null {
   }
 }
 
+/** What a play, shuffle or radio button of a page starts. */
+export function requestOfWatch(watch: Watch | null | undefined): PlayRequest | null {
+  if (watch === null || watch === undefined) return null;
+  const playlistId = watch.playlistId ?? null;
+  const videoId = watch.videoId ?? null;
+  if (videoId !== null) return { kind: 'track', videoId, playlistId };
+  return playlistId === null ? null : { kind: 'list', playlistId, params: watch.params ?? null };
+}
+
 /** Tells two requests for the same thing apart from others. */
 export function requestKey(request: PlayRequest): string {
-  return request.kind === 'list' ? `list:${request.playlistId}` : `video:${request.videoId}`;
+  return request.kind === 'list'
+    ? `list:${request.playlistId}:${request.params ?? ''}`
+    : `video:${request.videoId}`;
 }
 
 /** "4:05" or "1:02:03". */

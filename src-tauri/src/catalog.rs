@@ -1,8 +1,10 @@
 //! Browsing and searching, as the signed-in person or as a guest.
 
-use rw_domain::catalog::{BrowseTarget, CountryCode, Page, Query, SearchPage, Token};
+use rw_domain::catalog::{
+    BrowseTarget, CountryCode, Entity, ListPart, Page, Query, SearchPage, Token,
+};
 use rw_innertube::{Client, Error};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 
@@ -85,6 +87,66 @@ pub(crate) enum SearchReply {
     },
 }
 
+/// The page of an album, an artist, a playlist or a show, or why there is none.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum EntityReply {
+    /// The page.
+    Loaded {
+        /// What it holds.
+        entity: Entity,
+    },
+    /// No page.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// Which list to continue.
+#[derive(Debug, Clone, Copy, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum ListKind {
+    /// The tracks of a playlist.
+    Tracks,
+    /// The episodes of a show.
+    Episodes,
+}
+
+/// The next rows of a list, or why there are none.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum ListReply {
+    /// The rows.
+    Loaded {
+        /// They, and where to go on.
+        part: ListPart,
+    },
+    /// No rows.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+impl From<Result<Entity, Failure>> for EntityReply {
+    fn from(outcome: Result<Entity, Failure>) -> Self {
+        match outcome {
+            Ok(entity) => Self::Loaded { entity },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<ListPart, Failure>> for ListReply {
+    fn from(outcome: Result<ListPart, Failure>) -> Self {
+        match outcome {
+            Ok(part) => Self::Loaded { part },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
 impl From<Result<Page, Failure>> for PageReply {
     fn from(outcome: Result<Page, Failure>) -> Self {
         match outcome {
@@ -132,6 +194,34 @@ pub(crate) async fn browse_more(app: AppHandle, token: Token) -> PageReply {
     async {
         let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
         Ok(client.browse_more(&token, session.as_ref()).await?)
+    }
+    .await
+    .into()
+}
+
+/// Shows the page of an album, an artist, a playlist or a show.
+#[tauri::command]
+pub(crate) async fn entity(app: AppHandle, target: BrowseTarget) -> EntityReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        Ok(client.entity(&target, session.as_ref()).await?)
+    }
+    .await
+    .into()
+}
+
+/// The next rows of a long list.
+#[tauri::command]
+pub(crate) async fn list_more(app: AppHandle, list: ListKind, token: Token) -> ListReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        let part = match list {
+            ListKind::Tracks => client.more_tracks(&token, session.as_ref()).await,
+            ListKind::Episodes => client.more_episodes(&token, session.as_ref()).await,
+        };
+        Ok(part?)
     }
     .await
     .into()

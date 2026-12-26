@@ -41,11 +41,23 @@ export function linksOf(shelf: Shelf): LinkItem[] | null {
   return links.length === shelf.items.length ? links : null;
 }
 
-/** Albums, playlists, podcasts and artists have pages of their own, which are not built yet. */
-export function canOpen({ browseId, params }: BrowseTarget): boolean {
-  if (['VL', 'MPSP', 'MPREb'].some((prefix) => browseId.startsWith(prefix))) return false;
-  // A channel with parameters is a list of an artist's releases, not the artist page.
-  return !browseId.startsWith('UC') || (params !== null && params !== undefined);
+export type EntityKind = 'album' | 'artist' | 'playlist' | 'podcast';
+
+/**
+ * The kind of page of its own a target opens, or `null` for a page of shelves, such as Explore or
+ * a list behind "Show all". Rust has the same rule.
+ */
+export function entityKindOf({ browseId, params }: BrowseTarget): EntityKind | null {
+  if (browseId.startsWith('VL')) return 'playlist';
+  if (browseId.startsWith('MPSP')) return 'podcast';
+  if (browseId.startsWith('MPREb')) return 'album';
+  // With parameters, a channel is a list of an artist's releases.
+  return browseId.startsWith('UC') && (params ?? null) === null ? 'artist' : null;
+}
+
+/** The page choosing an item opens, or `null` when choosing it plays. */
+export function pageOf({ target }: Item): BrowseTarget | null {
+  return target.kind === 'song' || target.kind === 'episode' ? null : target.page;
 }
 
 /** The line under the title of a row: the artists, or what the site says about it. */
