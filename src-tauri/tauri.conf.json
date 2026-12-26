@@ -25,7 +25,7 @@
         "default-src": "'none'",
         "script-src": "'self'",
         "style-src": "'self'",
-        "img-src": "'self' https://*.googleusercontent.com https://*.ggpht.com https://i.ytimg.com https://www.gstatic.com",
+        "img-src": "'self' https://*.googleusercontent.com https://*.ggpht.com https://i.ytimg.com https://www.gstatic.com https://music.youtube.com/image/",
         "font-src": "'self'",
         "connect-src": "ipc: http://ipc.localhost",
         "base-uri": "'none'",

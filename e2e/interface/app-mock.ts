@@ -88,8 +88,9 @@ const pixel = Buffer.from(
 /** Plays the Rust side: answers the app's commands and records which ones were called. */
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {
   const called: Call[] = [];
-  await page.route(/https:\/\/[^/]*(googleusercontent|ggpht|ytimg|gstatic)\.com\//, (route) =>
-    route.fulfill({ body: pixel, contentType: 'image/png' }),
+  await page.route(
+    /https:\/\/([^/]*(googleusercontent|ggpht|ytimg|gstatic)\.com\/|music\.youtube\.com\/image\/)/,
+    (route) => route.fulfill({ body: pixel, contentType: 'image/png' }),
   );
   await page.exposeFunction(
     'appCommand',

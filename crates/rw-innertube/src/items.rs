@@ -327,7 +327,9 @@ pub(crate) fn image_url(address: &str) -> Option<String> {
     let allowed = host.ends_with(".googleusercontent.com")
         || host.ends_with(".ggpht.com")
         || host == "i.ytimg.com"
-        || host == "www.gstatic.com";
+        || host == "www.gstatic.com"
+        // The covers of personal mixes are drawn by the music site itself.
+        || (host == "music.youtube.com" && url.path().starts_with("/image/"));
     (url.scheme() == "https" && url.port().is_none() && allowed).then(|| url.into())
 }
 

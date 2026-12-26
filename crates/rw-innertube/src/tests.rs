@@ -242,6 +242,7 @@ fn pictures_come_only_from_google() {
         "https://lh3.googleusercontent.com/a=w120",
         "//yt3.ggpht.com/b",
         "https://i.ytimg.com/vi/x/hq.jpg",
+        "https://music.youtube.com/image/mixart?r=abc",
     ] {
         assert!(image_url(good).is_some(), "{good}");
     }
@@ -251,6 +252,8 @@ fn pictures_come_only_from_google() {
         "https://googleusercontent.com.evil.example/a",
         "https://lh3.googleusercontent.com:444/a",
         "javascript:alert(1)",
+        "https://music.youtube.com/watch?v=a",
+        "https://music.youtube.com/image/../watch",
     ] {
         assert_eq!(image_url(bad), None, "{bad}");
     }
