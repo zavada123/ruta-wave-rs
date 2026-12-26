@@ -1,9 +1,9 @@
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 
 import { App } from './App';
-import type { AppInfo, Session, SignInReply } from './bindings';
+import type { Session, SignInReply } from './bindings';
 
 interface Replies {
   readonly session?: Session;
@@ -17,8 +17,6 @@ function mockApp(replies: Replies = {}): string[] {
   mockIPC((command) => {
     called.push(command);
     switch (command) {
-      case 'app_info':
-        return { name: 'RutaWave', version: '1.2.3' } satisfies AppInfo;
       case 'session_status':
         return replies.session ?? ({ kind: 'signedOut' } satisfies Session);
       case 'sign_in':
@@ -32,52 +30,108 @@ function mockApp(replies: Replies = {}): string[] {
   return called;
 }
 
+/** The sign-in button in the top bar, as opposed to the offers inside the pages. */
+function topSignIn(): HTMLElement {
+  return within(screen.getByRole('banner')).getByRole('button', { name: 'Увійти' });
+}
+
+async function ready(): Promise<void> {
+  await screen.findByRole('navigation', { name: 'Розділи' });
+  await within(screen.getByRole('banner')).findByRole('button', { name: /Увійти|Обліковий/ });
+}
+
 afterEach(() => {
   cleanup();
   clearMocks();
 });
 
-test('shows the version the app reports', async () => {
-  mockApp();
-  render(<App />);
-  expect(await screen.findByText('Версія 1.2.3')).toBeDefined();
-});
-
-test('signs in and out again', async () => {
+test('starts as a guest, without asking to sign in', async () => {
   const called = mockApp();
   render(<App />);
+  await ready();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Увійти через Google' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Вийти' }));
+  expect(screen.getByRole('button', { name: 'Головна' }).getAttribute('aria-current')).toBe('page');
+  expect(called).not.toContain('sign_in');
+});
 
-  expect(await screen.findByText('Ви не увійшли.')).toBeDefined();
-  expect(called).toContain('sign_in');
+test('signs in and out again from the top bar', async () => {
+  const called = mockApp();
+  render(<App />);
+  await ready();
+
+  fireEvent.click(topSignIn());
+  fireEvent.click(await screen.findByRole('button', { name: 'Вийти з облікового запису' }));
+
+  await screen.findByText(
+    'Увійдіть, щоб створювати й зберігати плейлисти та бачити свою бібліотеку.',
+  );
   expect(called).toContain('sign_out');
 });
 
-test('starts signed in when a session is stored', async () => {
-  mockApp({ session: { kind: 'signedIn' } });
+test('offers a guest to sign in on the library page', async () => {
+  mockApp();
   render(<App />);
-  expect(await screen.findByRole('button', { name: 'Вийти' })).toBeDefined();
+  await ready();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Бібліотека' }));
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    'Насолоджуйтеся улюбленою музикою',
+  );
 });
 
-test('says why Google refused', async () => {
+test('opens pages and goes back and forward', async () => {
+  mockApp();
+  render(<App />);
+  await ready();
+  const heading = (): string | null => screen.getByRole('heading', { level: 1 }).textContent;
+
+  fireEvent.click(screen.getByRole('button', { name: 'Огляд' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Чарти' }));
+  expect(heading()).toBe('Чарти');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+  expect(heading()).toBe('Огляд');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Вперед' }));
+  expect(heading()).toBe('Чарти');
+
+  fireEvent.keyDown(window, { code: 'Digit1', ctrlKey: true });
+  expect(heading()).toBe('Головна');
+});
+
+test('searches for what was typed', async () => {
+  mockApp();
+  render(<App />);
+  await ready();
+
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '  Океан Ельзи ' } });
+  fireEvent.submit(screen.getByRole('search'));
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Пошук: Океан Ельзи');
+});
+
+test('says why Google refused and lets the person close that', async () => {
   mockApp({ signIn: { kind: 'rejected' } });
   render(<App />);
+  await ready();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Увійти через Google' }));
-
+  fireEvent.click(topSignIn());
   expect((await screen.findByRole('alert')).textContent).toContain('Google відхилив вхід');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('stays signed in when signing out fails', async () => {
   mockApp({ session: { kind: 'signedIn' }, signOut: { kind: 'failed', message: 'busy' } });
   render(<App />);
+  await ready();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Вийти' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Вийти з облікового запису' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe('busy');
-  expect(screen.getByRole('button', { name: 'Вийти' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Обліковий запис' })).toBeDefined();
 });
 
 test('says so when the app does not answer', async () => {
@@ -85,5 +139,5 @@ test('says so when the app does not answer', async () => {
     throw new Error('refused');
   });
   render(<App />);
-  expect(await screen.findAllByText(/не може зв’язатися/)).toHaveLength(2);
+  expect((await screen.findByRole('alert')).textContent).toContain('не може зв’язатися');
 });

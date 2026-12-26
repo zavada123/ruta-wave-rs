@@ -4,7 +4,6 @@
   "description": "What the app's own window may call. Windows that show remote pages get no capability.",
   "windows": ["main"],
   "permissions": [
-    "allow-app-info",
     "allow-session-status",
     "allow-sign-in",
     "allow-sign-out"

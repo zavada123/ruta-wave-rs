@@ -5,8 +5,6 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
-	/** Returns the name and version of the running build. */
-	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
 	/** Reports whether someone is signed in. */
 	sessionStatus: (options?: InvokeOptions) => __TAURI_INVOKE<Session>("session_status", undefined, options),
 	/** Opens the Google sign-in window and answers when it is over. */
@@ -16,14 +14,6 @@ export const commands = {
 };
 
 /* Types */
-/**  What the interface shows about the running app. */
-export type AppInfo = {
-	/**  Product name. */
-	name: string,
-	/**  Version of the running build. */
-	version: string,
-};
-
 /**  Whether someone is signed in. */
 export type Session = 
 /**  A session is stored. */

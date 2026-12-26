@@ -5,12 +5,8 @@ use std::error::Error;
 fn main() -> Result<(), Box<dyn Error>> {
     // A command listed here is refused unless a capability grants it to the window.
     // Keep the list in step with `collect_commands!` in `src/ipc.rs`.
-    let manifest = tauri_build::AppManifest::new().commands(&[
-        "app_info",
-        "session_status",
-        "sign_in",
-        "sign_out",
-    ]);
+    let manifest =
+        tauri_build::AppManifest::new().commands(&["session_status", "sign_in", "sign_out"]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))?;
     Ok(())
 }

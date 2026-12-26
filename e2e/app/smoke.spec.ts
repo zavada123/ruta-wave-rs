@@ -40,15 +40,15 @@ test('the built app opens and its sign-in button works', async () => {
   try {
     const browser = await connect();
     const page = await mainPage(browser);
-    await expect(page.getByRole('heading', { name: 'RutaWave' })).toBeVisible();
-    await expect(page.getByText(/^Версія \d/)).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Розділи' })).toBeVisible();
 
-    const button = page.getByRole('button');
-    await expect(button).toBeEnabled();
+    const bar = page.getByRole('banner');
+    const signIn = bar.getByRole('button', { name: 'Увійти' });
+    await expect(signIn.or(bar.getByRole('button', { name: 'Обліковий запис' }))).toBeEnabled();
     // Signed in already: leave the session alone. Otherwise open the Google window and stop
     // there: only the person signs in.
-    if ((await button.textContent()) === 'Увійти через Google') {
-      await button.click();
+    if (await signIn.isVisible()) {
+      await signIn.click();
       await expect(page.getByRole('status')).toHaveText('Увійдіть у вікні Google, що відкрилося.');
       await expect
         .poll(() =>

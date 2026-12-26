@@ -8,30 +8,6 @@ use tauri_specta::{Builder, collect_commands};
 
 use crate::auth;
 
-/// What the interface shows about the running app.
-#[derive(Debug, Clone, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct AppInfo {
-    /// Product name.
-    name: String,
-    /// Version of the running build.
-    version: String,
-}
-
-/// Returns the name and version of the running build.
-#[tauri::command]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Tauri hands a command owned arguments"
-)]
-fn app_info(app: tauri::AppHandle) -> AppInfo {
-    let package = app.package_info();
-    AppInfo {
-        name: package.name.clone(),
-        version: package.version.to_string(),
-    }
-}
-
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -108,12 +84,7 @@ async fn sign_out(app: tauri::AppHandle) -> Session {
 
 /// The single list of commands, shared by the app and the binding generator.
 pub(crate) fn builder() -> Builder<tauri::Wry> {
-    Builder::new().commands(collect_commands![
-        app_info,
-        session_status,
-        sign_in,
-        sign_out
-    ])
+    Builder::new().commands(collect_commands![session_status, sign_in, sign_out])
 }
 
 #[cfg(test)]

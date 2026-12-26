@@ -1,6 +1,6 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
-import type { AppInfo, Session, SignInReply } from '../../src/bindings';
+import type { Session, SignInReply } from '../../src/bindings';
 
 declare global {
   interface Window {
@@ -22,8 +22,6 @@ export async function mockApp(page: Page, options: Options = {}): Promise<string
   await page.exposeFunction('appCommand', async (command: string): Promise<unknown> => {
     called.push(command);
     switch (command) {
-      case 'app_info':
-        return { name: 'RutaWave', version: '1.2.3' } satisfies AppInfo;
       case 'session_status':
         return options.session ?? ({ kind: 'signedOut' } satisfies Session);
       case 'sign_in':
@@ -58,5 +56,10 @@ export const test = base.extend<{ cleanConsole: undefined }>({
     { auto: true },
   ],
 });
+
+/** The sign-in button in the top bar, as opposed to the offers inside the pages. */
+export function topSignIn(page: Page): Locator {
+  return page.getByRole('banner').getByRole('button', { name: /^(Увійти|Вхід…)$/ });
+}
 
 export { expect };

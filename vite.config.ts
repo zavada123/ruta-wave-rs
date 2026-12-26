@@ -25,6 +25,8 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // Wide enough for the sidebar to stay open.
+    environmentOptions: { happyDOM: { width: 1280, height: 800 } },
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
   },

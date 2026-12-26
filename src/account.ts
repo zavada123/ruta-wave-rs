@@ -10,6 +10,20 @@ export type Account =
 
 export const unreachable = 'Інтерфейс не може зв’язатися з програмою.';
 
+export function hasSession(account: Account): boolean {
+  return account.status === 'signedIn' || account.status === 'signingOut';
+}
+
+export function noticeOf(account: Account): string | null {
+  return account.status === 'signedOut' || account.status === 'signedIn' ? account.notice : null;
+}
+
+export function withoutNotice(account: Account): Account {
+  return account.status === 'signedOut' || account.status === 'signedIn'
+    ? { status: account.status, notice: null }
+    : account;
+}
+
 export function afterStatus(session: Session): Account {
   switch (session.kind) {
     case 'signedIn':
