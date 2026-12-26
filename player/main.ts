@@ -2,6 +2,17 @@
 import type { PageMessage, Report } from '../src/bindings';
 import { call, field, startBridge } from './bridge';
 
+// The site asks to be kept when the app takes this window to another track, and the question
+// comes up over the app although the window is hidden. This listener is registered first, so it
+// ends the event before the page's own can ask.
+window.addEventListener(
+  'beforeunload',
+  (event) => {
+    event.stopImmediatePropagation();
+  },
+  true,
+);
+
 if (location.origin === 'https://music.youtube.com' && window.top === window) {
   // The page gets no input, and the site pauses each new track for a listener it takes to be away.
   try {

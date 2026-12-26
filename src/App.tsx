@@ -16,6 +16,7 @@ import { Page } from './shell/Page';
 import { Sidebar } from './shell/Sidebar';
 import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
+import { useNativeFeel } from './shell/useNativeFeel';
 import { useShortcuts } from './shell/useShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
@@ -32,6 +33,7 @@ export function App(): ReactElement {
   const sidebar = useSidebar();
   const searchRef = useRef<HTMLInputElement>(null);
   useShortcuts(dispatch, searchRef);
+  useNativeFeel();
 
   const [pages] = useState(() => new PageStore(browseSource));
   const [searches] = useState(() => new PageStore(searchSource));

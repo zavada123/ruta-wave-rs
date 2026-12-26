@@ -1,0 +1,40 @@
+import { useEffect } from 'react';
+
+/** What takes the keyboard focus from a click in a web page, and not in a native app. */
+const CONTROLS = 'button, [role="slider"]';
+
+function textField(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && target.type !== 'range';
+}
+
+/**
+ * Takes the ways of a web page from the web view. A clicked control keeps no focus: a key pressed
+ * afterwards would draw a ring around it, and space would press it again instead of playing. Tab
+ * still moves the focus and shows it. The browser's menu opens in text fields only.
+ */
+export function useNativeFeel(): void {
+  useEffect(() => {
+    function onMouseDown(event: MouseEvent): void {
+      if (!(event.target instanceof Element) || event.target.closest(CONTROLS) === null) return;
+      event.preventDefault();
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    }
+    // A range input has to take the click to be dragged, so it lets go when the button does.
+    function onPointerUp(): void {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLInputElement && focused.type === 'range') focused.blur();
+    }
+    function onContextMenu(event: MouseEvent): void {
+      // While developing, the menu is the way to the inspector.
+      if (!import.meta.env.DEV && !textField(event.target)) event.preventDefault();
+    }
+    document.addEventListener('mousedown', onMouseDown, true);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('contextmenu', onContextMenu);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown, true);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('contextmenu', onContextMenu);
+    };
+  }, []);
+}

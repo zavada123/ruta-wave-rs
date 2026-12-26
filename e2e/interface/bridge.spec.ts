@@ -63,3 +63,31 @@ test('the built script reports from the player page and carries out what it is t
   // Kept current, so the site never takes the listener to be away.
   expect(await page.evaluate('Date.now() - window._lact < 1000')).toBe(true);
 });
+
+test('the page cannot ask to be kept when the app takes the window elsewhere', async ({ page }) => {
+  // As the music site does while something plays.
+  const asking = `<!doctype html><title>site</title><button>music</button><script>
+    window.onbeforeunload = (event) => event.preventDefault();
+    addEventListener('beforeunload', (event) => event.preventDefault());
+    addEventListener('beforeunload', (event) => event.preventDefault(), true);
+  </script>`;
+  await page.route('https://music.youtube.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: asking }),
+  );
+  await page.addInitScript({ path: 'src-tauri/player/bridge.js' });
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+
+  await page.goto('https://music.youtube.com/watch?v=abc');
+  // The browser asks only on a page that has been used.
+  await page.getByRole('button').click();
+  await page.evaluate(() => {
+    location.href = '/watch?v=def';
+  });
+  await page.waitForURL('**/watch?v=def');
+
+  expect(asked).toEqual([]);
+});

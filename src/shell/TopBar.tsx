@@ -171,6 +171,8 @@ export function TopBar({
           aria-label="Пошук"
           placeholder="Шукайте пісні, альбоми, виконавців"
           maxLength={200}
+          autoComplete="off"
+          spellCheck={false}
           value={text}
           onChange={(event) => {
             setText(event.target.value);

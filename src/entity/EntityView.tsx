@@ -68,6 +68,8 @@ function FilterField({
       className="filter"
       placeholder="Фільтр"
       aria-label="Фільтр"
+      autoComplete="off"
+      spellCheck={false}
       value={value}
       onChange={(event) => {
         onChange(event.target.value);

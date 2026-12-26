@@ -276,6 +276,9 @@
 		return Object.freeze({ run });
 	}
 	// player/main.ts
+	window.addEventListener("beforeunload", (event) => {
+		event.stopImmediatePropagation();
+	}, true);
 	if (location.origin === "https://music.youtube.com" && window.top === window) {
 		try {
 			Object.defineProperty(window, "_lact", {
