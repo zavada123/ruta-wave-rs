@@ -1,0 +1,11 @@
+//! Generates the Tauri glue and the permission of every command the app defines.
+
+use std::error::Error;
+
+fn main() -> Result<(), Box<dyn Error>> {
+    // A command listed here is refused unless a capability grants it to the window.
+    // Keep the list in step with `collect_commands!` in `src/ipc.rs`.
+    let manifest = tauri_build::AppManifest::new().commands(&["app_info"]);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))?;
+    Ok(())
+}

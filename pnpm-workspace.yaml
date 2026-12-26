@@ -1,0 +1,8 @@
+# Supply-chain rules. pnpm already waits a day before taking a new release
+# and refuses install scripts that are not listed here.
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+strictDepBuilds: true
+engineStrict: true
+saveExact: true

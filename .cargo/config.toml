@@ -1,0 +1,6 @@
+# Control Flow Guard for the Windows builds: indirect calls are checked at run time.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-Ccontrol-flow-guard"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-Ccontrol-flow-guard"]

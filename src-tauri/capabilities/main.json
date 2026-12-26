@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the app's own window may call. Windows that show remote pages get no capability.",
+  "windows": ["main"],
+  "permissions": ["allow-app-info"]
+}
