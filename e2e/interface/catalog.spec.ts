@@ -38,8 +38,10 @@ test('shows the home page with its filters and shelves', async ({ page }) => {
   await expect(shelf(page, 'Morning boost').getByRole('listitem')).toHaveCount(3);
   await expect(shelf(page, "It's autumn")).toBeVisible();
   await expect(page.getByRole('group', { name: 'Фільтри' }).getByRole('button')).toHaveCount(10);
-  // Nothing can be played yet, so no card may look like it could.
-  await expect(shelf(page, 'Morning boost').getByRole('button')).toHaveCount(0);
+  // A mix is played with the button on its cover.
+  const boost = shelf(page, 'Morning boost').getByRole('button');
+  await expect(boost).toHaveCount(3);
+  await expect(boost.first()).toHaveAccessibleName(/^Відтворити: /);
   expect(count(called, 'browse')).toBe(1);
 });
 

@@ -10,6 +10,9 @@
     "allow-browse",
     "allow-browse-more",
     "allow-search",
-    "allow-search-more"
+    "allow-search-more",
+    "allow-player-subscribe",
+    "allow-player-play",
+    "allow-player-command"
   ]
 }

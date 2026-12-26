@@ -1,5 +1,6 @@
 //! Core types of `RutaWave`. No input or output happens here.
 
+pub mod artwork;
 pub mod catalog;
 mod google_domains;
 mod id;

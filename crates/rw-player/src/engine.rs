@@ -1,0 +1,379 @@
+//! The state of the player and what each event asks the app to do.
+
+use std::time::Duration;
+
+use rw_domain::artwork::image_url;
+use rw_domain::{PlaylistId, VideoId};
+use url::Url;
+
+use crate::page::{call, mix_of, watch_url};
+use crate::report::{PageMessage, Report};
+use crate::title::clean;
+use crate::view::{Command, Problem, ProblemKind, Song, View};
+
+/// How long a page load may take before it is tried again.
+const PAGE_TIMEOUT: Duration = Duration::from_secs(15);
+/// How often a load is tried again before giving up.
+const RELOADS: u8 = 2;
+/// Longer than any track; a larger time is not believed.
+const MAX_SECONDS: f64 = 1e6;
+const MAX_VOLUME: u8 = 100;
+const PODCAST_EPISODE: &str = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE";
+
+/// Something the app must do for the engine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Effect {
+    /// Load this address in the player window.
+    Navigate(Url),
+    /// Run this script in the player page.
+    Run(String),
+    /// Call [`Engine::timed_out`] with this number after the given time.
+    Watch {
+        /// Tells this load apart from later ones.
+        load: u64,
+        /// How long to wait.
+        after: Duration,
+    },
+}
+
+#[derive(Debug, Clone)]
+struct Target {
+    video: VideoId,
+    playlist: Option<PlaylistId>,
+    signed_in: bool,
+}
+
+/// The rules of playback.
+#[derive(Debug, Default)]
+pub struct Engine {
+    view: View,
+    /// The page load being listened to.
+    document: Option<String>,
+    /// The page load being replaced; what it still says is ignored.
+    replaced: Option<String>,
+    target: Option<Target>,
+    /// Numbers the page loads asked for.
+    load: u64,
+    /// Whether the current load has named its track or failed.
+    settled: bool,
+    reloads: u8,
+    /// A fresh page does not start by itself; it is told to once it names the track.
+    wants_play: bool,
+    /// Pause was pressed while the track was still starting.
+    holds_pause: bool,
+    /// The level set in the app; a new page brings back the one it stored itself.
+    volume: Option<u8>,
+    problems: u32,
+}
+
+impl Engine {
+    /// What the interface shows.
+    #[must_use]
+    pub fn view(&self) -> &View {
+        &self.view
+    }
+
+    /// Forgets the track and the page, keeping the chosen volume. For a change of account.
+    pub fn reset(&mut self) {
+        let volume = self.volume;
+        let load = self.load;
+        *self = Self {
+            load,
+            volume,
+            ..Self::default()
+        };
+        if let Some(volume) = volume {
+            self.view.volume = volume;
+        }
+    }
+
+    /// Starts a track. `mix` asks for the radio of a track that belongs to no list.
+    pub fn play(
+        &mut self,
+        video: VideoId,
+        playlist: Option<PlaylistId>,
+        mix: bool,
+        signed_in: bool,
+    ) -> Vec<Effect> {
+        let playlist = playlist.or_else(|| if mix { mix_of(&video) } else { None });
+        self.view.starting = Some(video.clone());
+        self.target = Some(Target {
+            video,
+            playlist,
+            signed_in,
+        });
+        self.reloads = 0;
+        self.wants_play = true;
+        self.holds_pause = false;
+        self.navigate()
+    }
+
+    /// The page load `load` had its time.
+    pub fn timed_out(&mut self, load: u64) -> Vec<Effect> {
+        if load != self.load || self.settled {
+            return Vec::new();
+        }
+        if self.reloads < RELOADS {
+            self.reloads += 1;
+            return self.navigate();
+        }
+        self.settled = true;
+        self.view.starting = None;
+        self.fail(ProblemKind::Timeout);
+        Vec::new()
+    }
+
+    /// Something a person did.
+    pub fn command(&mut self, command: Command) -> Vec<Effect> {
+        let command = match command {
+            Command::Toggle => {
+                let playing = match self.view.starting {
+                    Some(_) => self.wants_play,
+                    None => !self.view.paused,
+                };
+                if playing {
+                    Command::Pause
+                } else {
+                    Command::Play
+                }
+            }
+            other => other,
+        };
+        match command {
+            Command::Play => {
+                self.holds_pause = false;
+                self.wants_play = true;
+            }
+            // Pause while a track is starting cancels the start.
+            Command::Pause if self.view.starting.is_some() || self.wants_play => {
+                self.holds_pause = true;
+                self.wants_play = false;
+                self.view.starting = None;
+            }
+            // Choosing another track means to hear it.
+            Command::Next | Command::Previous => self.holds_pause = false,
+            _ => {}
+        }
+        if self.document.is_none() {
+            return Vec::new();
+        }
+        if self.view.ad
+            && matches!(
+                command,
+                Command::Next | Command::SeekTo { .. } | Command::SeekBy { .. }
+            )
+        {
+            return Vec::new();
+        }
+        let run = |operation, value| vec![Effect::Run(call(operation, value))];
+        match command {
+            // `Toggle` was turned into one of the first two above.
+            Command::Play | Command::Toggle => run("play", None),
+            Command::Pause => run("pause", None),
+            Command::Next => run("next", None),
+            Command::Previous => run("previous", None),
+            Command::SeekTo { ms } => run("seekTo", Some(f64::from(ms) / 1000.0)),
+            Command::SeekBy { ms } => run("seekBy", Some(f64::from(ms) / 1000.0)),
+            Command::SetVolume { level } => self.set_volume(level),
+            Command::ToggleMute => run("toggleMute", None),
+            Command::ToggleShuffle => run("toggleShuffle", None),
+            Command::CycleRepeat => run("cycleRepeat", None),
+        }
+    }
+
+    fn set_volume(&mut self, level: u8) -> Vec<Effect> {
+        let level = level.min(MAX_VOLUME);
+        self.volume = Some(level);
+        self.view.volume = level;
+        let mut effects = Vec::new();
+        if self.view.muted && level > 0 {
+            self.view.muted = false;
+            effects.push(Effect::Run(call("unmute", None)));
+        }
+        effects.push(Effect::Run(call("setVolume", Some(f64::from(level)))));
+        effects
+    }
+
+    /// A message of the script in the page.
+    pub fn report(&mut self, message: PageMessage) -> Vec<Effect> {
+        let PageMessage { doc, report } = message;
+        if self.replaced.as_ref() == Some(&doc) {
+            return Vec::new();
+        }
+        if matches!(report, Report::Ready) {
+            self.document = Some(doc);
+            self.view.ad = false;
+            self.view.buffering = false;
+            return self.volume.map_or_else(Vec::new, |level| {
+                vec![Effect::Run(call("setVolume", Some(f64::from(level))))]
+            });
+        }
+        if self.document.as_ref() != Some(&doc) {
+            return Vec::new();
+        }
+        match report {
+            Report::Ready => {}
+            Report::Song {
+                video_id,
+                playlist_id,
+                title,
+                author,
+                seconds,
+                artwork,
+                video_type,
+                owner,
+            } => {
+                if self.view.ad {
+                    return Vec::new();
+                }
+                let Ok(video_id) = video_id.parse::<VideoId>() else {
+                    return Vec::new();
+                };
+                let playlist_id = playlist_id.and_then(|id| id.parse().ok()).or_else(|| {
+                    let target = self.target.as_ref()?;
+                    (target.video == video_id)
+                        .then(|| target.playlist.clone())
+                        .flatten()
+                });
+                let artist = match owner {
+                    Some(owner)
+                        if video_type.as_deref() == Some(PODCAST_EPISODE) && !owner.is_empty() =>
+                    {
+                        owner
+                    }
+                    _ => author,
+                };
+                return self.song(Song {
+                    video_id,
+                    playlist_id,
+                    title: clean(&title),
+                    artist: clean(&artist),
+                    artwork: artwork.as_deref().and_then(image_url),
+                    duration_ms: seconds.and_then(millis).unwrap_or(0),
+                });
+            }
+            Report::Playback { paused, time } => {
+                self.clock(time);
+                self.view.paused = paused;
+                if self.holds_pause {
+                    if !paused {
+                        return vec![Effect::Run(call("pause", None))];
+                    }
+                    // The track is up and quiet: from here on the person decides.
+                    if self.settled {
+                        self.holds_pause = false;
+                    }
+                }
+                if !paused && !self.view.ad {
+                    self.wants_play = false;
+                }
+            }
+            Report::Time { time } => self.clock(time),
+            Report::Volume { volume, muted } => {
+                if let Some(level) = percent(volume) {
+                    self.view.volume = level;
+                    self.view.muted = muted;
+                }
+            }
+            Report::Repeat { mode } => self.view.repeat = mode,
+            Report::Shuffle { on } => self.view.shuffle = on,
+            Report::Ad { on } => self.view.ad = on,
+            Report::Buffering { on } => self.view.buffering = on,
+            Report::Unavailable { video_id } => {
+                if video_id.parse::<VideoId>().is_ok() {
+                    self.settled = true;
+                    self.wants_play = false;
+                    self.view.starting = None;
+                    self.fail(ProblemKind::Unavailable);
+                }
+            }
+        }
+        Vec::new()
+    }
+
+    fn song(&mut self, song: Song) -> Vec<Effect> {
+        self.settled = true;
+        self.view.starting = None;
+        let is_new = self
+            .view
+            .song
+            .as_ref()
+            .is_none_or(|current| current.video_id != song.video_id);
+        if is_new {
+            self.view.elapsed_ms = 0;
+            self.reloads = 0;
+        }
+        if let Some(target) = &mut self.target {
+            // What plays now is what a reload must bring back.
+            target.video = song.video_id.clone();
+            target.playlist.clone_from(&song.playlist_id);
+        }
+        self.view.song = Some(song);
+        if self.wants_play && !self.holds_pause && self.view.paused {
+            vec![Effect::Run(call("play", None))]
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn clock(&mut self, seconds: f64) {
+        if let Some(ms) = millis(seconds) {
+            self.view.elapsed_ms = ms;
+        }
+    }
+
+    fn fail(&mut self, kind: ProblemKind) {
+        self.problems = self.problems.wrapping_add(1);
+        self.view.problem = Some(Problem {
+            number: self.problems,
+            kind,
+        });
+    }
+
+    fn navigate(&mut self) -> Vec<Effect> {
+        let Some(url) = self.target.as_ref().and_then(|target| {
+            watch_url(&target.video, target.playlist.as_ref(), target.signed_in)
+        }) else {
+            return Vec::new();
+        };
+        if let Some(document) = self.document.take() {
+            self.replaced = Some(document);
+        }
+        self.load = self.load.wrapping_add(1);
+        self.settled = false;
+        self.view.paused = true;
+        self.view.ad = false;
+        self.view.buffering = false;
+        vec![
+            Effect::Navigate(url),
+            Effect::Watch {
+                load: self.load,
+                after: PAGE_TIMEOUT,
+            },
+        ]
+    }
+}
+
+/// A time of the page as whole milliseconds, `None` when it makes no sense.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the range is checked first and fits"
+)]
+fn millis(seconds: f64) -> Option<u32> {
+    (0.0..=MAX_SECONDS)
+        .contains(&seconds)
+        .then(|| (seconds * 1000.0).round() as u32)
+}
+
+/// A loudness of the page as a whole percentage.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the range is checked first and fits"
+)]
+fn percent(volume: f64) -> Option<u8> {
+    (0.0..=f64::from(MAX_VOLUME))
+        .contains(&volume)
+        .then(|| volume.round() as u8)
+}

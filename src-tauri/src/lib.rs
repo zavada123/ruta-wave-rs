@@ -3,6 +3,7 @@
 mod auth;
 mod catalog;
 mod ipc;
+mod player;
 
 use tauri::{Manager, WindowEvent};
 
@@ -19,6 +20,7 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
             app.manage(catalog::client()?);
+            app.manage(player::Player::default());
             Ok(())
         })
         // Closing the app's own window quits, even with a sign-in window still open.

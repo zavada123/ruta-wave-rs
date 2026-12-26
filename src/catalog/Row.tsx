@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
+import { playRequestOf } from '../player/items';
+import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { Artwork, Explicit } from './Artwork';
 import { byline, type RowDensity } from './items';
 
@@ -41,10 +43,14 @@ export function Row({
   const line = byline(item, density);
   const album = item.album?.name ?? null;
   const duration = item.duration ?? null;
+  const state = useIndicator(item);
+  const playable = playRequestOf(item) !== null;
   return (
     <li className="track" data-density={rank === null ? density : 'numbered'}>
       {rank !== null && <RankColumn rank={rank} />}
-      <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'} />
+      <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'}>
+        {playable && <PlayMark state={state} />}
+      </Artwork>
       <span className="track-text">
         <span className="title-line">
           <span className="title" title={item.title}>
@@ -56,6 +62,7 @@ export function Row({
       </span>
       {density === 'detailed' && <span className="track-album">{album}</span>}
       {duration !== null && <span className="track-duration">{duration}</span>}
+      {playable && <PlayButton item={item} place="cover" state={state} />}
     </li>
   );
 }

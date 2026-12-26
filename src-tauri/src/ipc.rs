@@ -3,12 +3,13 @@
 //! The TypeScript side of these types is generated into `src/bindings.ts` by the test below.
 
 use rw_innertube::Client;
+use rw_player::PageMessage;
 use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
-use crate::{auth, catalog};
+use crate::{auth, catalog, player};
 
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -60,8 +61,12 @@ async fn session_status(app: tauri::AppHandle) -> Session {
 #[tauri::command]
 async fn sign_in(app: tauri::AppHandle) -> SignInReply {
     let outcome = auth::sign_in(&app).await;
-    // The guest identity does not follow into the session.
+    // The guest identity does not follow into the session, and neither does what it played.
     app.state::<Client>().forget();
+    if matches!(outcome, Ok(auth::SignIn::Done)) {
+        // Without a window to close there is nothing left playing.
+        let _gone = player::reset(&app);
+    }
     match outcome {
         Ok(auth::SignIn::Done) => SignInReply::SignedIn,
         Ok(auth::SignIn::Cancelled) => SignInReply::Cancelled,
@@ -76,6 +81,8 @@ async fn sign_in(app: tauri::AppHandle) -> SignInReply {
 /// Signs out and reports the session that is left.
 #[tauri::command]
 async fn sign_out(app: tauri::AppHandle) -> Session {
+    // Before the cookies go, so that the page does not play on as nobody in particular.
+    let _gone = player::reset(&app);
     let outcome = auth::sign_out(&app).await;
     app.state::<Client>().forget();
     match outcome {
@@ -101,8 +108,14 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             catalog::browse,
             catalog::browse_more,
             catalog::search,
-            catalog::search_more
+            catalog::search_more,
+            player::player_subscribe,
+            player::player_play,
+            player::player_command,
+            player::player_report
         ])
+        // The player page's script shares these with the app.
+        .typ::<PageMessage>()
 }
 
 #[cfg(test)]

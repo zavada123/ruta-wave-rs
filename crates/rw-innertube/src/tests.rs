@@ -13,8 +13,7 @@ use rw_domain::catalog::{
 };
 use serde_json::Value;
 
-use crate::items::image_url;
-use crate::{page, search};
+use crate::{next, page, search};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -237,33 +236,17 @@ fn a_missing_page_is_not_a_page() {
 }
 
 #[test]
-fn pictures_come_only_from_google() {
-    for good in [
-        "https://lh3.googleusercontent.com/a=w120",
-        "//yt3.ggpht.com/b",
-        "https://i.ytimg.com/vi/x/hq.jpg",
-        "https://music.youtube.com/image/mixart?r=abc",
-    ] {
-        assert!(image_url(good).is_some(), "{good}");
-    }
-    for bad in [
-        "http://lh3.googleusercontent.com/a",
-        "https://evil.example/a",
-        "https://googleusercontent.com.evil.example/a",
-        "https://lh3.googleusercontent.com:444/a",
-        "javascript:alert(1)",
-        "https://music.youtube.com/watch?v=a",
-        "https://music.youtube.com/image/../watch",
-    ] {
-        assert_eq!(image_url(bad), None, "{bad}");
-    }
-}
-
-#[test]
 fn a_token_from_the_site_passes_the_check() {
     "4qmFsgKEAhIMRkVtdXNpY19ob21lGtQBQ0FSNnZ3RjZiMmR4TDFrd1JEUkRhbmRV%3D"
         .parse::<Token>()
         .unwrap();
+}
+
+#[test]
+fn a_playlist_starts_with_the_first_track_of_its_queue() {
+    let found = next::first_track(&answer(include_str!("../tests/fixtures/next-album.json")));
+    assert_eq!(found, "jNY_wLukVW0".parse().ok());
+    assert_eq!(next::first_track(&answer("{}")), None);
 }
 
 /// The interface tests show what the app would send for these answers. CI fails if the

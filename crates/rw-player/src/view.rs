@@ -1,0 +1,142 @@
+//! What the interface sees of the player, and what it may ask of it.
+
+use rw_domain::{PlaylistId, VideoId};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// Whether the queue or the track starts over.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Repeat {
+    /// Playback ends with the queue.
+    #[default]
+    Off,
+    /// The queue starts over.
+    All,
+    /// The track starts over.
+    One,
+}
+
+/// The track the page plays.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Song {
+    /// The track.
+    pub video_id: VideoId,
+    /// The list it plays from.
+    pub playlist_id: Option<PlaylistId>,
+    /// Its name, without the noise uploads add.
+    pub title: String,
+    /// Who made it.
+    pub artist: String,
+    /// Its cover.
+    pub artwork: Option<String>,
+    /// In milliseconds; zero when unknown, as for a live stream.
+    pub duration_ms: u32,
+}
+
+/// What went wrong.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ProblemKind {
+    /// The site will not play this track.
+    Unavailable,
+    /// The page did not come up in time.
+    Timeout,
+}
+
+/// Something to tell the person, once per number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+pub struct Problem {
+    /// Grows with every new problem.
+    pub number: u32,
+    /// What it is.
+    pub kind: ProblemKind,
+}
+
+/// The state of the player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts the interface shows, not states of one machine"
+)]
+pub struct View {
+    /// The current track, once the page has named one.
+    pub song: Option<Song>,
+    /// A track was asked for and has not come up yet.
+    pub starting: Option<VideoId>,
+    /// Whether sound is stopped.
+    pub paused: bool,
+    /// Milliseconds into the track.
+    pub elapsed_ms: u32,
+    /// From 0 to 100.
+    pub volume: u8,
+    /// Whether sound is off.
+    pub muted: bool,
+    /// The repeat mode.
+    pub repeat: Repeat,
+    /// Whether the queue is shuffled.
+    pub shuffle: bool,
+    /// An advertisement plays.
+    pub ad: bool,
+    /// The page waits for data.
+    pub buffering: bool,
+    /// The latest problem.
+    pub problem: Option<Problem>,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self {
+            song: None,
+            starting: None,
+            paused: true,
+            elapsed_ms: 0,
+            volume: 100,
+            muted: false,
+            repeat: Repeat::Off,
+            shuffle: false,
+            ad: false,
+            buffering: false,
+            problem: None,
+        }
+    }
+}
+
+/// What a person can do to the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Command {
+    /// Sound on.
+    Play,
+    /// Sound off.
+    Pause,
+    /// Whichever of the two the state calls for.
+    Toggle,
+    /// The next track.
+    Next,
+    /// The previous track, or the start of this one.
+    Previous,
+    /// Jump to a place in the track.
+    SeekTo {
+        /// Milliseconds from the start.
+        ms: u32,
+    },
+    /// Jump back or ahead.
+    SeekBy {
+        /// Milliseconds; negative goes back.
+        ms: i32,
+    },
+    /// Set how loud.
+    SetVolume {
+        /// From 0 to 100.
+        level: u8,
+    },
+    /// Sound off or back on, keeping the level.
+    ToggleMute,
+    /// Shuffle the queue or not.
+    ToggleShuffle,
+    /// Off, all, one.
+    CycleRepeat,
+}

@@ -1,0 +1,203 @@
+import type { Page } from '@playwright/test';
+
+import type { View } from '../../src/bindings';
+import { count, expect, mockApp, searchFixture, sendView, test, type Call } from './app-mock';
+
+const idle: View = {
+  paused: true,
+  elapsedMs: 0,
+  volume: 100,
+  muted: false,
+  repeat: 'off',
+  shuffle: false,
+  ad: false,
+  buffering: false,
+};
+
+const playing: View = {
+  ...idle,
+  paused: false,
+  elapsedMs: 60_000,
+  song: {
+    videoId: 'abc',
+    title: 'Обійми',
+    artist: 'Океан Ельзи',
+    artwork: 'https://lh3.googleusercontent.com/cover',
+    durationMs: 240_000,
+  },
+};
+
+/** The first song of the search fixture, which the tests play. */
+function firstSong() {
+  const { results } = searchFixture('search');
+  const songs = results.kind === 'grouped' ? results.sections : [];
+  const item = songs.find((section) => section.kind === 'songs')?.items[0];
+  if (item?.target.kind !== 'song') throw new Error('the fixture has no song');
+  return { title: item.title, videoId: item.target.videoId };
+}
+
+async function searched(page: Page): Promise<void> {
+  await page.goto('/');
+  const box = page.getByRole('searchbox');
+  await box.fill('пісня');
+  await box.press('Enter');
+  await expect(page.getByRole('region', { name: 'Пісні' })).toBeVisible();
+}
+
+/** The commands the player was sent, as JSON. */
+function commands(called: readonly Call[]): string[] {
+  return called.filter((call) => call.command === 'player_command').map((call) => call.args);
+}
+
+function bar(page: Page) {
+  return page.getByRole('contentinfo', { name: 'Плеєр' });
+}
+
+test('plays a song from the list and shows it in the bar at once', async ({ page }) => {
+  const called = await mockApp(page);
+  await searched(page);
+  await expect(bar(page)).toBeHidden();
+
+  const { title, videoId } = firstSong();
+  const songs = page.getByRole('region', { name: 'Пісні' });
+  await songs
+    .getByRole('button', { name: `Відтворити: ${title}` })
+    .first()
+    .click();
+  await expect(bar(page)).toContainText(title);
+  await expect(bar(page).getByRole('button', { name: 'Завантаження' })).toBeVisible();
+  const started = called.find((call) => call.command === 'player_play');
+  expect(started?.args).toContain(`"videoId":"${videoId}"`);
+
+  // A second click while it loads asks for nothing new.
+  await songs
+    .getByRole('button', { name: `Відтворити: ${title}` })
+    .first()
+    .click();
+  expect(count(called, 'player_play')).toBe(1);
+
+  await sendView(page, { ...idle, starting: videoId });
+  await sendView(page, playing);
+  await expect(bar(page)).toContainText('Обійми');
+  await expect(bar(page)).toContainText('Океан Ельзи');
+  await expect(bar(page).getByRole('button', { name: 'Пауза' })).toBeVisible();
+  await expect(bar(page)).toContainText('1:00 / 4:00');
+});
+
+test('every button and key of the bar asks the player for the right thing', async ({ page }) => {
+  const called = await mockApp(page);
+  await searched(page);
+  await sendView(page, playing);
+  const player = bar(page);
+
+  await player.getByRole('button', { name: 'Попередній' }).click();
+  await player.getByRole('button', { name: 'Пауза' }).click();
+  await player.getByRole('button', { name: 'Наступний' }).click();
+  await player.getByRole('button', { name: 'Повтор: вимкнено' }).click();
+  await player.getByRole('button', { name: 'Перемішати' }).click();
+  await player.getByRole('button', { name: 'Вимкнути звук' }).click();
+  await player.getByRole('slider', { name: 'Гучність' }).fill('40');
+  await player.getByRole('button', { name: 'Вимкнути звук' }).hover();
+  await page.mouse.wheel(0, 100);
+
+  // The middle of the progress line is the middle of the track.
+  const line = player.getByRole('slider', { name: 'Позиція відтворення' });
+  await line.click();
+  await line.press('ArrowRight');
+
+  await page.locator('main').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Control+ArrowRight');
+  await page.keyboard.press('Control+Shift+ArrowLeft');
+  await page.keyboard.press('Control+ArrowDown');
+  await page.keyboard.press('Control+Alt+ArrowDown');
+  await page.keyboard.press('Control+KeyR');
+  await page.keyboard.press('Control+KeyS');
+
+  await expect.poll(() => commands(called).length).toBe(17);
+  const sent = commands(called);
+  expect(sent.slice(0, 8)).toEqual(
+    [
+      { kind: 'previous' },
+      { kind: 'toggle' },
+      { kind: 'next' },
+      { kind: 'cycleRepeat' },
+      { kind: 'toggleShuffle' },
+      { kind: 'toggleMute' },
+      { kind: 'setVolume', level: 40 },
+      { kind: 'setVolume', level: 95 },
+    ].map((command) => JSON.stringify({ command })),
+  );
+  expect(sent[8]).toMatch(/"seekTo","ms":1(19|20)\d{3}\}/);
+  expect(sent.slice(9)).toEqual(
+    [
+      { kind: 'seekBy', ms: 10_000 },
+      { kind: 'toggle' },
+      { kind: 'next' },
+      { kind: 'seekBy', ms: -10_000 },
+      { kind: 'setVolume', level: 95 },
+      { kind: 'toggleMute' },
+      { kind: 'cycleRepeat' },
+      { kind: 'toggleShuffle' },
+    ].map((command) => JSON.stringify({ command })),
+  );
+});
+
+test('shows the time left, the repeat mode, an advertisement and a problem', async ({ page }) => {
+  await mockApp(page);
+  await searched(page);
+  await sendView(page, { ...playing, repeat: 'one', shuffle: true });
+  const player = bar(page);
+  await player.getByTitle('Показати, скільки залишилось').click();
+  await expect(player).toContainText('1:00 / -3:00');
+  await expect(player.getByRole('button', { name: 'Повтор: один' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(player.getByRole('button', { name: 'Перемішати' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await sendView(page, { ...playing, ad: true });
+  await expect(player).toContainText('Реклама');
+  await expect(player.getByRole('button', { name: 'Наступний' })).toBeDisabled();
+  await expect(player.getByRole('slider', { name: 'Позиція відтворення' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+
+  await sendView(page, { ...playing, problem: { number: 1, kind: 'unavailable' } });
+  await expect(page.getByRole('alert')).toHaveText('Цей трек недоступний');
+});
+
+test('leaves every row reachable above the bar, down to the smallest window', async ({ page }) => {
+  await mockApp(page);
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 720, height: 600 },
+  ]) {
+    await page.setViewportSize(size);
+    await searched(page);
+    await sendView(page, playing);
+    await expect(bar(page)).toBeVisible();
+    const box = await bar(page).boundingBox();
+    expect(box?.width).toBe(size.width);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(size.height);
+
+    // The list ends above the bar when scrolled to the end.
+    const main = page.locator('main');
+    await main.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    const last = await main
+      .getByRole('button', { name: /^Відтворити:/ })
+      .last()
+      .boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(box?.y ?? 0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  }
+});

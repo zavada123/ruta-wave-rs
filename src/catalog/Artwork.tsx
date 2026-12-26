@@ -1,13 +1,15 @@
 import { Music } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 
 interface Props {
   readonly src: string | null;
   readonly round: boolean;
+  /** Drawn over the picture. */
+  readonly children?: ReactNode;
 }
 
 /** A cover, over a note that shows while it loads or when there is none. */
-export function Artwork({ src, round }: Props): ReactElement {
+export function Artwork({ src, round, children }: Props): ReactElement {
   const [broken, setBroken] = useState<string | null>(null);
   return (
     <span className="artwork" data-round={round}>
@@ -25,6 +27,7 @@ export function Artwork({ src, round }: Props): ReactElement {
           }}
         />
       )}
+      {children}
     </span>
   );
 }

@@ -5,6 +5,7 @@
 mod client;
 mod items;
 mod json;
+mod next;
 mod page;
 mod search;
 #[cfg(test)]

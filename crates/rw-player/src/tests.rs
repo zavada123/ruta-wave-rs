@@ -1,0 +1,330 @@
+#![allow(
+    clippy::assert_is_empty,
+    reason = "a comparison with an empty array of the type says less"
+)]
+
+use rw_domain::VideoId;
+
+use crate::{
+    Command, Effect, Engine, PageMessage, ProblemKind, Repeat, Report, is_player_navigation,
+};
+
+fn video(id: &str) -> VideoId {
+    id.parse().unwrap()
+}
+
+fn from(doc: &str, report: Report) -> PageMessage {
+    PageMessage {
+        doc: doc.to_owned(),
+        report,
+    }
+}
+
+fn song(id: &str) -> Report {
+    Report::Song {
+        video_id: id.to_owned(),
+        playlist_id: None,
+        title: "Обійми (Official Video)".to_owned(),
+        author: "Океан Ельзи - Topic".to_owned(),
+        seconds: Some(240.0),
+        artwork: Some("https://lh3.googleusercontent.com/a".to_owned()),
+        video_type: None,
+        owner: None,
+    }
+}
+
+fn scripts(effects: &[Effect]) -> Vec<&str> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Run(script) => Some(script.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn address(effects: &[Effect]) -> String {
+    effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Navigate(url) => Some(url.to_string()),
+            _ => None,
+        })
+        .unwrap()
+}
+
+fn load(effects: &[Effect]) -> u64 {
+    effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Watch { load, .. } => Some(*load),
+            _ => None,
+        })
+        .unwrap()
+}
+
+/// A player with a track playing in the page load `a`.
+fn playing() -> Engine {
+    let mut engine = Engine::default();
+    engine.play(video("one"), None, true, false);
+    engine.report(from("a", Report::Ready));
+    engine.report(from("a", song("one")));
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 0.0,
+        },
+    ));
+    engine
+}
+
+#[test]
+fn a_track_alone_brings_its_radio_and_is_told_to_play() {
+    let mut engine = Engine::default();
+    let effects = engine.play(video("one"), None, true, false);
+    assert_eq!(
+        address(&effects),
+        "https://music.youtube.com/watch?v=one&list=RDAMVMone"
+    );
+    assert_eq!(engine.view().starting, Some(video("one")));
+    assert!(scripts(&engine.report(from("a", Report::Ready))).is_empty());
+
+    let effects = engine.report(from("a", song("one")));
+    assert_eq!(scripts(&effects), ["window.__rwBridge?.run(\"play\",null)"]);
+    let view = engine.view();
+    let current = view.song.as_ref().unwrap();
+    assert_eq!(
+        (
+            current.title.as_str(),
+            current.artist.as_str(),
+            view.starting.clone()
+        ),
+        ("Обійми", "Океан Ельзи", None)
+    );
+}
+
+#[test]
+fn signed_in_playback_goes_through_the_account_switch() {
+    let mut engine = Engine::default();
+    let effects = engine.play(video("one"), "PL1".parse().ok(), false, true);
+    assert_eq!(
+        address(&effects),
+        "https://music.youtube.com/signin?action_handle_signin=true&authuser=0\
+         &skip_identity_prompt=true&next=%2Fwatch%3Fv%3Done%26list%3DPL1"
+    );
+}
+
+#[test]
+fn a_replaced_page_is_not_heard() {
+    let mut engine = playing();
+    engine.play(video("two"), None, false, false);
+    assert!(engine.report(from("a", song("one"))).is_empty());
+    engine.report(from("a", Report::Time { time: 9.0 }));
+    assert_eq!(engine.view().starting, Some(video("two")));
+    assert_eq!(engine.view().elapsed_ms, 0);
+
+    engine.report(from("b", Report::Ready));
+    engine.report(from("b", song("two")));
+    assert_eq!(engine.view().starting, None);
+}
+
+#[test]
+fn a_report_before_the_page_is_ready_is_ignored() {
+    let mut engine = Engine::default();
+    engine.play(video("one"), None, false, false);
+    assert!(engine.report(from("a", song("one"))).is_empty());
+    assert_eq!(engine.view().song, None);
+}
+
+#[test]
+fn pause_while_starting_keeps_the_track_quiet() {
+    let mut engine = Engine::default();
+    engine.play(video("one"), None, false, false);
+    assert!(engine.command(Command::Toggle).is_empty());
+    assert_eq!(engine.view().starting, None);
+
+    engine.report(from("a", Report::Ready));
+    assert!(scripts(&engine.report(from("a", song("one")))).is_empty());
+    let effects = engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 0.1,
+        },
+    ));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"pause\",null)"]
+    );
+
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: true,
+            time: 0.1,
+        },
+    ));
+    let effects = engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 0.1,
+        },
+    ));
+    assert!(effects.is_empty(), "after that the person decides");
+}
+
+#[test]
+fn a_silent_page_is_loaded_twice_more_and_then_given_up() {
+    let mut engine = Engine::default();
+    let mut effects = engine.play(video("one"), None, false, false);
+    for _ in 0..2 {
+        effects = engine.timed_out(load(&effects));
+        assert_eq!(address(&effects), "https://music.youtube.com/watch?v=one");
+    }
+    assert!(engine.timed_out(load(&effects)).is_empty());
+    let view = engine.view();
+    assert_eq!(view.starting, None);
+    assert_eq!(
+        view.problem.map(|problem| problem.kind),
+        Some(ProblemKind::Timeout)
+    );
+}
+
+#[test]
+fn an_old_timer_and_a_loaded_page_are_left_alone() {
+    let mut engine = Engine::default();
+    let first = load(&engine.play(video("one"), None, false, false));
+    let second = load(&engine.play(video("two"), None, false, false));
+    assert!(engine.timed_out(first).is_empty());
+    engine.report(from("a", Report::Ready));
+    engine.report(from("a", song("two")));
+    assert!(engine.timed_out(second).is_empty());
+}
+
+#[test]
+fn a_refused_track_is_a_problem_with_a_new_number_each_time() {
+    let mut engine = playing();
+    for number in 1..=2 {
+        engine.report(from(
+            "a",
+            Report::Unavailable {
+                video_id: "one".to_owned(),
+            },
+        ));
+        assert_eq!(
+            engine
+                .view()
+                .problem
+                .map(|problem| (problem.number, problem.kind)),
+            Some((number, ProblemKind::Unavailable))
+        );
+    }
+}
+
+#[test]
+fn an_advertisement_blocks_skipping_and_keeps_the_song() {
+    let mut engine = playing();
+    engine.report(from("a", Report::Ad { on: true }));
+    for command in [
+        Command::Next,
+        Command::SeekTo { ms: 10_000 },
+        Command::SeekBy { ms: 10_000 },
+    ] {
+        assert!(engine.command(command).is_empty(), "{command:?}");
+    }
+    assert!(!engine.command(Command::Pause).is_empty());
+    engine.report(from("a", song("advert")));
+    assert_eq!(
+        engine.view().song.as_ref().map(|song| &song.video_id),
+        Some(&video("one"))
+    );
+}
+
+#[test]
+fn volume_is_kept_across_pages_and_unmutes() {
+    let mut engine = playing();
+    engine.report(from(
+        "a",
+        Report::Volume {
+            volume: 80.0,
+            muted: true,
+        },
+    ));
+    let effects = engine.command(Command::SetVolume { level: 40 });
+    assert_eq!(
+        scripts(&effects),
+        [
+            "window.__rwBridge?.run(\"unmute\",null)",
+            "window.__rwBridge?.run(\"setVolume\",40)"
+        ]
+    );
+    engine.play(video("two"), None, false, false);
+    let effects = engine.report(from("b", Report::Ready));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"setVolume\",40)"]
+    );
+    engine.reset();
+    assert!(engine.view().song.is_none());
+    assert_eq!(engine.view().volume, 40);
+}
+
+#[test]
+fn times_that_make_no_sense_are_not_used() {
+    let mut engine = playing();
+    for time in [f64::NAN, f64::INFINITY, -1.0, 1e12] {
+        engine.report(from("a", Report::Time { time }));
+        assert_eq!(engine.view().elapsed_ms, 0, "{time}");
+    }
+    engine.report(from("a", Report::Time { time: 1.2345 }));
+    assert_eq!(engine.view().elapsed_ms, 1235);
+    assert_eq!(
+        scripts(&engine.command(Command::SeekTo { ms: 1500 })),
+        ["window.__rwBridge?.run(\"seekTo\",1.5)"]
+    );
+}
+
+#[test]
+fn nothing_is_sent_before_there_is_a_page() {
+    let mut engine = Engine::default();
+    for command in [Command::Play, Command::Next, Command::ToggleShuffle] {
+        assert!(engine.command(command).is_empty(), "{command:?}");
+    }
+}
+
+#[test]
+fn a_message_is_read_only_when_it_is_one() {
+    let message = PageMessage::parse(r#"{"doc":"a","report":{"type":"repeat","mode":"all"}}"#);
+    assert_eq!(
+        message,
+        Some(from("a", Report::Repeat { mode: Repeat::All }))
+    );
+    for bad in [
+        "",
+        "{}",
+        r#"{"doc":"","report":{"type":"ready"}}"#,
+        r#"{"doc":"a","report":{"type":"eval"}}"#,
+        &format!(
+            r#"{{"doc":"a","report":{{"type":"ready"}},"x":"{}"}}"#,
+            "x".repeat(70_000)
+        ),
+    ] {
+        assert_eq!(PageMessage::parse(bad), None);
+    }
+}
+
+#[test]
+fn the_player_window_stays_on_the_music_site() {
+    let allowed = |text: &str| is_player_navigation(&text.parse().unwrap());
+    assert!(allowed("https://music.youtube.com/watch?v=a"));
+    for other in [
+        "http://music.youtube.com/",
+        "https://music.youtube.com:444/",
+        "https://music.youtube.com.evil.example/",
+        "https://www.youtube.com/",
+    ] {
+        assert!(!allowed(other), "{other}");
+    }
+}

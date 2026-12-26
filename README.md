@@ -5,9 +5,9 @@ It is a port of [RutaWave](https://github.com/AratKruglik/ruta-wave), a macOS cl
 Kruhlyk. The logo and colours are RutaWave's, used under its MIT license. This port is not
 affiliated with or endorsed by its author, Google or YouTube.
 
-**Status:** early. The window layout, guest mode, signing in with Google, Home, Explore, charts
-and search work. Album, artist, playlist and podcast pages, the library and playback are not
-built yet.
+**Status:** early. The window layout, guest mode, signing in with Google, Home, Explore, charts,
+search and playback with a player bar work. Album, artist, playlist and podcast pages, the
+library, the queue, lyrics and likes are not built yet.
 
 ## Requirements
 
@@ -39,11 +39,17 @@ cargo deny check           # needs cargo-deny
 
 ## Layout
 
-| Path               | What lives there                                      |
-| ------------------ | ----------------------------------------------------- |
-| `crates/rw-domain` | Core types, no input or output                        |
-| `src-tauri`        | The Tauri app and the commands the interface may call |
-| `src`              | The interface: React and TypeScript                   |
+| Path                  | What lives there                                             |
+| --------------------- | ------------------------------------------------------------ |
+| `crates/rw-domain`    | Core types, no input or output                               |
+| `crates/rw-innertube` | The YouTube Music web API: pages and search                  |
+| `crates/rw-player`    | The rules of playback, no input or output                    |
+| `player`              | The script in the hidden player page, built into `src-tauri` |
+| `src-tauri`           | The Tauri app and the commands the interface may call        |
+| `src`                 | The interface: React and TypeScript                          |
+
+Sound comes from the music site itself, loaded in a window that stays hidden. That page may call
+one command, `player_report`, and every message it sends is checked before it is used.
 
 The rules the code follows are in [CONTRIBUTING.md](CONTRIBUTING.md).
 

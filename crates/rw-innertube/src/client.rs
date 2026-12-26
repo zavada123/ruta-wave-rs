@@ -7,11 +7,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{BrowseTarget, CountryCode, Page, Query, SearchPage, Token};
+use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use tokio::sync::OnceCell;
 
-use crate::{page, search};
+use crate::{next, page, search};
 
 const SITE: &str = "https://music.youtube.com";
 const CHARTS: &str = "FEmusic_charts";
@@ -211,6 +212,21 @@ impl Client {
         let body = json!({ "continuation": token.as_str() });
         let answer = self.post("search", body, credentials).await?;
         search::search(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The first track of a playlist, mix or album, for starting it.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]. [`Error::Unavailable`] when the list has no track to play.
+    pub async fn first_track(
+        &self,
+        playlist: &PlaylistId,
+        credentials: Option<&Credentials>,
+    ) -> Result<VideoId, Error> {
+        let body = json!({ "playlistId": playlist.as_str() });
+        let answer = self.post("next", body, credentials).await?;
+        next::first_track(&answer).ok_or(Error::Unavailable)
     }
 
     /// Forgets the guest identity, so nothing of one session follows into the next.

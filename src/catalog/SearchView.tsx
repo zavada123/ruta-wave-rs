@@ -1,6 +1,8 @@
 import { useState, type ReactElement } from 'react';
 
 import type { Item, SearchFilter, SearchKind, SearchPage, SearchSection } from '../bindings';
+import { playRequestOf } from '../player/items';
+import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { Artwork, Explicit } from './Artwork';
 import { ChipRow } from './ChipRow';
 import type { PageStore } from './pageStore';
@@ -21,13 +23,17 @@ const kindTitles: Readonly<Record<SearchKind, string>> = {
 
 function TopResult({ item }: { readonly item: Item }): ReactElement {
   const subtitle = item.subtitle ?? null;
+  const state = useIndicator(item);
+  const playable = playRequestOf(item) !== null;
   return (
     <section className="shelf" aria-label="Найкращий результат">
       <div className="shelf-header">
         <h2>Найкращий результат</h2>
       </div>
       <div className="top-result">
-        <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'} />
+        <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'}>
+          {playable && <PlayMark state={state} />}
+        </Artwork>
         <div>
           <span className="title-line">
             <span className="top-title">{item.title}</span>
@@ -35,6 +41,7 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
           </span>
           {subtitle !== null && <p className="card-subtitle">{subtitle}</p>}
         </div>
+        {playable && <PlayButton item={item} place="cover" state={state} />}
       </div>
     </section>
   );

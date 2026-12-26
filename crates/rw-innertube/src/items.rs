@@ -1,9 +1,9 @@
 //! Cards and rows.
 
+use rw_domain::artwork::image_url;
 use rw_domain::catalog::{BrowseTarget, Credit, Item, Rank, Target, Trend};
 use rw_domain::{BrowseId, PlaylistId, VideoId};
 use serde_json::Value;
-use url::Url;
 
 use crate::json::{list, string, text, text_at};
 
@@ -314,23 +314,6 @@ fn thumbnail(container: &Value) -> Option<String> {
         .find(|size| size.get("width").and_then(Value::as_u64) >= Some(SHARP_WIDTH))
         .or_else(|| sizes.last())?;
     image_url(string(chosen, "/url")?)
-}
-
-/// The address of a picture the content policy of the app lets through.
-pub(crate) fn image_url(address: &str) -> Option<String> {
-    let absolute = match address.strip_prefix("//") {
-        Some(rest) => format!("https://{rest}"),
-        None => address.to_owned(),
-    };
-    let url = Url::parse(&absolute).ok()?;
-    let host = url.host_str()?;
-    let allowed = host.ends_with(".googleusercontent.com")
-        || host.ends_with(".ggpht.com")
-        || host == "i.ytimg.com"
-        || host == "www.gstatic.com"
-        // The covers of personal mixes are drawn by the music site itself.
-        || (host == "music.youtube.com" && url.path().starts_with("/image/"));
-    (url.scheme() == "https" && url.port().is_none() && allowed).then(|| url.into())
 }
 
 fn is_explicit(renderer: &Value) -> bool {

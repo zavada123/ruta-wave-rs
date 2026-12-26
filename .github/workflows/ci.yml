@@ -53,8 +53,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - name: The committed TypeScript bindings and test pages match the Rust code
-        run: git diff --exit-code -- src/bindings.ts e2e/fixtures
+      - name: The committed bindings, test pages and player script match their sources
+        run: git diff --exit-code -- src/bindings.ts e2e/fixtures src-tauri/player
 
       - name: Build the app and its installer
         run: pnpm tauri build -- --locked

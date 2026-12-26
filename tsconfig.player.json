@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.cache/tsc/player.tsbuildinfo",
+    "lib": ["es2024", "esnext.disposable", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["player/bridge.ts", "player/main.ts", "player/bridge.test.ts"]
+}

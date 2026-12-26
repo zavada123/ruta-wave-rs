@@ -49,6 +49,8 @@ function mockApp(replies: Replies = {}): string[] {
         } satisfies PageReply;
       case 'search':
         return { kind: 'loaded', page: nothingFound } satisfies SearchReply;
+      case 'player_subscribe':
+        return undefined;
       default:
         throw new Error(`unexpected command ${command}`);
     }

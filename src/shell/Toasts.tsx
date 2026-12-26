@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { noticeOf, type Account } from '../account';
+import { usePlayer } from '../player/context';
 
 export function Toasts({
   account,
@@ -11,8 +12,14 @@ export function Toasts({
   readonly onDismiss: () => void;
 }): ReactElement {
   const notice = noticeOf(account);
+  const playerNotice = usePlayer((snapshot) => snapshot.notice);
   return (
     <div className="toasts">
+      {playerNotice !== null && (
+        <p role="alert" className="toast">
+          {playerNotice}
+        </p>
+      )}
       {account.status === 'signingIn' && (
         <p role="status" className="toast">
           Увійдіть у вікні Google, що відкрилося.

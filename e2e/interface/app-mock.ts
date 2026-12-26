@@ -6,14 +6,18 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import type {
   Failure,
   Page as Catalogue,
+  PlayReply,
   SearchPage,
   Session,
   SignInReply,
+  View,
 } from '../../src/bindings';
 
 declare global {
   interface Window {
     readonly appCommand: (command: string, args: unknown) => Promise<unknown>;
+    /** Sends the interface the player's state, as the Rust side does. */
+    readonly sendPlayerView: (view: unknown) => void;
   }
 }
 
@@ -56,6 +60,7 @@ interface Options {
   readonly signInGate?: Promise<void>;
   /** Fails this many page requests before answering. */
   readonly failures?: { count: number; readonly reason: Failure };
+  readonly play?: PlayReply;
   /** The page for a browse request, in place of the fixtures. */
   readonly browse?: (args: string) => Catalogue | null;
 }
@@ -105,6 +110,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.signIn ?? ({ kind: 'signedIn' } satisfies SignInReply);
         case 'sign_out':
           return options.signOut ?? ({ kind: 'signedOut' } satisfies Session);
+        case 'player_subscribe':
+        case 'player_command':
+          return null;
+        case 'player_play':
+          return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':
           if (options.failures !== undefined && options.failures.count > 0) {
             options.failures.count -= 1;
@@ -130,13 +140,42 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     },
   );
   await page.addInitScript(() => {
+    // Enough of Tauri's channels for the player's state: numbered callbacks, numbered messages.
+    const callbacks = new Map<number, (message: unknown) => void>();
+    let channel = 0;
+    let sent = 0;
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       value: {
-        invoke: async (command: string, args: unknown) => window.appCommand(command, args),
+        transformCallback: (callback: (message: unknown) => void) => {
+          callbacks.set(callbacks.size + 1, callback);
+          return callbacks.size;
+        },
+        unregisterCallback: (id: number) => callbacks.delete(id),
+        invoke: async (command: string, args: unknown) => {
+          // As Tauri does: a channel goes over as its name.
+          const plain: unknown = JSON.parse(JSON.stringify(args ?? {}));
+          if (command === 'player_subscribe') {
+            const name = /__CHANNEL__:(\d+)/.exec(JSON.stringify(plain));
+            channel = Number(name?.[1]);
+          }
+          return window.appCommand(command, plain);
+        },
+      },
+    });
+    Object.defineProperty(window, 'sendPlayerView', {
+      value: (view: unknown) => {
+        callbacks.get(channel)?.({ message: view, index: sent });
+        sent += 1;
       },
     });
   });
   return called;
+}
+
+export async function sendView(page: Page, view: View): Promise<void> {
+  await page.evaluate((sent) => {
+    window.sendPlayerView(sent);
+  }, view);
 }
 
 /** How often a command was called. */

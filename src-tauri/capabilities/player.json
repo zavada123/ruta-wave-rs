@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "player",
+  "description": "The hidden player window shows the music site, which may only report what it plays.",
+  "windows": ["player"],
+  "local": false,
+  "remote": { "urls": ["https://music.youtube.com/*"] },
+  "permissions": ["allow-player-report"]
+}

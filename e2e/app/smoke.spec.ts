@@ -28,6 +28,40 @@ async function mainPage(browser: Browser): Promise<Page> {
   return page;
 }
 
+/**
+ * Plays a song for a few seconds through the hidden window and drives it from the bar. Signed
+ * in, the song shows up in that account's history.
+ */
+async function plays(page: Page): Promise<void> {
+  const songs = page.getByRole('main').getByRole('region', { name: 'Пісні' });
+  await songs
+    .getByRole('button', { name: /^Відтворити: / })
+    .first()
+    .click();
+  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const slow = { timeout: 45_000 };
+  const pause = bar.getByRole('button', { name: 'Пауза' });
+  const play = bar.getByRole('button', { name: 'Відтворити' });
+
+  // Sound really runs: the clock leaves zero.
+  await expect(pause).toBeVisible(slow);
+  await expect(bar.getByTitle('Показати, скільки залишилось')).toHaveText(
+    /^0:0[2-9]|^0:[1-5]/,
+    slow,
+  );
+  await pause.click();
+  await expect(play).toBeVisible();
+  await play.click();
+  await expect(pause).toBeVisible();
+
+  // The next track of the radio that followed it.
+  const title = bar.locator('.now .title');
+  const first = await title.innerText();
+  await bar.getByRole('button', { name: 'Наступний' }).click();
+  await expect(title).not.toHaveText(first, slow);
+  await pause.click(slow);
+}
+
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
 async function showsMusic(page: Page): Promise<void> {
   const main = page.getByRole('main');
@@ -48,8 +82,8 @@ async function showsMusic(page: Page): Promise<void> {
     .toBe(true);
 
   await page.keyboard.press('Control+Digit2');
-  // The second tile of Explore is the charts, whatever the site calls it.
-  await main.locator('.tiles button').nth(1).click(slow);
+  // A tile or a plain button, depending on what the site offers beside the charts in this region.
+  await main.getByRole('button', { name: /^(Хіт-паради|Charts)$/ }).click(slow);
   await expect(main.getByRole('combobox', { name: 'Країна' })).toBeVisible(slow);
   await expect(shelves.first()).toBeVisible(slow);
 
@@ -57,6 +91,7 @@ async function showsMusic(page: Page): Promise<void> {
   await box.fill('Океан Ельзи');
   await box.press('Enter');
   await expect(main.getByRole('region', { name: 'Найкращий результат' })).toBeVisible(slow);
+  await plays(page);
   await main.getByRole('group', { name: 'Фільтри' }).getByRole('button').nth(1).click();
   await expect(main.getByRole('listitem').first()).toBeVisible(slow);
   await page.keyboard.press('Control+Digit1');

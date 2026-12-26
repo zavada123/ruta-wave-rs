@@ -836,3 +836,302 @@ h2 {
     rotate: 1turn;
   }
 }
+
+/* Playing: covers, rows and the bar at the bottom. */
+
+.shell:has(> .player-bar) {
+  grid-template-rows: 64px minmax(0, 1fr) 64px;
+  grid-template-areas:
+    'top top'
+    'side main'
+    'bar bar';
+}
+
+.shell[data-sidebar='false']:has(> .player-bar) {
+  grid-template-areas:
+    'top'
+    'main'
+    'bar';
+}
+
+.shell:has(> .player-bar) .toasts {
+  bottom: 80px;
+}
+
+.card-item,
+.track,
+.top-result {
+  position: relative;
+}
+
+.play-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.track:has(> .play-cover):hover,
+.top-result:has(> .play-cover):hover {
+  background: var(--surface-fill);
+}
+
+.play-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 50%);
+  border-radius: inherit;
+}
+
+.play-mark[data-state='idle'] {
+  opacity: 0;
+}
+
+.play-mark[data-state='idle'] svg {
+  width: 40%;
+  height: 40%;
+  max-width: 48px;
+  max-height: 48px;
+  fill: currentcolor;
+}
+
+:is(.card-item[data-track='true'], .track, .top-result):is(:hover, :focus-within)
+  .play-mark[data-state='idle'] {
+  opacity: 1;
+}
+
+.play-corner {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 75%);
+  opacity: 0;
+}
+
+.play-corner svg {
+  fill: currentcolor;
+}
+
+.card-item:hover .play-corner,
+.play-corner:focus-visible {
+  opacity: 1;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.bars i {
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: bar 0.9s ease-in-out infinite alternate;
+}
+
+.bars i:nth-child(2) {
+  animation-delay: -0.6s;
+}
+
+.bars i:nth-child(3) {
+  animation-delay: -0.3s;
+}
+
+.play-mark[data-state='paused'] .bars i {
+  animation-play-state: paused;
+}
+
+@keyframes bar {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bars i,
+  .spin {
+    animation: none;
+  }
+}
+
+.player-bar {
+  grid-area: bar;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--theme-base);
+}
+
+.transport,
+.options,
+.volume,
+.now {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.now {
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.now > .artwork {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+}
+
+.now-text {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-width: 0;
+}
+
+.player-bar .solid {
+  fill: currentcolor;
+}
+
+.player-bar [aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.time {
+  min-width: 96px;
+  padding: 4px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 900px) {
+  .time {
+    display: none;
+  }
+}
+
+.volume {
+  position: relative;
+}
+
+.volume-slider {
+  width: 80px;
+  height: 4px;
+  appearance: none;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--text-primary) var(--level),
+    var(--stroke-subtle) var(--level)
+  );
+}
+
+.volume-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  appearance: none;
+  border-radius: 50%;
+  background: var(--text-primary);
+}
+
+/* On a narrower window the slider shows only while the volume is in use. */
+@media (width < 1100px) {
+  .volume-slider {
+    position: absolute;
+    right: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .volume:is(:hover, :focus-within) .volume-slider {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.progress {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  left: 0;
+  height: 16px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.progress[aria-disabled='true'] {
+  cursor: default;
+}
+
+.progress-track {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--stroke-subtle);
+}
+
+.progress-played {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.progress:not([aria-disabled='true']):is(:hover, :focus-visible, [data-dragging='true'])
+  .progress-track {
+  top: 6px;
+  height: 4px;
+}
+
+.progress-knob {
+  position: absolute;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  translate: -50% 0;
+  opacity: 0;
+}
+
+.progress:is(:hover, :focus-visible, [data-dragging='true']) .progress-knob {
+  opacity: 1;
+}
+
+.progress-time {
+  position: absolute;
+  bottom: 18px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  translate: -50% 0;
+  pointer-events: none;
+}

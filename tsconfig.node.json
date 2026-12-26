@@ -5,5 +5,5 @@
     "lib": ["es2024", "esnext.disposable"],
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "eslint.config.ts"]
+  "include": ["vite.config.ts", "eslint.config.ts", "player/vite.config.ts"]
 }

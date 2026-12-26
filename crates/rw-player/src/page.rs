@@ -1,0 +1,53 @@
+//! The addresses the player page loads and the calls it is sent.
+
+use rw_domain::{PlaylistId, VideoId};
+use url::Url;
+
+const SITE: &str = "https://music.youtube.com/";
+const HOST: &str = "music.youtube.com";
+
+/// Whether the player window may show `url`: the music site over HTTPS and nothing else.
+#[must_use]
+pub fn is_player_navigation(url: &Url) -> bool {
+    url.scheme() == "https" && url.host_str() == Some(HOST) && url.port().is_none()
+}
+
+/// Where a track plays. Signed in, the address goes through the site's own account switch,
+/// because the watch page keeps whichever account it used last.
+pub(crate) fn watch_url(
+    video: &VideoId,
+    playlist: Option<&PlaylistId>,
+    signed_in: bool,
+) -> Option<Url> {
+    let mut url = Url::parse(SITE).ok()?;
+    url.set_path("/watch");
+    url.query_pairs_mut().append_pair("v", video.as_str());
+    if let Some(playlist) = playlist {
+        url.query_pairs_mut().append_pair("list", playlist.as_str());
+    }
+    if !signed_in {
+        return Some(url);
+    }
+    let next = format!("/watch?{}", url.query()?);
+    let mut through = Url::parse(SITE).ok()?;
+    through.set_path("/signin");
+    through
+        .query_pairs_mut()
+        .append_pair("action_handle_signin", "true")
+        .append_pair("authuser", "0")
+        // An account with channels would otherwise stop at a chooser.
+        .append_pair("skip_identity_prompt", "true")
+        .append_pair("next", &next);
+    Some(through)
+}
+
+/// The radio that follows a track picked on its own, so the queue does not end with it.
+pub(crate) fn mix_of(video: &VideoId) -> Option<PlaylistId> {
+    format!("RDAMVM{}", video.as_str()).parse().ok()
+}
+
+/// A call of one operation of the script in the page. Operation names are fixed words.
+pub(crate) fn call(operation: &'static str, value: Option<f64>) -> String {
+    let value = value.map_or_else(|| "null".to_owned(), |value| value.to_string());
+    format!("window.__rwBridge?.run(\"{operation}\",{value})")
+}
