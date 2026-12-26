@@ -58,6 +58,14 @@ jobs:
 
       - name: Build the app and its installer
         run: pnpm tauri build -- --locked
+      # WebView2 ignores the debugging variable the test sets when the app runs elevated, as it does
+      # on this runner, but still takes the machine policy.
+      - name: Open the WebView2 debugging port for the test
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name 'rutawave.exe' -Value '--remote-debugging-port=9333' | Out-Null
       - name: The built app opens and its sign-in button works (Playwright, WebView2)
         run: pnpm e2e:app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
