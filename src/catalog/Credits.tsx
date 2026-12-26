@@ -1,7 +1,7 @@
 import { Fragment, type ReactElement } from 'react';
 
 import type { Credit } from '../bindings';
-import { linked } from './credits';
+import { linked } from './segments';
 import { useOpen } from './open';
 
 /** A name that opens its page. It sits above the button that covers the card or row. */
