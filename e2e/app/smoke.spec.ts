@@ -28,7 +28,42 @@ async function mainPage(browser: Browser): Promise<Page> {
   return page;
 }
 
-test('the built app opens and its sign-in button works', async () => {
+/** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
+async function showsMusic(page: Page): Promise<void> {
+  const main = page.getByRole('main');
+  const shelves = main.getByRole('region');
+  const slow = { timeout: 30_000 };
+
+  await expect(shelves.first()).toBeVisible(slow);
+  // A cover that arrived: the content policy lets the site's picture hosts through.
+  await expect
+    .poll(
+      () =>
+        main
+          .locator('img')
+          .first()
+          .evaluate((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
+      slow,
+    )
+    .toBe(true);
+
+  await page.keyboard.press('Control+Digit2');
+  // The second tile of Explore is the charts, whatever the site calls it.
+  await main.locator('.tiles button').nth(1).click(slow);
+  await expect(main.getByRole('combobox', { name: 'Країна' })).toBeVisible(slow);
+  await expect(shelves.first()).toBeVisible(slow);
+
+  const box = page.getByRole('searchbox');
+  await box.fill('Океан Ельзи');
+  await box.press('Enter');
+  await expect(main.getByRole('region', { name: 'Найкращий результат' })).toBeVisible(slow);
+  await main.getByRole('group', { name: 'Фільтри' }).getByRole('button').nth(1).click();
+  await expect(main.getByRole('listitem').first()).toBeVisible(slow);
+  await page.keyboard.press('Control+Digit1');
+  await page.keyboard.press('Control+Digit1');
+}
+
+test('the built app opens, shows music and its sign-in button works', async () => {
   const app = spawn(exe, [], {
     env: {
       ...process.env,
@@ -41,6 +76,7 @@ test('the built app opens and its sign-in button works', async () => {
     const browser = await connect();
     const page = await mainPage(browser);
     await expect(page.getByRole('navigation', { name: 'Розділи' })).toBeVisible();
+    await showsMusic(page);
 
     const bar = page.getByRole('banner');
     const signIn = bar.getByRole('button', { name: 'Увійти' });

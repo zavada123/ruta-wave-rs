@@ -1,0 +1,145 @@
+{
+  "filters": [
+    {
+      "title": "Artists",
+      "params": "EgWKAQIgAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Albums",
+      "params": "EgWKAQIYAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Episodes",
+      "params": "EgWKAQJIAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Songs",
+      "params": "EgWKAQIIAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": true
+    },
+    {
+      "title": "Videos",
+      "params": "EgWKAQIQAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Community playlists",
+      "params": "EgeKAQQoAEABahIQBRAJEBAQAxAEEAoQDhAVEBE%3D",
+      "selected": false
+    },
+    {
+      "title": "Featured playlists",
+      "params": "EgeKAQQoADgBahIQBRAJEBAQAxAEEAoQDhAVEBE%3D",
+      "selected": false
+    },
+    {
+      "title": "Podcasts",
+      "params": "EgWKAQJQAWoSEAUQCRAQEAMQBBAKEA4QFRAR",
+      "selected": false
+    }
+  ],
+  "correction": null,
+  "top": null,
+  "results": {
+    "kind": "filtered",
+    "items": [
+      {
+        "target": {
+          "kind": "song",
+          "videoId": "9RfVp-GhKfs",
+          "playlistId": null,
+          "video": false
+        },
+        "title": "Creep",
+        "subtitle": "Radiohead • Creep • 3:59 • 2.3B plays",
+        "artists": [
+          {
+            "name": "Radiohead",
+            "page": {
+              "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+              "params": null
+            }
+          }
+        ],
+        "album": {
+          "name": "Creep",
+          "page": {
+            "browseId": "MPREb_TgQPwAzodvg",
+            "params": null
+          }
+        },
+        "thumbnail": "https://yt3.googleusercontent.com/-h_EmlrGLsJwhih3lVHGDmK3CAmLdpqEIeerAuJ71qmJeZ_5zYf9ElWIEBNiB_6_CbXh4qHchBpOqhCu=w120-h120-l90-rj",
+        "explicit": true,
+        "duration": "3:59",
+        "rank": null,
+        "stripe": null
+      },
+      {
+        "target": {
+          "kind": "song",
+          "videoId": "ZVgHPSyEIqk",
+          "playlistId": null,
+          "video": false
+        },
+        "title": "Let Down",
+        "subtitle": "Radiohead • OK Computer OKNOTOK 1997 2017 • 5:00 • 228M plays",
+        "artists": [
+          {
+            "name": "Radiohead",
+            "page": {
+              "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+              "params": null
+            }
+          }
+        ],
+        "album": {
+          "name": "OK Computer OKNOTOK 1997 2017",
+          "page": {
+            "browseId": "MPREb_b9Yfli6Cg79",
+            "params": null
+          }
+        },
+        "thumbnail": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj",
+        "explicit": false,
+        "duration": "5:00",
+        "rank": null,
+        "stripe": null
+      },
+      {
+        "target": {
+          "kind": "song",
+          "videoId": "CvjRlYpXS5U",
+          "playlistId": null,
+          "video": false
+        },
+        "title": "Jigsaw Falling Into Place",
+        "subtitle": "Radiohead • In Rainbows • 4:09 • 111M plays",
+        "artists": [
+          {
+            "name": "Radiohead",
+            "page": {
+              "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+              "params": null
+            }
+          }
+        ],
+        "album": {
+          "name": "In Rainbows",
+          "page": {
+            "browseId": "MPREb_R6C9lU4QEg2",
+            "params": null
+          }
+        },
+        "thumbnail": "https://yt3.googleusercontent.com/BAl1FqoDaFrpWSSrr95Yjii4fJSeitdRcVt7f-uOVrhxQfmo5ActMNysFErQfI-CiOZR4GH2fePoVQtd=w120-h120-l90-rj",
+        "explicit": false,
+        "duration": "4:09",
+        "rank": null,
+        "stripe": null
+      }
+    ],
+    "continuation": "PLACEHOLDER_CONTINUATION_1"
+  }
+}

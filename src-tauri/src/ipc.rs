@@ -2,11 +2,13 @@
 //!
 //! The TypeScript side of these types is generated into `src/bindings.ts` by the test below.
 
+use rw_innertube::Client;
 use serde::Serialize;
 use specta::Type;
+use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
-use crate::auth;
+use crate::{auth, catalog};
 
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -57,7 +59,10 @@ async fn session_status(app: tauri::AppHandle) -> Session {
 /// Opens the Google sign-in window and answers when it is over.
 #[tauri::command]
 async fn sign_in(app: tauri::AppHandle) -> SignInReply {
-    match auth::sign_in(&app).await {
+    let outcome = auth::sign_in(&app).await;
+    // The guest identity does not follow into the session.
+    app.state::<Client>().forget();
+    match outcome {
         Ok(auth::SignIn::Done) => SignInReply::SignedIn,
         Ok(auth::SignIn::Cancelled) => SignInReply::Cancelled,
         Ok(auth::SignIn::Rejected) => SignInReply::Rejected,
@@ -71,7 +76,9 @@ async fn sign_in(app: tauri::AppHandle) -> SignInReply {
 /// Signs out and reports the session that is left.
 #[tauri::command]
 async fn sign_out(app: tauri::AppHandle) -> Session {
-    match auth::sign_out(&app).await {
+    let outcome = auth::sign_out(&app).await;
+    app.state::<Client>().forget();
+    match outcome {
         Ok(true) => Session::SignedOut,
         Ok(false) => Session::Failed {
             message: "WebView2 did not remove the session".to_owned(),
@@ -84,7 +91,18 @@ async fn sign_out(app: tauri::AppHandle) -> Session {
 
 /// The single list of commands, shared by the app and the binding generator.
 pub(crate) fn builder() -> Builder<tauri::Wry> {
-    Builder::new().commands(collect_commands![session_status, sign_in, sign_out])
+    // One TypeScript type per Rust type: what the app sends and what it takes are the same.
+    Builder::new()
+        .disable_serde_phases()
+        .commands(collect_commands![
+            session_status,
+            sign_in,
+            sign_out,
+            catalog::browse,
+            catalog::browse_more,
+            catalog::search,
+            catalog::search_more
+        ])
 }
 
 #[cfg(test)]

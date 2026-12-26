@@ -1,0 +1,441 @@
+//! Talking to `music.youtube.com` the way its own page does.
+
+use std::fmt::{self, Write as _};
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
+use reqwest::{StatusCode, redirect};
+use rw_domain::catalog::{BrowseTarget, CountryCode, Page, Query, SearchPage, Token};
+use serde_json::{Value, json};
+use sha1::{Digest, Sha1};
+use tokio::sync::OnceCell;
+
+use crate::{page, search};
+
+const SITE: &str = "https://music.youtube.com";
+const CHARTS: &str = "FEmusic_charts";
+/// Used until the site's page tells the current one.
+const BUILT_IN_VERSION: &str = "1.20261115.14.00";
+/// Matches the engine of the app's web view.
+const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
+const BODY_LIMIT: usize = 8 * 1024 * 1024;
+const TIMEOUT: Duration = Duration::from_secs(20);
+/// Reads are tried this often; nothing here changes data.
+const ATTEMPTS: u32 = 3;
+const RETRY_DELAY: Duration = Duration::from_millis(500);
+
+/// Why a page could not be had. Holds no part of any request or answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Error {
+    /// No answer came.
+    #[error("YouTube Music could not be reached")]
+    Network,
+    /// The server refused or failed.
+    #[error("YouTube Music answered with status {0}")]
+    Status(u16),
+    /// The signed-in session was not accepted.
+    #[error("the session is no longer accepted")]
+    Unauthorized,
+    /// The answer was unreasonably large.
+    #[error("the answer was too large")]
+    TooLarge,
+    /// The answer had an unknown shape.
+    #[error("the answer could not be read")]
+    Unreadable,
+    /// Private, deleted or never there.
+    #[error("this page is not available")]
+    Unavailable,
+}
+
+/// The cookies of a signed-in session. Its `Debug` output hides them.
+pub struct Credentials {
+    cookies: String,
+    sapisid: String,
+}
+
+impl Credentials {
+    /// Builds them from the cookies the browser would send to the site, or `None` when
+    /// they hold no signed-in session.
+    #[must_use]
+    pub fn from_cookies<'a>(cookies: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<Self> {
+        let mut header = String::new();
+        let mut sapisid = None;
+        for (name, value) in cookies {
+            if name == "SAPISID" && !value.is_empty() {
+                sapisid = Some(value.to_owned());
+            }
+            if !header.is_empty() {
+                header.push_str("; ");
+            }
+            header.push_str(name);
+            header.push('=');
+            header.push_str(value);
+        }
+        Some(Self {
+            cookies: header,
+            sapisid: sapisid?,
+        })
+    }
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Credentials(hidden)")
+    }
+}
+
+/// The client. One lives as long as the app.
+#[derive(Debug)]
+pub struct Client {
+    http: reqwest::Client,
+    language: String,
+    region: String,
+    version: OnceCell<String>,
+    /// How the site recognises a guest between requests.
+    visitor: Mutex<Option<String>>,
+}
+
+impl Client {
+    /// A client that asks for texts in `language` and content of `region`, both two letters.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the system's TLS cannot start.
+    pub fn new(language: &str, region: &str) -> Result<Self, Error> {
+        let http = reqwest::Client::builder()
+            .https_only(true)
+            // A redirect would carry the cookies wherever it points.
+            .redirect(redirect::Policy::none())
+            .timeout(TIMEOUT)
+            .user_agent(USER_AGENT)
+            .build()
+            .map_err(|_cause| Error::Network)?;
+        Ok(Self {
+            http,
+            language: language.to_owned(),
+            region: region.to_owned(),
+            version: OnceCell::new(),
+            visitor: Mutex::new(None),
+        })
+    }
+
+    /// A catalogue page. `country` picks whose charts to show; without it the charts
+    /// are those of the client's region.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn browse(
+        &self,
+        target: &BrowseTarget,
+        country: Option<&CountryCode>,
+        credentials: Option<&Credentials>,
+    ) -> Result<Page, Error> {
+        let country = country.cloned().or_else(|| {
+            (target.browse_id.as_str() == CHARTS)
+                .then(|| CountryCode::try_from(self.region.clone()).ok())
+                .flatten()
+        });
+        match self.page(target, country.as_ref(), credentials).await {
+            // Not every country has charts; the site then chooses one itself.
+            Err(error) if country.is_some() && error != Error::Unauthorized => {
+                self.page(target, None, credentials).await
+            }
+            outcome => outcome,
+        }
+    }
+
+    async fn page(
+        &self,
+        target: &BrowseTarget,
+        country: Option<&CountryCode>,
+        credentials: Option<&Credentials>,
+    ) -> Result<Page, Error> {
+        let mut body = json!({ "browseId": target.browse_id.as_str() });
+        insert(&mut body, "params", target.params.as_ref());
+        if let Some(country) = country {
+            insert_value(
+                &mut body,
+                "formData",
+                json!({ "selectedValues": [country.as_str()] }),
+            );
+        }
+        let answer = self.post("browse", body, credentials).await?;
+        // A private or missing page is a normal answer without contents.
+        page::page(&answer).ok_or(Error::Unavailable)
+    }
+
+    /// The next part of a catalogue page.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn browse_more(
+        &self,
+        token: &Token,
+        credentials: Option<&Credentials>,
+    ) -> Result<Page, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("browse", body, credentials).await?;
+        page::page(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// Search results, optionally filtered.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn search(
+        &self,
+        query: &Query,
+        filter: Option<&Token>,
+        credentials: Option<&Credentials>,
+    ) -> Result<SearchPage, Error> {
+        let mut body = json!({ "query": query.as_str() });
+        insert(&mut body, "params", filter);
+        let answer = self.post("search", body, credentials).await?;
+        search::search(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The next part of a filtered list of results.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn search_more(
+        &self,
+        token: &Token,
+        credentials: Option<&Credentials>,
+    ) -> Result<SearchPage, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("search", body, credentials).await?;
+        search::search(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// Forgets the guest identity, so nothing of one session follows into the next.
+    pub fn forget(&self) {
+        *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    async fn version(&self) -> &str {
+        self.version
+            .get_or_init(|| async {
+                self.fetch_version()
+                    .await
+                    .unwrap_or_else(|| BUILT_IN_VERSION.to_owned())
+            })
+            .await
+    }
+
+    async fn fetch_version(&self) -> Option<String> {
+        let response = self.http.get(SITE).send().await.ok()?;
+        let body = read_limited(response).await.ok()?;
+        client_version(&String::from_utf8_lossy(&body))
+    }
+
+    async fn post(
+        &self,
+        endpoint: &str,
+        mut body: Value,
+        credentials: Option<&Credentials>,
+    ) -> Result<Value, Error> {
+        let version = self.version().await.to_owned();
+        insert_value(
+            &mut body,
+            "context",
+            json!({ "client": {
+                "clientName": "WEB_REMIX",
+                "clientVersion": version,
+                "hl": self.language,
+                "gl": self.region,
+            }}),
+        );
+        let visitor = self
+            .visitor
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        let headers = headers(credentials, visitor.as_deref(), now).ok_or(Error::Unauthorized)?;
+        let url = format!("{SITE}/youtubei/v1/{endpoint}?prettyPrint=false");
+        let payload = body.to_string();
+
+        let mut attempt = 1;
+        let answer = loop {
+            let request = self
+                .http
+                .post(&url)
+                .headers(headers.clone())
+                .body(payload.clone());
+            let outcome = match request.send().await {
+                Ok(response) => accept(response).await,
+                Err(_) => Err(Error::Network),
+            };
+            match outcome {
+                Err(Error::Network | Error::Status(500..=599)) if attempt < ATTEMPTS => {
+                    tokio::time::sleep(RETRY_DELAY * attempt).await;
+                    attempt += 1;
+                }
+                outcome => break outcome?,
+            }
+        };
+        if credentials.is_none() {
+            self.remember_visitor(&answer);
+        }
+        Ok(answer)
+    }
+
+    fn remember_visitor(&self, answer: &Value) {
+        let Some(visitor) = answer
+            .pointer("/responseContext/visitorData")
+            .and_then(Value::as_str)
+            .filter(|visitor| is_visitor(visitor))
+        else {
+            return;
+        };
+        *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = Some(visitor.to_owned());
+    }
+}
+
+fn insert(body: &mut Value, key: &str, token: Option<&Token>) {
+    if let Some(token) = token {
+        insert_value(body, key, Value::from(token.as_str()));
+    }
+}
+
+fn insert_value(body: &mut Value, key: &str, value: Value) {
+    if let Some(object) = body.as_object_mut() {
+        object.insert(key.to_owned(), value);
+    }
+}
+
+async fn accept(response: reqwest::Response) -> Result<Value, Error> {
+    match response.status() {
+        status if status.is_success() => {
+            let body = read_limited(response).await?;
+            serde_json::from_slice(&body).map_err(|_cause| Error::Unreadable)
+        }
+        StatusCode::UNAUTHORIZED => Err(Error::Unauthorized),
+        status => Err(Error::Status(status.as_u16())),
+    }
+}
+
+async fn read_limited(mut response: reqwest::Response) -> Result<Vec<u8>, Error> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_cause| Error::Network)? {
+        if body.len() + chunk.len() > BODY_LIMIT {
+            return Err(Error::TooLarge);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
+/// `None` when a cookie holds characters no header may carry.
+fn headers(
+    credentials: Option<&Credentials>,
+    visitor: Option<&str>,
+    now: u64,
+) -> Option<HeaderMap> {
+    let mut headers = HeaderMap::new();
+    headers.insert(ORIGIN, HeaderValue::from_static(SITE));
+    headers.insert("X-Origin", HeaderValue::from_static(SITE));
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    if let Some(session) = credentials {
+        let mut cookies = HeaderValue::from_str(&session.cookies).ok()?;
+        cookies.set_sensitive(true);
+        headers.insert(COOKIE, cookies);
+        let mut proof = HeaderValue::from_str(&sapisid_hash(&session.sapisid, now)).ok()?;
+        proof.set_sensitive(true);
+        headers.insert(AUTHORIZATION, proof);
+        headers.insert("X-Goog-AuthUser", HeaderValue::from_static("0"));
+    } else if let Some(visitor) = visitor {
+        headers.insert("X-Goog-Visitor-Id", HeaderValue::from_str(visitor).ok()?);
+    }
+    Some(headers)
+}
+
+/// The proof the site asks for next to the cookies: a hash over the time and one of them.
+fn sapisid_hash(sapisid: &str, now: u64) -> String {
+    let digest = Sha1::digest(format!("{now} {sapisid} {SITE}"));
+    let mut proof = format!("SAPISIDHASH {now}_");
+    for byte in digest {
+        // Writing into a String cannot fail.
+        let _ = write!(proof, "{byte:02x}");
+    }
+    proof
+}
+
+fn is_visitor(text: &str) -> bool {
+    (1..=512).contains(&text.len())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_%=".contains(&byte))
+}
+
+/// The client version the site's own page runs.
+fn client_version(page: &str) -> Option<String> {
+    let (_, rest) = page.split_once("\"INNERTUBE_CLIENT_VERSION\":\"")?;
+    let (version, _) = rest.split_once('"')?;
+    let digits = |part: Option<&str>, length: Option<usize>| {
+        part.is_some_and(|part| {
+            !part.is_empty()
+                && length.is_none_or(|length| part.len() == length)
+                && part.bytes().all(|byte| byte.is_ascii_digit())
+        })
+    };
+    let mut parts = version.split('.');
+    let shaped = version.len() <= 32
+        && digits(parts.next(), None)
+        && digits(parts.next(), Some(8))
+        && digits(parts.next(), Some(2))
+        && digits(parts.next(), Some(2))
+        && parts.next().is_none();
+    shaped.then(|| version.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_session_proof_matches_the_known_recipe() {
+        // sha1("1700000000 abc https://music.youtube.com")
+        assert_eq!(
+            sapisid_hash("abc", 1_700_000_000),
+            "SAPISIDHASH 1700000000_2f3ec011e870f3fbd0238c090c2062c208cead32"
+        );
+    }
+
+    #[test]
+    fn a_session_needs_its_cookie_and_hides_it() {
+        assert!(Credentials::from_cookies([("SID", "x")]).is_none());
+        let session = Credentials::from_cookies([("SID", "x"), ("SAPISID", "secret")]).unwrap();
+        assert_eq!(session.cookies, "SID=x; SAPISID=secret");
+        assert!(!format!("{session:?}").contains("secret"));
+    }
+
+    #[test]
+    fn a_guest_sends_no_cookies() {
+        let headers = headers(None, Some("Cgt2aXNpdG9y"), 0).unwrap();
+        assert!(!headers.contains_key(COOKIE));
+        assert!(!headers.contains_key(AUTHORIZATION));
+        assert_eq!(headers.get("X-Goog-Visitor-Id").unwrap(), "Cgt2aXNpdG9y");
+    }
+
+    #[test]
+    fn reads_the_version_from_the_page() {
+        let page = r#"x"INNERTUBE_CLIENT_VERSION":"1.20261201.03.00","y""#;
+        assert_eq!(client_version(page).as_deref(), Some("1.20261201.03.00"));
+        for bad in [
+            "",
+            r#""INNERTUBE_CLIENT_VERSION":"1.2026.03.00""#,
+            r#""INNERTUBE_CLIENT_VERSION":"1.20261201.03.00.<script>""#,
+        ] {
+            assert_eq!(client_version(bad), None, "{bad}");
+        }
+    }
+}

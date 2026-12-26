@@ -13,8 +13,10 @@ tauri-build.workspace = true
 
 [dependencies]
 rw-domain.workspace = true
+rw-innertube.workspace = true
 serde.workspace = true
 specta.workspace = true
+sys-locale.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
 tokio.workspace = true

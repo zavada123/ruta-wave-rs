@@ -1,0 +1,133 @@
+{
+  "title": "Moods & genres",
+  "chips": [],
+  "shelves": [
+    {
+      "title": "Moods & moments",
+      "strapline": null,
+      "more": null,
+      "layout": "grid",
+      "items": [
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX1JOQWZFeDByc2Jm"
+            }
+          },
+          "title": "Chill",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4288988671
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX044Z2o5WERLckpU"
+            }
+          },
+          "title": "Commute",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4294951424
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX2lRZUZiMnNrQnJW"
+            }
+          },
+          "title": "Energize",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4294961024
+        }
+      ]
+    },
+    {
+      "title": "Genres",
+      "strapline": null,
+      "more": null,
+      "layout": "grid",
+      "items": [
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX0UzWGxlRE5jMDVk"
+            }
+          },
+          "title": "African",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4278232339
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX3VOQWxsblVZTFNE"
+            }
+          },
+          "title": "Arabic",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4293020416
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX2NXUkgxdW0zUHJp"
+            }
+          },
+          "title": "Blues",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4281564671
+        }
+      ]
+    }
+  ],
+  "continuation": null,
+  "countries": [],
+  "country": null
+}

@@ -1,42 +1,28 @@
-import { ChartLine, ListMusic, Smile, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
+import type { BrowseTarget, Page as Catalogue, SearchPage } from '../bindings';
+import { BrowseView, type BrowseActions } from '../catalog/BrowseView';
+import { chartsPage, explorePage, homePage } from '../catalog/items';
+import type { PageStore } from '../catalog/pageStore';
+import { SearchView } from '../catalog/SearchView';
+import type { BrowseRequest, SearchRequest } from '../catalog/sources';
+import { Skeleton } from '../catalog/states';
 import type { Route } from '../navigation';
 import { sectionInfo, type Section } from '../sections';
 
-interface Props {
+interface Props extends BrowseActions {
   readonly section: Section;
   readonly route: Route | null;
+  /** `false` until it is known whether someone is signed in. */
+  readonly ready: boolean;
   readonly signedIn: boolean;
-  readonly onOpen: (route: Route) => void;
+  readonly pages: PageStore<BrowseRequest, Catalogue>;
+  readonly searches: PageStore<SearchRequest, SearchPage>;
+  readonly homeFilter: string | null;
+  readonly country: string | null;
+  readonly onFilter: (params: string | null) => void;
+  readonly onSearch: (query: string, filter: string | null) => void;
   readonly onSignIn: () => void;
-}
-
-const tiles: readonly {
-  readonly route: Route;
-  readonly title: string;
-  readonly icon: LucideIcon;
-}[] = [
-  { route: { kind: 'newReleases' }, title: 'Нові релізи', icon: ListMusic },
-  { route: { kind: 'charts' }, title: 'Чарти', icon: ChartLine },
-  { route: { kind: 'moods' }, title: 'Настрої та жанри', icon: Smile },
-];
-
-function routeTitle(route: Route): string {
-  switch (route.kind) {
-    case 'search':
-      return `Пошук: ${route.query}`;
-    case 'newReleases':
-      return 'Нові релізи';
-    case 'charts':
-      return 'Чарти';
-    case 'moods':
-      return 'Настрої та жанри';
-  }
-}
-
-function Pending(): ReactElement {
-  return <p className="pending">Цей розділ ще в роботі.</p>;
 }
 
 function GuestScreen({
@@ -57,44 +43,57 @@ function GuestScreen({
   );
 }
 
-export function Page({ section, route, signedIn, onOpen, onSignIn }: Props): ReactElement {
-  if (route !== null) {
+function target(browseId: string, params: string | null = null): BrowseTarget {
+  return { browseId, params };
+}
+
+export function Page(props: Props): ReactElement {
+  const { section, route, ready, signedIn, onSignIn } = props;
+  const { title } = sectionInfo[section];
+
+  function browse(page: BrowseTarget, name: string | null): ReactElement {
     return (
-      <>
-        <h1>{routeTitle(route)}</h1>
-        <Pending />
-      </>
+      <BrowseView
+        store={props.pages}
+        request={{ target: page, country: page.browseId === chartsPage ? props.country : null }}
+        title={name}
+        onOpen={props.onOpen}
+        onChip={props.onChip}
+        onCountry={props.onCountry}
+      />
     );
   }
-  const { title } = sectionInfo[section];
+
+  const heading = <h1 className="hidden-title">{title}</h1>;
+  const guestOnly = section === 'library' || section === 'podcasts';
+  if (!ready && !(guestOnly && route === null)) return <Skeleton />;
+
+  if (route !== null) {
+    return route.kind === 'search' ? (
+      <SearchView
+        store={props.searches}
+        request={{ query: route.query, filter: route.filter }}
+        onFilter={props.onFilter}
+        onSearch={props.onSearch}
+      />
+    ) : (
+      browse(route.target, route.title)
+    );
+  }
+
   switch (section) {
     case 'home':
       return (
         <>
-          <h1 className="hidden-title">{title}</h1>
-          <Pending />
+          {heading}
+          {browse(target(homePage, props.homeFilter), null)}
         </>
       );
     case 'explore':
       return (
         <>
-          <h1 className="hidden-title">{title}</h1>
-          <div className="tiles">
-            {tiles.map(({ route: target, title: label, icon: Icon }) => (
-              <button
-                key={target.kind}
-                type="button"
-                className="tile"
-                onClick={() => {
-                  onOpen(target);
-                }}
-              >
-                <Icon aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
-          <Pending />
+          {heading}
+          {browse(target(explorePage), null)}
         </>
       );
     case 'library':
@@ -114,7 +113,7 @@ export function Page({ section, route, signedIn, onOpen, onSignIn }: Props): Rea
       return (
         <>
           <h1>{title}</h1>
-          <Pending />
+          <p className="pending">Цей розділ ще в роботі.</p>
         </>
       );
   }

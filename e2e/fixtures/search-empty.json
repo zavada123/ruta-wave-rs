@@ -1,0 +1,15 @@
+{
+  "filters": [
+    {
+      "title": "Songs",
+      "params": "PLACEHOLDER_PARAMS_SONGS",
+      "selected": false
+    }
+  ],
+  "correction": null,
+  "top": null,
+  "results": {
+    "kind": "grouped",
+    "sections": []
+  }
+}

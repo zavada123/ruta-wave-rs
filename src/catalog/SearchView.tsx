@@ -1,0 +1,217 @@
+import { useState, type ReactElement } from 'react';
+
+import type { Item, SearchFilter, SearchKind, SearchPage, SearchSection } from '../bindings';
+import { Artwork, Explicit } from './Artwork';
+import { ChipRow } from './ChipRow';
+import type { PageStore } from './pageStore';
+import { CardGrid, RowList, ShelfView } from './ShelfView';
+import type { SearchRequest } from './sources';
+import { Empty, LoadError, MoreFooter, Skeleton } from './states';
+import { usePage } from './usePage';
+
+const kindTitles: Readonly<Record<SearchKind, string>> = {
+  songs: 'Пісні',
+  videos: 'Відео',
+  albums: 'Альбоми',
+  artists: 'Виконавці',
+  playlists: 'Плейлисти',
+  podcasts: 'Подкасти',
+  episodes: 'Епізоди',
+};
+
+function TopResult({ item }: { readonly item: Item }): ReactElement {
+  const subtitle = item.subtitle ?? null;
+  return (
+    <section className="shelf" aria-label="Найкращий результат">
+      <div className="shelf-header">
+        <h2>Найкращий результат</h2>
+      </div>
+      <div className="top-result">
+        <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'} />
+        <div>
+          <span className="title-line">
+            <span className="top-title">{item.title}</span>
+            {item.explicit && <Explicit />}
+          </span>
+          {subtitle !== null && <p className="card-subtitle">{subtitle}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Section({
+  section,
+  onFilter,
+}: {
+  readonly section: SearchSection;
+  readonly onFilter: (params: string) => void;
+}): ReactElement {
+  const more = section.more ?? null;
+  const onMore =
+    more === null
+      ? null
+      : () => {
+          onFilter(more);
+        };
+  const title = kindTitles[section.kind];
+  switch (section.kind) {
+    case 'songs':
+    case 'videos':
+    case 'episodes':
+      return (
+        <section className="shelf" aria-label={title}>
+          <div className="shelf-header">
+            <h2>{title}</h2>
+            {onMore !== null && (
+              <button type="button" className="pill more" onClick={onMore}>
+                Показати всі
+              </button>
+            )}
+          </div>
+          <RowList items={section.items} density="detailed" />
+        </section>
+      );
+    case 'albums':
+    case 'artists':
+    case 'playlists':
+    case 'podcasts':
+      return (
+        <ShelfView
+          shelf={{ title, layout: 'cards', items: section.items }}
+          onMore={onMore}
+          onOpen={() => undefined}
+        />
+      );
+  }
+}
+
+/** A filtered list: rows when it holds tracks only, cards otherwise. */
+function Filtered({ items }: { readonly items: readonly Item[] }): ReactElement {
+  const tracks = items.every(
+    (item) => item.target.kind === 'song' || item.target.kind === 'episode',
+  );
+  return tracks ? (
+    <RowList items={[...items]} density="detailed" />
+  ) : (
+    <CardGrid items={[...items]} />
+  );
+}
+
+function isEmpty({ top, results }: SearchPage): boolean {
+  if (top !== null && top !== undefined) return false;
+  return results.kind === 'grouped' ? results.sections.length === 0 : results.items.length === 0;
+}
+
+interface Props {
+  readonly store: PageStore<SearchRequest, SearchPage>;
+  readonly request: SearchRequest;
+  /** A filter was chosen; `null` for all results. */
+  readonly onFilter: (params: string | null) => void;
+  readonly onSearch: (query: string, filter: string | null) => void;
+}
+
+export function SearchView({ store, request, onFilter, onSearch }: Props): ReactElement {
+  const state = usePage(store, request);
+  // Kept while another filter loads, so the chips do not jump.
+  const [known, setKnown] = useState<{
+    readonly query: string;
+    readonly filters: readonly SearchFilter[];
+  } | null>(null);
+  if (state.status === 'loaded' && state.data.filters !== known?.filters) {
+    setKnown({ query: request.query, filters: state.data.filters });
+  }
+  const filters = known?.query === request.query ? known.filters : [];
+
+  return (
+    <>
+      <h1 className="hidden-title">{`Пошук: ${request.query}`}</h1>
+      {filters.length > 0 && (
+        <ChipRow
+          chips={[
+            {
+              title: 'Усі',
+              selected: request.filter === null,
+              onSelect: () => {
+                onFilter(null);
+              },
+            },
+            ...filters.map((filter) => ({
+              title: filter.title,
+              selected: filter.params === request.filter,
+              onSelect: () => {
+                onFilter(filter.params === request.filter ? null : filter.params);
+              },
+            })),
+          ]}
+        />
+      )}
+      {state.status === 'loading' && <Skeleton />}
+      {state.status === 'failed' && (
+        <LoadError
+          title="Не вдалося завантажити результати пошуку"
+          reason={state.reason}
+          onRetry={() => {
+            store.reload(request);
+          }}
+        />
+      )}
+      {state.status === 'loaded' && (
+        <>
+          <Correction page={state.data} onSearch={onSearch} />
+          {isEmpty(state.data) ? (
+            <Empty
+              title={`Нічого не знайдено за запитом «${request.query}»`}
+              message="Перевірте правопис або спробуйте інші слова."
+            />
+          ) : (
+            <>
+              {state.data.top !== null && state.data.top !== undefined && (
+                <TopResult item={state.data.top} />
+              )}
+              {state.data.results.kind === 'grouped' ? (
+                state.data.results.sections.map((section) => (
+                  <Section key={section.kind} section={section} onFilter={onFilter} />
+                ))
+              ) : (
+                <Filtered items={state.data.results.items} />
+              )}
+            </>
+          )}
+          <MoreFooter
+            next={state.next}
+            state={state.more}
+            onMore={() => {
+              store.loadMore(request);
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+function Correction({
+  page,
+  onSearch,
+}: {
+  readonly page: SearchPage;
+  readonly onSearch: (query: string, filter: string | null) => void;
+}): ReactElement | null {
+  const correction = page.correction ?? null;
+  if (correction === null) return null;
+  return (
+    <div className="correction">
+      <p>{`Показано результати для ${correction.corrected}`}</p>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() => {
+          onSearch(correction.original, correction.originalParams ?? null);
+        }}
+      >
+        {`Шукати натомість ${correction.original}`}
+      </button>
+    </div>
+  );
+}

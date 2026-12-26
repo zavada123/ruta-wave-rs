@@ -5,8 +5,9 @@ It is a port of [RutaWave](https://github.com/AratKruglik/ruta-wave), a macOS cl
 Kruhlyk. The logo and colours are RutaWave's, used under its MIT license. This port is not
 affiliated with or endorsed by its author, Google or YouTube.
 
-**Status:** early. The window layout, guest mode and signing in with Google work; loading music
-from YouTube and playback are not built yet.
+**Status:** early. The window layout, guest mode, signing in with Google, Home, Explore, charts
+and search work. Album, artist, playlist and podcast pages, the library and playback are not
+built yet.
 
 ## Requirements
 

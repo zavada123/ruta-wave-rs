@@ -58,17 +58,17 @@ test('walks back and forward through pages with buttons and keys', async ({ page
   await expect(forward).toBeDisabled();
 
   await sections(page).getByRole('button', { name: 'Огляд' }).click();
-  await page.getByRole('button', { name: 'Чарти' }).click();
-  await expect(heading(page)).toHaveText('Чарти');
+  await page.getByRole('button', { name: 'Charts', exact: true }).click();
+  await expect(heading(page)).toHaveText('Charts');
 
   await back.click();
   await expect(heading(page)).toHaveText('Огляд');
   await forward.click();
-  await expect(heading(page)).toHaveText('Чарти');
+  await expect(heading(page)).toHaveText('Charts');
   await page.keyboard.press('Alt+ArrowLeft');
   await expect(heading(page)).toHaveText('Огляд');
   await page.keyboard.press('Control+BracketRight');
-  await expect(heading(page)).toHaveText('Чарти');
+  await expect(heading(page)).toHaveText('Charts');
 
   // Choosing the section again returns to its first page.
   await sections(page).getByRole('button', { name: 'Огляд' }).click();

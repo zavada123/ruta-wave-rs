@@ -1,0 +1,231 @@
+{
+  "title": "New releases",
+  "chips": [],
+  "shelves": [
+    {
+      "title": null,
+      "strapline": null,
+      "more": null,
+      "layout": "grid",
+      "items": [
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_k5n4srrEB1wgvIjPNTXS9G1ufE9WQxhnA",
+              "params": null
+            },
+            "playlistId": "RDCLAK5uy_k5n4srrEB1wgvIjPNTXS9G1ufE9WQxhnA"
+          },
+          "title": "RELEASED",
+          "subtitle": "Summer Walker, Offset, Ari Abdul, Jamie Foxx",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/9AcHtoimmg6Z-6MpGnrKV3Y-BNRDWSyPEWjwH6fmKXyDySf_HF1KFmQZBRU3TusEwM_zFNQxyYL0oVVx=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA",
+              "params": null
+            },
+            "playlistId": "RDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA"
+          },
+          "title": "New Release Mix",
+          "subtitle": "Mix • YouTube Music",
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Albums & singles",
+      "strapline": null,
+      "more": {
+        "browseId": "FEmusic_new_releases_albums",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_NzWI3cJjIvp",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_mcDl1Dyuh_0M4_wVk8rt1H3DHerSreLZA"
+          },
+          "title": "Я не хочу бути зайвою",
+          "subtitle": "Single • Alena Omargalieva",
+          "artists": [
+            {
+              "name": "Alena Omargalieva",
+              "page": {
+                "browseId": "UCI5ukpwp-ppq_t_qZcw89rA",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/gOGiW5gTQ-QbVzn3CZaNPzxPyAknKRKD04PJ1h7fEwUCQu7loCi0dCEACYciwllIZR6BNKjs9V5rsOimHA=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_IOiQF2WmldN",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_kOKGD0X1EphFRjs0E7iq1_AZOSoLVkw04"
+          },
+          "title": "Говорила",
+          "subtitle": "Single • Volkanov",
+          "artists": [
+            {
+              "name": "Volkanov",
+              "page": {
+                "browseId": "UCdJqt0XnFU4fxCkBdhHgqQw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/vioz7x8stfLpcbYMOl8DlKiNyQmDikZtaOk0bq1iNkaiXvnNueJLvamZrHNC16ZSUyFAU3oeEP2FhJWbow=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_6yEonPRiMal",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_nS5K4x4m4VhAzGHZ5Ew9jUGj9zGbAi1Tg"
+          },
+          "title": "Ой, не барися, серце моє!",
+          "subtitle": "Single • MALA SARA",
+          "artists": [
+            {
+              "name": "MALA SARA",
+              "page": {
+                "browseId": "UCyPl45uMeRWTwNDXLf6UrMQ",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/tBqlyedfJx7Bd2iXQDjkk2RAZ4Qliy4u7JvcCIVUaAilBe7703E2ZSoVZTAj4QCyvFc5Y1fVAWZFle2F=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Music videos",
+      "strapline": null,
+      "more": {
+        "browseId": "FEmusic_new_releases_videos",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "sBJz4CG9hWQ",
+            "playlistId": null,
+            "video": true
+          },
+          "title": "SUNRISE & SUNSETS",
+          "subtitle": "EJ Ross • 31K views",
+          "artists": [
+            {
+              "name": "EJ Ross",
+              "page": {
+                "browseId": "UChHM9Wr5Zw1OgXEBIAyZGww",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/sBJz4CG9hWQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ktKI7HuEoI3JSOP8H_VBHpC6fzJA",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "episode",
+            "videoId": "_JTOeHJLkhM"
+          },
+          "title": "Vini - Innerbloom (Afro House Keinemusik Extended Mix)",
+          "subtitle": "7 min 9 sec • DJ Vini",
+          "artists": [
+            {
+              "name": "DJ Vini",
+              "page": {
+                "browseId": "UCvr3mbEYif_FcwwAUzS-VNA",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/_JTOeHJLkhM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnTfk57VNtzqkhO_ESIFzLu3b7PA",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "F_lKzJoZEeI",
+            "playlistId": null,
+            "video": true
+          },
+          "title": "Birth Of A Nation",
+          "subtitle": "70s WAVE ECHOES • 17K views",
+          "artists": [
+            {
+              "name": "70s WAVE ECHOES",
+              "page": {
+                "browseId": "UClQN3bnrbyc21qLx66eICbw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/F_lKzJoZEeI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kvqy8tA5bk50moJe7IgSTJkzBNtg",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    }
+  ],
+  "continuation": null,
+  "countries": [],
+  "country": null
+}

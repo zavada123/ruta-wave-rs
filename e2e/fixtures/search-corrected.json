@@ -1,0 +1,126 @@
+{
+  "filters": [
+    {
+      "title": "Artists",
+      "params": "EgWKAQIgAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Albums",
+      "params": "EgWKAQIYAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Episodes",
+      "params": "EgWKAQJIAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Songs",
+      "params": "EgWKAQIIAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Community playlists",
+      "params": "EgeKAQQoAEABahIQBRAJEBAQAxAKEAQQDhAVEBE%3D",
+      "selected": false
+    },
+    {
+      "title": "Videos",
+      "params": "EgWKAQIQAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    },
+    {
+      "title": "Featured playlists",
+      "params": "EgeKAQQoADgBahIQBRAJEBAQAxAKEAQQDhAVEBE%3D",
+      "selected": false
+    },
+    {
+      "title": "Podcasts",
+      "params": "EgWKAQJQAWoSEAUQCRAQEAMQChAEEA4QFRAR",
+      "selected": false
+    }
+  ],
+  "correction": {
+    "corrected": "radiohead",
+    "original": "radiohed",
+    "originalParams": "QgIIAQ%3D%3D"
+  },
+  "top": {
+    "target": {
+      "kind": "artist",
+      "page": {
+        "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+        "params": null
+      }
+    },
+    "title": "Radiohead",
+    "subtitle": "Artist • 207M monthly audience",
+    "artists": [],
+    "album": null,
+    "thumbnail": "https://lh3.googleusercontent.com/G-Vsaq4pw6Bl5Ny4p_wV9obzu_eyZxynQycvCvQru4Wglzfxg4NO9owDKnSlKys_-WRzPEc0O6ydGA=w120-h120-p-l90-rj",
+    "explicit": false,
+    "duration": null,
+    "rank": null,
+    "stripe": null
+  },
+  "results": {
+    "kind": "grouped",
+    "sections": [
+      {
+        "kind": "albums",
+        "items": [
+          {
+            "target": {
+              "kind": "album",
+              "page": {
+                "browseId": "MPREb_yXhSI4FCUo6",
+                "params": null
+              },
+              "playlistId": null
+            },
+            "title": "OK Computer",
+            "subtitle": "Album • Radiohead • 1997",
+            "artists": [
+              {
+                "name": "Radiohead",
+                "page": {
+                  "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+                  "params": null
+                }
+              }
+            ],
+            "album": null,
+            "thumbnail": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w544-h544-l90-rj",
+            "explicit": false,
+            "duration": null,
+            "rank": null,
+            "stripe": null
+          }
+        ],
+        "more": "EgWKAQIYAWoSEAUQCRAQEAMQChAEEA4QFRAR"
+      },
+      {
+        "kind": "episodes",
+        "items": [
+          {
+            "target": {
+              "kind": "episode",
+              "videoId": "pI8WGjoBFWY"
+            },
+            "title": "Я навряд чи зіграю цю пісню. Radiohead. Creep. Том Йорк.",
+            "subtitle": "Episode • Nov 10, 2023 • 100 головних пісень",
+            "artists": [],
+            "album": null,
+            "thumbnail": "https://i.ytimg.com/vi/pI8WGjoBFWY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbK0ZExzxAtp387syvQzccZDMieA",
+            "explicit": false,
+            "duration": null,
+            "rank": null,
+            "stripe": null
+          }
+        ],
+        "more": "EgWKAQJIAWoSEAUQCRAQEAMQChAEEA4QFRAR"
+      }
+    ]
+  }
+}

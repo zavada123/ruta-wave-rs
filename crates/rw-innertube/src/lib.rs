@@ -1,0 +1,13 @@
+//! Client for the `YouTube Music` web API, as the site itself calls it.
+//!
+//! Answers are read defensively: an item of an unknown shape is skipped, never guessed.
+
+mod client;
+mod items;
+mod json;
+mod page;
+mod search;
+#[cfg(test)]
+mod tests;
+
+pub use client::{Client, Credentials, Error};

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-browse-more"
+description = "Enables the browse_more command without any pre-configured scope."
+commands.allow = ["browse_more"]
+
+[[permission]]
+identifier = "deny-browse-more"
+description = "Denies the browse_more command without any pre-configured scope."
+commands.deny = ["browse_more"]

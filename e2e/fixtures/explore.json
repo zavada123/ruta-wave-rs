@@ -1,0 +1,426 @@
+{
+  "title": null,
+  "chips": [],
+  "shelves": [
+    {
+      "title": null,
+      "strapline": null,
+      "more": null,
+      "layout": "grid",
+      "items": [
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_new_releases",
+              "params": null
+            }
+          },
+          "title": "New releases",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_charts",
+              "params": "sgYPRkVtdXNpY19leHBsb3Jl"
+            }
+          },
+          "title": "Charts",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres",
+              "params": null
+            }
+          },
+          "title": "Moods & genres",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "New albums & singles",
+      "strapline": null,
+      "more": {
+        "browseId": "FEmusic_new_releases_albums",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_NzWI3cJjIvp",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_mcDl1Dyuh_0M4_wVk8rt1H3DHerSreLZA"
+          },
+          "title": "Я не хочу бути зайвою",
+          "subtitle": "Single • Alena Omargalieva",
+          "artists": [
+            {
+              "name": "Alena Omargalieva",
+              "page": {
+                "browseId": "UCI5ukpwp-ppq_t_qZcw89rA",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/gOGiW5gTQ-QbVzn3CZaNPzxPyAknKRKD04PJ1h7fEwUCQu7loCi0dCEACYciwllIZR6BNKjs9V5rsOimHA=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_IOiQF2WmldN",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_kOKGD0X1EphFRjs0E7iq1_AZOSoLVkw04"
+          },
+          "title": "Говорила",
+          "subtitle": "Single • Volkanov",
+          "artists": [
+            {
+              "name": "Volkanov",
+              "page": {
+                "browseId": "UCdJqt0XnFU4fxCkBdhHgqQw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/vioz7x8stfLpcbYMOl8DlKiNyQmDikZtaOk0bq1iNkaiXvnNueJLvamZrHNC16ZSUyFAU3oeEP2FhJWbow=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_6yEonPRiMal",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_nS5K4x4m4VhAzGHZ5Ew9jUGj9zGbAi1Tg"
+          },
+          "title": "Ой, не барися, серце моє!",
+          "subtitle": "Single • MALA SARA",
+          "artists": [
+            {
+              "name": "MALA SARA",
+              "page": {
+                "browseId": "UCyPl45uMeRWTwNDXLf6UrMQ",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/tBqlyedfJx7Bd2iXQDjkk2RAZ4Qliy4u7JvcCIVUaAilBe7703E2ZSoVZTAj4QCyvFc5Y1fVAWZFle2F=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Moods & genres",
+      "strapline": null,
+      "more": {
+        "browseId": "FEmusic_moods_and_genres",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX1JOQWZFeDByc2Jm"
+            }
+          },
+          "title": "Chill",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4288988671
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX044Z2o5WERLckpU"
+            }
+          },
+          "title": "Commute",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4294951424
+        },
+        {
+          "target": {
+            "kind": "link",
+            "page": {
+              "browseId": "FEmusic_moods_and_genres_category",
+              "params": "ggMPOg1uX2lRZUZiMnNrQnJW"
+            }
+          },
+          "title": "Energize",
+          "subtitle": null,
+          "artists": [],
+          "album": null,
+          "thumbnail": null,
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": 4294961024
+        }
+      ]
+    },
+    {
+      "title": "Trending",
+      "strapline": null,
+      "more": {
+        "browseId": "VLOLAK5uy_m0nbJnDkpubmcRw6CvhS0-btqfnpXxbog",
+        "params": null
+      },
+      "layout": "rows",
+      "items": [
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "8lTexaB6wIM",
+            "playlistId": "OLAK5uy_m0nbJnDkpubmcRw6CvhS0-btqfnpXxbog",
+            "video": false
+          },
+          "title": "Дай же мені цей ритм",
+          "subtitle": "DNK • Дай же мені цей ритм",
+          "artists": [
+            {
+              "name": "DNK",
+              "page": {
+                "browseId": "UCJ4n6UBhNjuQKDBukXJpSIQ",
+                "params": null
+              }
+            }
+          ],
+          "album": {
+            "name": "Дай же мені цей ритм",
+            "page": {
+              "browseId": "MPREb_I7uEyV5AvQL",
+              "params": null
+            }
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/CyzwWaCZ6M65THJgP1IyNHG8AgBgo31PQ3Cz7SfrnycbX0ATd_XeaMsGCqiMRgOkYpcsGgjEKcOBg54E=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 1,
+            "trend": null
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "vxc6zUkWLrA",
+            "playlistId": "OLAK5uy_m0nbJnDkpubmcRw6CvhS0-btqfnpXxbog",
+            "video": true
+          },
+          "title": "БУСИ",
+          "subtitle": "PANI BABLOVSKA • 1.5M views",
+          "artists": [
+            {
+              "name": "PANI BABLOVSKA",
+              "page": {
+                "browseId": "UCZDg65NU-Kb4Sdih1epwzzw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/vxc6zUkWLrA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3maYV9LCQvRurszoHJsK459vDNadw",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 2,
+            "trend": null
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "N8yKK-nHIgE",
+            "playlistId": "OLAK5uy_m0nbJnDkpubmcRw6CvhS0-btqfnpXxbog",
+            "video": false
+          },
+          "title": "По барам",
+          "subtitle": "Марат Альборов & Альберт Назранов • По барам",
+          "artists": [
+            {
+              "name": "Марат Альборов",
+              "page": {
+                "browseId": "UC_W1z2NEeBOpa8LhfUPy3Eg",
+                "params": null
+              }
+            },
+            {
+              "name": "Альберт Назранов",
+              "page": {
+                "browseId": "UC3iAa-gqhKZUvwGWChlJW7w",
+                "params": null
+              }
+            }
+          ],
+          "album": {
+            "name": "По барам",
+            "page": {
+              "browseId": "MPREb_8M34VnInD6e",
+              "params": null
+            }
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/L38pTTp9s7OTluj3QikQbfKmONC5npWVy9YPcgmIDHNVckIJ2EOn8pHz8cb-RVhLXuk-JRzcZ16iZRg=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 3,
+            "trend": null
+          },
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "New music videos",
+      "strapline": null,
+      "more": {
+        "browseId": "FEmusic_new_releases_videos",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "sBJz4CG9hWQ",
+            "playlistId": null,
+            "video": true
+          },
+          "title": "SUNRISE & SUNSETS",
+          "subtitle": "EJ Ross • 31K views",
+          "artists": [
+            {
+              "name": "EJ Ross",
+              "page": {
+                "browseId": "UChHM9Wr5Zw1OgXEBIAyZGww",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/sBJz4CG9hWQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ktKI7HuEoI3JSOP8H_VBHpC6fzJA",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "episode",
+            "videoId": "_JTOeHJLkhM"
+          },
+          "title": "Vini - Innerbloom (Afro House Keinemusik Extended Mix)",
+          "subtitle": "7 min 9 sec • DJ Vini",
+          "artists": [
+            {
+              "name": "DJ Vini",
+              "page": {
+                "browseId": "UCvr3mbEYif_FcwwAUzS-VNA",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/_JTOeHJLkhM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnTfk57VNtzqkhO_ESIFzLu3b7PA",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "F_lKzJoZEeI",
+            "playlistId": null,
+            "video": true
+          },
+          "title": "Birth Of A Nation",
+          "subtitle": "70s WAVE ECHOES • 17K views",
+          "artists": [
+            {
+              "name": "70s WAVE ECHOES",
+              "page": {
+                "browseId": "UClQN3bnrbyc21qLx66eICbw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/F_lKzJoZEeI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kvqy8tA5bk50moJe7IgSTJkzBNtg",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    }
+  ],
+  "continuation": null,
+  "countries": [],
+  "country": null
+}

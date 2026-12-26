@@ -1,6 +1,7 @@
 //! The `RutaWave` desktop app: the Tauri shell and the commands the interface may call.
 
 mod auth;
+mod catalog;
 mod ipc;
 
 use tauri::{Manager, WindowEvent};
@@ -16,6 +17,10 @@ const MAIN_WINDOW: &str = "main";
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .invoke_handler(ipc::builder().invoke_handler())
+        .setup(|app| {
+            app.manage(catalog::client()?);
+            Ok(())
+        })
         // Closing the app's own window quits, even with a sign-in window still open.
         .on_window_event(|window, event| {
             if window.label() == MAIN_WINDOW && matches!(event, WindowEvent::CloseRequested { .. })

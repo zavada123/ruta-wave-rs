@@ -1,31 +1,51 @@
-import { useReducer, useRef, type ReactElement } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactElement } from 'react';
 
 import { hasSession } from './account';
+import { PageStore } from './catalog/pageStore';
+import { browseSource, searchSource } from './catalog/sources';
 import { canGoBack, canGoForward, currentRoute, initialNavigation, navigate } from './navigation';
+import type { Section } from './sections';
 import { Page } from './shell/Page';
 import { Sidebar } from './shell/Sidebar';
 import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
 import { useShortcuts } from './shell/useShortcuts';
 import { useSidebar } from './shell/useSidebar';
-import type { Section } from './sections';
 import { useAccount } from './useAccount';
+import { useScrollMemory } from './useScrollMemory';
+import { useStored } from './useStored';
+
+function isCountryCode(text: string): boolean {
+  return /^[A-Z]{2}$/.test(text);
+}
 
 export function App(): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
   const [navigation, dispatch] = useReducer(navigate, initialNavigation);
   const sidebar = useSidebar();
   const searchRef = useRef<HTMLInputElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
   useShortcuts(dispatch, searchRef);
+
+  const [pages] = useState(() => new PageStore(browseSource));
+  const [searches] = useState(() => new PageStore(searchSource));
+  const [homeFilter, setHomeFilter] = useState<string | null>(null);
+  const [country, setCountry] = useStored('chartsCountry', isCountryCode);
 
   const route = currentRoute(navigation);
   const signedIn = hasSession(account);
-  const depth = navigation.histories[navigation.section].pages.length;
+  const [contentRef, rememberScroll, scrollToTop] = useScrollMemory(
+    JSON.stringify([navigation.section, route, homeFilter, country]),
+  );
+
+  // What a guest saw is not what the account sees, and the other way round.
+  useEffect(() => {
+    pages.clear();
+    searches.clear();
+  }, [signedIn, pages, searches]);
 
   function selectSection(section: Section): void {
+    if (section === navigation.section) scrollToTop();
     dispatch({ type: 'select', section });
-    contentRef.current?.scrollTo(0, 0);
   }
 
   return (
@@ -46,7 +66,7 @@ export function App(): ReactElement {
           dispatch({ type: 'forward' });
         }}
         onSearch={(query) => {
-          dispatch({ type: 'open', route: { kind: 'search', query } });
+          dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
         }}
         onSignIn={signIn}
         onSignOut={signOut}
@@ -59,15 +79,28 @@ export function App(): ReactElement {
           onSignIn={signIn}
         />
       )}
-      {/* A new page starts at its top. */}
-      <main key={`${navigation.section}-${String(depth)}`} ref={contentRef} className="content">
+      <main ref={contentRef} onScroll={rememberScroll} className="content">
         <div className="column">
           <Page
             section={navigation.section}
             route={route}
+            ready={account.status !== 'checking'}
             signedIn={signedIn}
-            onOpen={(target) => {
-              dispatch({ type: 'open', route: target });
+            pages={pages}
+            searches={searches}
+            homeFilter={homeFilter}
+            country={country}
+            onOpen={(target, title) => {
+              dispatch({ type: 'open', route: { kind: 'browse', target, title } });
+            }}
+            onChip={setHomeFilter}
+            onCountry={setCountry}
+            onFilter={(filter) => {
+              if (route?.kind !== 'search') return;
+              dispatch({ type: 'replace', route: { ...route, filter } });
+            }}
+            onSearch={(query, filter) => {
+              dispatch({ type: 'open', route: { kind: 'search', query, filter } });
             }}
             onSignIn={signIn}
           />

@@ -1,11 +1,10 @@
+import type { BrowseTarget } from './bindings';
 import type { Section } from './sections';
 
 /** A page opened on top of a section. */
 export type Route =
-  | { readonly kind: 'search'; readonly query: string }
-  | { readonly kind: 'newReleases' }
-  | { readonly kind: 'charts' }
-  | { readonly kind: 'moods' };
+  | { readonly kind: 'search'; readonly query: string; readonly filter: string | null }
+  | { readonly kind: 'browse'; readonly target: BrowseTarget; readonly title: string };
 
 interface History {
   readonly pages: readonly Route[];
@@ -21,6 +20,8 @@ export interface Navigation {
 export type NavigationAction =
   | { readonly type: 'select'; readonly section: Section }
   | { readonly type: 'open'; readonly route: Route }
+  /** Shows another variant of the page in place, as a search filter does. */
+  | { readonly type: 'replace'; readonly route: Route }
   | { readonly type: 'back' }
   | { readonly type: 'forward' };
 
@@ -71,6 +72,14 @@ export function navigate(state: Navigation, action: NavigationAction): Navigatio
         pages: [...history.pages, action.route].slice(-historyLimit),
         ahead: [],
       });
+    case 'replace': {
+      const under = history.pages.slice(0, -1);
+      // Going back to the variant one came from is just going back.
+      if (JSON.stringify(under.at(-1)) === JSON.stringify(action.route)) {
+        return withHistory(state, { pages: under, ahead: [] });
+      }
+      return withHistory(state, { pages: [...under, action.route], ahead: [] });
+    }
     case 'back': {
       const left = history.pages.at(-1);
       if (left === undefined) return state;

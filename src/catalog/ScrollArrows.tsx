@@ -1,0 +1,34 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { ReactElement } from 'react';
+
+import type { Arrows } from './useScroller';
+
+export function ScrollArrows({ arrows }: { readonly arrows: Arrows }): ReactElement | null {
+  if (!arrows.overflows) return null;
+  return (
+    <span className="arrows">
+      <button
+        type="button"
+        className="icon arrow"
+        aria-label="Прокрутити вліво"
+        disabled={arrows.atStart}
+        onClick={() => {
+          arrows.scroll(-1);
+        }}
+      >
+        <ChevronLeft aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="icon arrow"
+        aria-label="Прокрутити вправо"
+        disabled={arrows.atEnd}
+        onClick={() => {
+          arrows.scroll(1);
+        }}
+      >
+        <ChevronRight aria-hidden />
+      </button>
+    </span>
+  );
+}

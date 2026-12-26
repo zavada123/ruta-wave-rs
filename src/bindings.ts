@@ -11,9 +11,227 @@ export const commands = {
 	signIn: (options?: InvokeOptions) => __TAURI_INVOKE<SignInReply>("sign_in", undefined, options),
 	/** Signs out and reports the session that is left. */
 	signOut: (options?: InvokeOptions) => __TAURI_INVOKE<Session>("sign_out", undefined, options),
+	/** Shows a page; `country` picks whose charts. */
+	browse: (target: BrowseTarget, country: CountryCode | null, options?: InvokeOptions) => __TAURI_INVOKE<PageReply>("browse", { target, country }, options),
+	/** The next part of a page. */
+	browseMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<PageReply>("browse_more", { token }, options),
+	/** Searches, optionally with a filter. */
+	search: (query: Query, filter: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search", { query, filter }, options),
+	/** The next part of filtered search results. */
+	searchMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search_more", { token }, options),
 };
 
 /* Types */
+/**  A page of the catalogue: an album, an artist or a shelf. */
+export type BrowseId = string;
+
+/**  A page of the catalogue, and the variant of it to show. */
+export type BrowseTarget = {
+	/**  Which page. */
+	browseId: BrowseId,
+	/**  Which variant: a filter, a mood, a sort order. */
+	params?: Token | null,
+};
+
+/**  A filter button above a page. */
+export type Chip = {
+	/**  Its label. */
+	title: string,
+	/**  The filtered page. */
+	page: BrowseTarget,
+	/**  Whether it is the current filter. */
+	selected: boolean,
+};
+
+/**  The site searched for something other than what was typed. */
+export type Correction = {
+	/**  What was searched for. */
+	corrected: string,
+	/**  What was typed. */
+	original: string,
+	/**  Searches for exactly what was typed. */
+	originalParams?: Token | null,
+};
+
+/**  A country in the charts' list. */
+export type Country = {
+	/**  Sent back to show its charts. */
+	code: CountryCode,
+	/**  Its name, in the language of the request. */
+	name: string,
+};
+
+/**  A country the charts can be shown for, as two capital letters. `ZZ` is the whole world. */
+export type CountryCode = string;
+
+/**  An artist or an album named under a title. */
+export type Credit = {
+	/**  Its name. */
+	name: string,
+	/**  Its page. */
+	page: BrowseTarget,
+};
+
+/**  Why something could not be shown. */
+export type Failure = 
+/**  `YouTube Music` could not be reached or refused to answer. */
+"network" | 
+/**  Private, deleted or never there. */
+"unavailable" | 
+/**  The sign-in is no longer accepted. */
+"sessionEnded" | 
+/**  The answer, or the app itself, was not as expected. */
+"unexpected";
+
+/**  One card or row. */
+export type Item = {
+	/**  What choosing it leads to. */
+	target: Target,
+	/**  Its name. */
+	title: string,
+	/**  The line under the name. */
+	subtitle?: string | null,
+	/**  The artists named in that line. */
+	artists: Credit[],
+	/**  The album named in that line. */
+	album?: Credit | null,
+	/**  Cover art, always from a Google image host. */
+	thumbnail?: string | null,
+	/**  Marked as explicit. */
+	explicit: boolean,
+	/**  Length, as the site shows it. */
+	duration?: string | null,
+	/**  Place in a chart. */
+	rank?: Rank | null,
+	/**  Colour of a mood button, as `0xAARRGGBB`. */
+	stripe?: number | null,
+};
+
+/**  How a shelf lays out its items. */
+export type Layout = 
+/**  A row of cards that scrolls sideways. */
+"cards" | 
+/**  Columns of rows that scroll sideways. */
+"rows" | 
+/**  Cards that wrap. */
+"grid" | 
+/**  A vertical list. */
+"list";
+
+/**  A catalogue page, or the next part of one. */
+export type Page = {
+	/**  Heading of the page. */
+	title?: string | null,
+	/**  Filters. */
+	chips: Chip[],
+	/**  Content. */
+	shelves: Shelf[],
+	/**  Asks for the next part. */
+	continuation?: Token | null,
+	/**  The countries the charts can be shown for; empty on other pages. */
+	countries: Country[],
+	/**  The country shown. */
+	country?: CountryCode | null,
+};
+
+/**  A catalogue page, or why there is none. */
+export type PageReply = 
+/**  The page. */
+{ kind: "loaded"; 
+/**  What it holds. */
+page: Page } | 
+/**  No page. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
+/**  A playlist. */
+export type PlaylistId = string;
+
+/**  What a person typed to search for. */
+export type Query = string;
+
+/**  A place in a chart. */
+export type Rank = {
+	/**  Counted from one. */
+	position: number,
+	/**  How it moved, when the chart says. */
+	trend?: Trend | null,
+};
+
+/**  The matches of a search. */
+export type Results = 
+/**  Without a filter: a few of each kind. */
+{ kind: "grouped"; 
+/**  The groups. */
+sections: SearchSection[] } | 
+/**  With a filter: one long list. */
+{ kind: "filtered"; 
+/**  The matches. */
+items: Item[]; 
+/**  Asks for the next part. */
+continuation?: Token | null };
+
+/**  A filter above search results. */
+export type SearchFilter = {
+	/**  Its label. */
+	title: string,
+	/**  What to search with. */
+	params: Token,
+	/**  Whether it is the current filter. */
+	selected: boolean,
+};
+
+/**  The kind of thing a group of unfiltered search results holds, in the order shown. */
+export type SearchKind = 
+/**  Songs. */
+"songs" | 
+/**  Music videos. */
+"videos" | 
+/**  Albums. */
+"albums" | 
+/**  Artists. */
+"artists" | 
+/**  Playlists. */
+"playlists" | 
+/**  Podcast shows. */
+"podcasts" | 
+/**  Podcast episodes. */
+"episodes";
+
+/**  Search results, or the next part of a filtered list. */
+export type SearchPage = {
+	/**  Filters. */
+	filters: SearchFilter[],
+	/**  Set when the query was corrected. */
+	correction?: Correction | null,
+	/**  The best match. */
+	top?: Item | null,
+	/**  The other matches. */
+	results: Results,
+};
+
+/**  Search results, or why there are none. */
+export type SearchReply = 
+/**  The results. */
+{ kind: "loaded"; 
+/**  What was found. */
+page: SearchPage } | 
+/**  No results. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
+/**  The first few matches of one kind. */
+export type SearchSection = {
+	/**  What it holds. */
+	kind: SearchKind,
+	/**  The matches, never empty. */
+	items: Item[],
+	/**  The filter that shows all of this kind. */
+	more?: Token | null,
+};
+
 /**  Whether someone is signed in. */
 export type Session = 
 /**  A session is stored. */
@@ -24,6 +242,20 @@ export type Session =
 { kind: "failed"; 
 /**  What went wrong, without any cookie value. */
 message: string };
+
+/**  A titled group of items. */
+export type Shelf = {
+	/**  Heading. */
+	title?: string | null,
+	/**  Small text above the heading. */
+	strapline?: string | null,
+	/**  The page behind "Show all". */
+	more?: BrowseTarget | null,
+	/**  How to lay the items out. */
+	layout: Layout,
+	/**  The items, never empty. */
+	items: Item[],
+};
 
 /**  How a sign-in ended. */
 export type SignInReply = 
@@ -39,3 +271,57 @@ export type SignInReply =
 { kind: "failed"; 
 /**  What went wrong. */
 message: string };
+
+/**  What choosing an item leads to. */
+export type Target = 
+/**  A song or a music video. */
+{ kind: "song"; 
+/**  The track. */
+videoId: VideoId; 
+/**  The list it is played from. */
+playlistId?: PlaylistId | null; 
+/**  Whether it is a music video. */
+video: boolean } | 
+/**  A podcast episode. */
+{ kind: "episode"; 
+/**  The track. */
+videoId: VideoId } | 
+/**  An album. */
+{ kind: "album"; 
+/**  Its page. */
+page: BrowseTarget; 
+/**  What its play button plays. */
+playlistId?: PlaylistId | null } | 
+/**  An artist. */
+{ kind: "artist"; 
+/**  Their page. */
+page: BrowseTarget } | 
+/**  A playlist or a mix. */
+{ kind: "playlist"; 
+/**  Its page. */
+page: BrowseTarget; 
+/**  What its play button plays. */
+playlistId?: PlaylistId | null } | 
+/**  A podcast show. */
+{ kind: "podcast"; 
+/**  Its page. */
+page: BrowseTarget } | 
+/**  A button that opens another page, such as a mood. */
+{ kind: "link"; 
+/**  The page. */
+page: BrowseTarget };
+
+/**  An opaque value `YouTube Music` hands out and takes back: page parameters or a continuation. */
+export type Token = string;
+
+/**  Which way a chart entry moved. */
+export type Trend = 
+/**  Higher than before. */
+"up" | 
+/**  Lower than before. */
+"down" | 
+/**  Where it was. */
+"same";
+
+/**  A single track or video. */
+export type VideoId = string;

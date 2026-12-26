@@ -3,7 +3,26 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test } from 'vitest';
 
 import { App } from './App';
-import type { Session, SignInReply } from './bindings';
+import type { Page, PageReply, SearchPage, SearchReply, Session, SignInReply } from './bindings';
+
+const emptyPage: Page = { chips: [], shelves: [], countries: [] };
+const explore: Page = {
+  ...emptyPage,
+  shelves: [
+    {
+      layout: 'cards',
+      items: [
+        {
+          target: { kind: 'link', page: { browseId: 'FEmusic_charts' } },
+          title: 'Чарти',
+          artists: [],
+          explicit: false,
+        },
+      ],
+    },
+  ],
+};
+const nothingFound: SearchPage = { filters: [], results: { kind: 'grouped', sections: [] } };
 
 interface Replies {
   readonly session?: Session;
@@ -14,7 +33,7 @@ interface Replies {
 /** Answers the app's commands and records which ones were called. */
 function mockApp(replies: Replies = {}): string[] {
   const called: string[] = [];
-  mockIPC((command) => {
+  mockIPC((command, args) => {
     called.push(command);
     switch (command) {
       case 'session_status':
@@ -23,6 +42,13 @@ function mockApp(replies: Replies = {}): string[] {
         return replies.signIn ?? ({ kind: 'signedIn' } satisfies SignInReply);
       case 'sign_out':
         return replies.signOut ?? ({ kind: 'signedOut' } satisfies Session);
+      case 'browse':
+        return {
+          kind: 'loaded',
+          page: JSON.stringify(args).includes('FEmusic_explore') ? explore : emptyPage,
+        } satisfies PageReply;
+      case 'search':
+        return { kind: 'loaded', page: nothingFound } satisfies SearchReply;
       default:
         throw new Error(`unexpected command ${command}`);
     }
@@ -87,7 +113,7 @@ test('opens pages and goes back and forward', async () => {
   const heading = (): string | null => screen.getByRole('heading', { level: 1 }).textContent;
 
   fireEvent.click(screen.getByRole('button', { name: 'Огляд' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Чарти' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Чарти' }));
   expect(heading()).toBe('Чарти');
 
   fireEvent.click(screen.getByRole('button', { name: 'Назад' }));

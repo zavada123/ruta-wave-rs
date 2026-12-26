@@ -14,7 +14,9 @@ test('waits for the Google window, signs in and signs out', async ({ page }) => 
   await page.getByRole('button', { name: 'Вийти з облікового запису' }).click();
 
   await expect(topSignIn(page)).toBeEnabled();
-  expect(called).toEqual(expect.arrayContaining(['sign_in', 'sign_out']));
+  expect(called.map((call) => call.command)).toEqual(
+    expect.arrayContaining(['sign_in', 'sign_out']),
+  );
 });
 
 test('shows why Google refused and lets the person try again', async ({ page }) => {

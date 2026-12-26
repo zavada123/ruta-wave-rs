@@ -4,6 +4,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 /// Longest identifier accepted.
 const MAX_LEN: usize = 64;
@@ -25,8 +26,9 @@ fn is_valid(text: &str) -> bool {
 macro_rules! id_type {
     ($(#[$doc:meta])* $name:ident) => {
         $(#[$doc])*
-        #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+        #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
         #[serde(try_from = "String", into = "String")]
+        #[specta(type = String)]
         pub struct $name(Box<str>);
 
         impl $name {

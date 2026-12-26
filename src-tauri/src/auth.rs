@@ -10,6 +10,7 @@
 use std::time::Duration;
 
 use rw_domain::sign_in;
+use rw_innertube::Credentials;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
@@ -83,6 +84,14 @@ async fn watch(app: &AppHandle, window: &WebviewWindow) -> SignIn {
 /// Whether the shared profile holds a signed-in session.
 pub(crate) fn is_signed_in(app: &AppHandle) -> tauri::Result<bool> {
     has_session(&main_window(app)?)
+}
+
+/// The signed-in session for requests, or `None` for a guest.
+pub(crate) fn credentials(app: &AppHandle) -> tauri::Result<Option<Credentials>> {
+    let cookies = main_window(app)?.cookies_for_url(url(sign_in::MUSIC_URL)?)?;
+    Ok(Credentials::from_cookies(
+        cookies.iter().map(|cookie| (cookie.name(), cookie.value())),
+    ))
 }
 
 /// Removes the session by clearing the shared profile, then reports whether it is gone.

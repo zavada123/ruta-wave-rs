@@ -1,0 +1,343 @@
+{
+  "title": "Charts",
+  "chips": [],
+  "shelves": [
+    {
+      "title": "Video charts",
+      "strapline": null,
+      "more": null,
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLPL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-",
+              "params": null
+            },
+            "playlistId": "PL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+          },
+          "title": "Top 100 Live Performances - United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/UBU2Dgql3gkraLcz53kJPNbJF5_gw0e9cuKW_-X21jdOdVbp-8POb5SSSUH8D6c0Ex9BWyakjg=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLOLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+          },
+          "title": "Trending 20 United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/P9AR5HYVCSO3EcB_Cg_n8JzgjHgcOydfH2xh_rOo_Y6ZZqm6yOxHCXfJlH_mg-3U6kRiPijUuIY=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLPL4fGSI1pDJn61unMfmrUSz68RT8IFFnks",
+              "params": null
+            },
+            "playlistId": "PL4fGSI1pDJn61unMfmrUSz68RT8IFFnks"
+          },
+          "title": "Daily Top Music Videos - United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/FAw5z6r--BRAg6VyjSSqY4lJgtVk6l9rUScv2o9rbu11DrJw0hpL40H-3kLaC496bc8-HBfpdA=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Genres",
+      "strapline": null,
+      "more": null,
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLPL4fGSI1pDJn5LOptOQixqnzXNGjNXAgYY",
+              "params": null
+            },
+            "playlistId": "PL4fGSI1pDJn5LOptOQixqnzXNGjNXAgYY"
+          },
+          "title": "Top 50 Rock Music Videos United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/5SxWMdAnw7GYdSzKuA7_BfGqUK-0y2swyTDZKjF8JkSLOanLt6tUxMoKKHZaEjVz-T8d3UvWbw=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLPL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU",
+              "params": null
+            },
+            "playlistId": "PL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+          },
+          "title": "Top 50 Jazz Music Videos United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/GruO88OAZnlU8Gt-Z9TG_7OMU9_WsZIVEB7hdWGzhqKG3ldLa19Qwnqfl6EOv6sNplI7lvbn8w=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLPL4fGSI1pDJn4EBsWVeFpcSAVOFMfhyipg",
+              "params": null
+            },
+            "playlistId": "PL4fGSI1pDJn4EBsWVeFpcSAVOFMfhyipg"
+          },
+          "title": "Top 50 Country & Americana Music Videos United States",
+          "subtitle": "Chart • YouTube Charts",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/1G2QES9XdhCQpY2Gqhd1jF8_WKOJQidxQW_kz_htjdpiPIaBCOc36K7IsRvx1bCY5YHinnwgDXE=s576",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Top artists",
+      "strapline": null,
+      "more": null,
+      "layout": "rows",
+      "items": [
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UCR28YDxjDE3ogQROaNdnRbQ",
+              "params": null
+            }
+          },
+          "title": "YoungBoy Never Broke Again",
+          "subtitle": "15.8M subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/Gn429K9WtTL6JcxQ3IKtY_pxlt8kk1MwXhhEp0_GhimPo9-lpmzuvcJcIKpNPN1gAda7pfcW=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 1,
+            "trend": "same"
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UCU6cE7pdJPc6DU2jSrKEsdQ",
+              "params": null
+            }
+          },
+          "title": "Drake",
+          "subtitle": "33.3M subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/MxNjcRJ-uK4Xvx7u90IhEFLQM8x9LIGTA9VCKHq5U4Wn2jOgiWaMtg-qz329SIzqnCyhdCCB3MpdAGs=w120-h120-p-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 2,
+            "trend": "same"
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UC_z9AthnCGSAk_tZf-KqoFA",
+              "params": null
+            }
+          },
+          "title": "Lil Baby",
+          "subtitle": "10.6M subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/rMlQJqH8LlSv44stkYH5No003OBuKHy3Innpr-BYpmbmFiacYnOPPmI8DA-PnI6Hxbck6z4QpfuQhUNw=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 3,
+            "trend": "up"
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UC0kxNxFQCK6d2spPz5Sme7Q",
+              "params": null
+            }
+          },
+          "title": "Fuerza Regida",
+          "subtitle": "7.25M subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/dkYRAOQcSpLuL43zdgMfsHuegzZEUogHxxx4Pm3Pf_L6QuEMS9oIZIbWzB0z9gQEcSjD2qI69sgeEBhG=w120-h120-p-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 4,
+            "trend": "down"
+          },
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "Weekly top podcast shows",
+      "strapline": null,
+      "more": null,
+      "layout": "rows",
+      "items": [
+        {
+          "target": {
+            "kind": "podcast",
+            "page": {
+              "browseId": "MPSPPLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T",
+              "params": null
+            }
+          },
+          "title": "The Joe Rogan Experience",
+          "subtitle": "PowerfulJRE",
+          "artists": [
+            {
+              "name": "PowerfulJRE",
+              "page": {
+                "browseId": "UCzQUP1qoWDoEbmsQxvdjxgQ",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/pl_c/PLk1Sqn_f33KuWf3tW9BBe_4TP7x8l0m3T/studio_square_thumbnail.jpg?sqp=CKuA-9cG-oaymwEKCKAEEKAEIABIWqLzl_8DBgin9vGzBg&rs=AMzJL3m5xamh8xWDnhFbPQf9VO_VxKruNQ",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 1,
+            "trend": null
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "podcast",
+            "page": {
+              "browseId": "MPSPPL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l",
+              "params": null
+            }
+          },
+          "title": "The Diary Of A CEO",
+          "subtitle": "The Diary Of A CEO",
+          "artists": [
+            {
+              "name": "The Diary Of A CEO",
+              "page": {
+                "browseId": "UCGq-a57w-aPwyi3pW7XLiHw",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/pl_c/PL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l/studio_square_thumbnail.jpg?sqp=CKuA-9cG-oaymwEKCKAEEKAEIABIWqLzl_8DBgja7Le6Bg&rs=AMzJL3mOBCjxNLwHJdM90QXNyvS6FyY6Vg",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 2,
+            "trend": null
+          },
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "podcast",
+            "page": {
+              "browseId": "MPSPPLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ",
+              "params": null
+            }
+          },
+          "title": "Financial Audit",
+          "subtitle": "Caleb Hammer",
+          "artists": [
+            {
+              "name": "Caleb Hammer",
+              "page": {
+                "browseId": "UCLe_q9axMaeTbjN0hy1Z9xA",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/pl_c/PLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ/studio_square_thumbnail.jpg?sqp=CKuA-9cG-oaymwEKCKAEEKAEIABIWqLzl_8DBgj_-dTVBg&rs=AMzJL3kPLs5xAHVl7nSIRBq2aVoerV7h-g",
+          "explicit": false,
+          "duration": null,
+          "rank": {
+            "position": 3,
+            "trend": null
+          },
+          "stripe": null
+        }
+      ]
+    }
+  ],
+  "continuation": null,
+  "countries": [
+    {
+      "code": "ZZ",
+      "name": "Global"
+    },
+    {
+      "code": "AR",
+      "name": "Argentina"
+    },
+    {
+      "code": "DE",
+      "name": "Germany"
+    },
+    {
+      "code": "US",
+      "name": "United States"
+    }
+  ],
+  "country": "US"
+}

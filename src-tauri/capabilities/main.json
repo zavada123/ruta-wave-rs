@@ -6,6 +6,10 @@
   "permissions": [
     "allow-session-status",
     "allow-sign-in",
-    "allow-sign-out"
+    "allow-sign-out",
+    "allow-browse",
+    "allow-browse-more",
+    "allow-search",
+    "allow-search-more"
   ]
 }

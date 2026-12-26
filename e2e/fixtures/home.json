@@ -1,0 +1,220 @@
+{
+  "title": null,
+  "chips": [
+    {
+      "title": "Energize",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRADSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Feel good",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBADSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Relax",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxADSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Workout",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBADSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Party",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhADSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Commute",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxADSgQIBhABSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Focus",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhADSgQIDRABSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Romance",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRADSgQIChABSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Sad",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChADSgQIBRAB"
+      },
+      "selected": false
+    },
+    {
+      "title": "Sleep",
+      "page": {
+        "browseId": "FEmusic_home",
+        "params": "ggM8SgQICRABSgQICBABSgQIBxABSgQIBBABSgQIDhABSgQIAxABSgQIBhABSgQIDRABSgQIChABSgQIBRAD"
+      },
+      "selected": false
+    }
+  ],
+  "shelves": [
+    {
+      "title": "Morning boost",
+      "strapline": null,
+      "more": null,
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_m0wlRoNn5iCTTgBedfoOQ19Jq9P3XTLIA",
+              "params": "ggMEgAKPAw%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_m0wlRoNn5iCTTgBedfoOQ19Jq9P3XTLIA"
+          },
+          "title": "Feel-Good Pop & Rock",
+          "subtitle": "Ed Sheeran, Imagine Dragons, Twenty One Pilots, Bastille",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/CTtOLB0zp54cCxc6hgTqSAZhMGruxyX0X2hUtRXk_z7XfXGYDwM_tgwTXNvog_knvQ7qvXqLy5_EKMQ=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_mCV3JwQcAI1-Sn_ABirbZFOUrGmhMI7o0",
+              "params": "ggMEgAKPAw%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_mCV3JwQcAI1-Sn_ABirbZFOUrGmhMI7o0"
+          },
+          "title": "Modern Ukrainian Pop",
+          "subtitle": "ZLATA OGNEVICH, Максим Бородін, Domiy, Jerry Heil",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/JhukEr_gsgy7LuD0aFWmmTpcrAkB0Amk5zoFgAtPE3LBWwRXfbkZPP3epGFAp9HLcNkVZ-AyD0kX-a7e=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_n7lvm0G1DCCb_t75WcuTYSaJRZizerWgo",
+              "params": "ggMEgAKPAw%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_n7lvm0G1DCCb_t75WcuTYSaJRZizerWgo"
+          },
+          "title": "Feel-Good Rock Hits",
+          "subtitle": "Weezer, Foo Fighters, Smash Mouth, Green Day",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/eJwTBYpqTSfWV1tyaiedYU2hAvZrhVMTDGo0gdUUXZwjfBTBKdEoY6W1pR6655AGD8sF_DYggM7gP4Fh=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    },
+    {
+      "title": "It's autumn",
+      "strapline": "SWEATER WEATHER",
+      "more": null,
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_l4KEyuxwu2yBeugeQ0DRUY9xDYHLmJGm8",
+              "params": "ggMEgALjBA%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_l4KEyuxwu2yBeugeQ0DRUY9xDYHLmJGm8"
+          },
+          "title": "Ukrainian Autumn",
+          "subtitle": "Amaya Roma, Jerry Heil, Шугар, DOROFEEVA",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/PEQdKG0zFYQvGeBs-NuIlB1KAcZPflbzj_p3DXNtGUnlQbDzj2qi82kom-IPe06nZG_3I9DnwNXbakYo=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_lK7ytE6Vl_rrU0vxV_WB8Bknv0yRkjiWE",
+              "params": "ggMEgALjBA%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_lK7ytE6Vl_rrU0vxV_WB8Bknv0yRkjiWE"
+          },
+          "title": "Inspiring Ukrainian Melodies",
+          "subtitle": "Okean Elzy, Kalush Orchestra, Artem Pivovarov, DOROFEEVA",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/lDZIoPTFbRQ56jEpsuGPeB6GMGDhrvGSolKH5NE7vA-iuY3S7bosB0_GY5V49fo71_MV1w5qbNICeAI=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        },
+        {
+          "target": {
+            "kind": "playlist",
+            "page": {
+              "browseId": "VLRDCLAK5uy_n1z1RFB1C7LwY6TwWmPKz31ppkoCX8uBk",
+              "params": "ggMEgALjBA%3D%3D"
+            },
+            "playlistId": "RDCLAK5uy_n1z1RFB1C7LwY6TwWmPKz31ppkoCX8uBk"
+          },
+          "title": "Autumn Almanac",
+          "subtitle": "The Rolling Stones, The National, Jason Isbell, Wilco",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/MuJqIRHmkBPzyKv8nciovfCsAF-4kkesnM8enzPySdMp0fgcfaYPtS6m4CgQdVlHKAHabDPPeOc7O44=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null
+        }
+      ]
+    }
+  ],
+  "continuation": "PLACEHOLDER_CONTINUATION_1",
+  "countries": [],
+  "country": null
+}

@@ -1,0 +1,21 @@
+[package]
+name = "rw-innertube"
+description = "Client for the YouTube Music web API, as the site itself calls it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+reqwest.workspace = true
+rw-domain.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+url.workspace = true
+
+[lints]
+workspace = true

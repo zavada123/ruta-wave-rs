@@ -1,0 +1,430 @@
+//! What the pages of the catalogue hold.
+
+use std::str::FromStr;
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::{BrowseId, PlaylistId, VideoId};
+
+/// Longest token accepted; continuation tokens run to a few kilobytes.
+const MAX_TOKEN_LEN: usize = 16 * 1024;
+
+/// The text is not a usable token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("not a YouTube Music token")]
+pub struct InvalidToken;
+
+/// An opaque value `YouTube Music` hands out and takes back: page parameters or a continuation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(try_from = "String", into = "String")]
+#[specta(type = String)]
+pub struct Token(Box<str>);
+
+impl Token {
+    /// The token as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl FromStr for Token {
+    type Err = InvalidToken;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let fits = (1..=MAX_TOKEN_LEN).contains(&text.len());
+        let plain = text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"_-%=+/.".contains(&byte));
+        if fits && plain {
+            Ok(Self(text.into()))
+        } else {
+            Err(InvalidToken)
+        }
+    }
+}
+
+impl TryFrom<String> for Token {
+    type Error = InvalidToken;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+
+impl From<Token> for String {
+    fn from(token: Token) -> Self {
+        token.0.into()
+    }
+}
+
+/// Longest search query, in characters.
+const MAX_QUERY_LEN: usize = 200;
+
+/// What a person typed to search for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(try_from = "String")]
+#[specta(type = String)]
+pub struct Query(Box<str>);
+
+/// The text cannot be searched for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("expected 1 to {MAX_QUERY_LEN} characters without control characters")]
+pub struct InvalidQuery;
+
+impl Query {
+    /// The query as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for Query {
+    type Error = InvalidQuery;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let fits = (1..=MAX_QUERY_LEN).contains(&value.chars().count());
+        if fits && !value.trim().is_empty() && !value.chars().any(char::is_control) {
+            Ok(Self(value.into_boxed_str()))
+        } else {
+            Err(InvalidQuery)
+        }
+    }
+}
+
+/// A country the charts can be shown for, as two capital letters. `ZZ` is the whole world.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(try_from = "String", into = "String")]
+#[specta(type = String)]
+pub struct CountryCode(Box<str>);
+
+/// The text is not a country code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("expected two capital letters")]
+pub struct InvalidCountryCode;
+
+impl CountryCode {
+    /// The code as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for CountryCode {
+    type Error = InvalidCountryCode;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.len() == 2 && value.bytes().all(|byte| byte.is_ascii_uppercase()) {
+            Ok(Self(value.into_boxed_str()))
+        } else {
+            Err(InvalidCountryCode)
+        }
+    }
+}
+
+impl From<CountryCode> for String {
+    fn from(code: CountryCode) -> Self {
+        code.0.into()
+    }
+}
+
+/// A page of the catalogue, and the variant of it to show.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowseTarget {
+    /// Which page.
+    pub browse_id: BrowseId,
+    /// Which variant: a filter, a mood, a sort order.
+    pub params: Option<Token>,
+}
+
+/// What choosing an item leads to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Target {
+    /// A song or a music video.
+    Song {
+        /// The track.
+        video_id: VideoId,
+        /// The list it is played from.
+        playlist_id: Option<PlaylistId>,
+        /// Whether it is a music video.
+        video: bool,
+    },
+    /// A podcast episode.
+    Episode {
+        /// The track.
+        video_id: VideoId,
+    },
+    /// An album.
+    Album {
+        /// Its page.
+        page: BrowseTarget,
+        /// What its play button plays.
+        playlist_id: Option<PlaylistId>,
+    },
+    /// An artist.
+    Artist {
+        /// Their page.
+        page: BrowseTarget,
+    },
+    /// A playlist or a mix.
+    Playlist {
+        /// Its page.
+        page: BrowseTarget,
+        /// What its play button plays.
+        playlist_id: Option<PlaylistId>,
+    },
+    /// A podcast show.
+    Podcast {
+        /// Its page.
+        page: BrowseTarget,
+    },
+    /// A button that opens another page, such as a mood.
+    Link {
+        /// The page.
+        page: BrowseTarget,
+    },
+}
+
+/// Which way a chart entry moved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Trend {
+    /// Higher than before.
+    Up,
+    /// Lower than before.
+    Down,
+    /// Where it was.
+    Same,
+}
+
+/// A place in a chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+pub struct Rank {
+    /// Counted from one.
+    pub position: u32,
+    /// How it moved, when the chart says.
+    pub trend: Option<Trend>,
+}
+
+/// An artist or an album named under a title.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Credit {
+    /// Its name.
+    pub name: String,
+    /// Its page.
+    pub page: BrowseTarget,
+}
+
+/// One card or row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+    /// What choosing it leads to.
+    pub target: Target,
+    /// Its name.
+    pub title: String,
+    /// The line under the name.
+    pub subtitle: Option<String>,
+    /// The artists named in that line.
+    pub artists: Vec<Credit>,
+    /// The album named in that line.
+    pub album: Option<Credit>,
+    /// Cover art, always from a Google image host.
+    pub thumbnail: Option<String>,
+    /// Marked as explicit.
+    pub explicit: bool,
+    /// Length, as the site shows it.
+    pub duration: Option<String>,
+    /// Place in a chart.
+    pub rank: Option<Rank>,
+    /// Colour of a mood button, as `0xAARRGGBB`.
+    pub stripe: Option<u32>,
+}
+
+/// How a shelf lays out its items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Layout {
+    /// A row of cards that scrolls sideways.
+    Cards,
+    /// Columns of rows that scroll sideways.
+    Rows,
+    /// Cards that wrap.
+    Grid,
+    /// A vertical list.
+    List,
+}
+
+/// A titled group of items.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Shelf {
+    /// Heading.
+    pub title: Option<String>,
+    /// Small text above the heading.
+    pub strapline: Option<String>,
+    /// The page behind "Show all".
+    pub more: Option<BrowseTarget>,
+    /// How to lay the items out.
+    pub layout: Layout,
+    /// The items, never empty.
+    pub items: Vec<Item>,
+}
+
+/// A filter button above a page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Chip {
+    /// Its label.
+    pub title: String,
+    /// The filtered page.
+    pub page: BrowseTarget,
+    /// Whether it is the current filter.
+    pub selected: bool,
+}
+
+/// A country in the charts' list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Country {
+    /// Sent back to show its charts.
+    pub code: CountryCode,
+    /// Its name, in the language of the request.
+    pub name: String,
+}
+
+/// A catalogue page, or the next part of one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Page {
+    /// Heading of the page.
+    pub title: Option<String>,
+    /// Filters.
+    pub chips: Vec<Chip>,
+    /// Content.
+    pub shelves: Vec<Shelf>,
+    /// Asks for the next part.
+    pub continuation: Option<Token>,
+    /// The countries the charts can be shown for; empty on other pages.
+    pub countries: Vec<Country>,
+    /// The country shown.
+    pub country: Option<CountryCode>,
+}
+
+/// A filter above search results.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchFilter {
+    /// Its label.
+    pub title: String,
+    /// What to search with.
+    pub params: Token,
+    /// Whether it is the current filter.
+    pub selected: bool,
+}
+
+/// The site searched for something other than what was typed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Correction {
+    /// What was searched for.
+    pub corrected: String,
+    /// What was typed.
+    pub original: String,
+    /// Searches for exactly what was typed.
+    pub original_params: Option<Token>,
+}
+
+/// The kind of thing a group of unfiltered search results holds, in the order shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchKind {
+    /// Songs.
+    Songs,
+    /// Music videos.
+    Videos,
+    /// Albums.
+    Albums,
+    /// Artists.
+    Artists,
+    /// Playlists.
+    Playlists,
+    /// Podcast shows.
+    Podcasts,
+    /// Podcast episodes.
+    Episodes,
+}
+
+/// The first few matches of one kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchSection {
+    /// What it holds.
+    pub kind: SearchKind,
+    /// The matches, never empty.
+    pub items: Vec<Item>,
+    /// The filter that shows all of this kind.
+    pub more: Option<Token>,
+}
+
+/// The matches of a search.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Results {
+    /// Without a filter: a few of each kind.
+    Grouped {
+        /// The groups.
+        sections: Vec<SearchSection>,
+    },
+    /// With a filter: one long list.
+    Filtered {
+        /// The matches.
+        items: Vec<Item>,
+        /// Asks for the next part.
+        continuation: Option<Token>,
+    },
+}
+
+/// Search results, or the next part of a filtered list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchPage {
+    /// Filters.
+    pub filters: Vec<SearchFilter>,
+    /// Set when the query was corrected.
+    pub correction: Option<Correction>,
+    /// The best match.
+    pub top: Option<Item>,
+    /// The other matches.
+    pub results: Results,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_takes_base64_and_nothing_that_could_break_a_request() {
+        for good in ["ggMCCAQ%3D", "4qmFsgJ-CgxGRW11c2lj_X==", "a.b+c/d"] {
+            assert_eq!(good.parse::<Token>().map(String::from), Ok(good.to_owned()));
+        }
+        for bad in ["", "a b", "a\n", "a\"b", "a&b", "<x>"] {
+            assert_eq!(bad.parse::<Token>(), Err(InvalidToken), "{bad:?}");
+        }
+        "a".repeat(MAX_TOKEN_LEN).parse::<Token>().unwrap();
+        assert_eq!(
+            "a".repeat(MAX_TOKEN_LEN + 1).parse::<Token>(),
+            Err(InvalidToken)
+        );
+    }
+}
