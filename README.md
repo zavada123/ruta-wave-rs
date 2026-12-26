@@ -12,7 +12,7 @@ are not built yet.
 - Windows 10 or 11 with the WebView2 runtime (part of Windows 11)
 - [rustup](https://rustup.rs); it installs the toolchain named in `rust-toolchain.toml` by itself
 - Visual Studio Build Tools with the "Desktop development with C++" workload
-- Node.js 22.13 or newer and pnpm 12 (`npm install -g pnpm@12`)
+- Node.js 22.18 or newer and pnpm 12 (`npm install -g pnpm@12`)
 
 ## Run
 
