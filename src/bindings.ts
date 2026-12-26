@@ -7,6 +7,12 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	/** Returns the name and version of the running build. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	/** Reports whether someone is signed in. */
+	sessionStatus: (options?: InvokeOptions) => __TAURI_INVOKE<Session>("session_status", undefined, options),
+	/** Opens the Google sign-in window and answers when it is over. */
+	signIn: (options?: InvokeOptions) => __TAURI_INVOKE<SignInReply>("sign_in", undefined, options),
+	/** Signs out and reports the session that is left. */
+	signOut: (options?: InvokeOptions) => __TAURI_INVOKE<Session>("sign_out", undefined, options),
 };
 
 /* Types */
@@ -17,3 +23,29 @@ export type AppInfo = {
 	/**  Version of the running build. */
 	version: string,
 };
+
+/**  Whether someone is signed in. */
+export type Session = 
+/**  A session is stored. */
+{ kind: "signedIn" } | 
+/**  No session is stored. */
+{ kind: "signedOut" } | 
+/**  The app could not find out, or could not sign out. */
+{ kind: "failed"; 
+/**  What went wrong, without any cookie value. */
+message: string };
+
+/**  How a sign-in ended. */
+export type SignInReply = 
+/**  Signed in. */
+{ kind: "signedIn" } | 
+/**  The window was closed before the sign-in finished. */
+{ kind: "cancelled" } | 
+/**  Google refused to sign in from the app's window. */
+{ kind: "rejected" } | 
+/**  A sign-in window is already open. */
+{ kind: "alreadyOpen" } | 
+/**  The window could not be opened. */
+{ kind: "failed"; 
+/**  What went wrong. */
+message: string };

@@ -1,6 +1,12 @@
 //! The `RutaWave` desktop app: the Tauri shell and the commands the interface may call.
 
+mod auth;
 mod ipc;
+
+use tauri::{Manager, WindowEvent};
+
+/// Label of the app's own window, as in `tauri.conf.json`.
+const MAIN_WINDOW: &str = "main";
 
 /// Builds the app and runs it until its last window closes.
 ///
@@ -10,5 +16,12 @@ mod ipc;
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .invoke_handler(ipc::builder().invoke_handler())
+        // Closing the app's own window quits, even with a sign-in window still open.
+        .on_window_event(|window, event| {
+            if window.label() == MAIN_WINDOW && matches!(event, WindowEvent::CloseRequested { .. })
+            {
+                window.app_handle().exit(0);
+            }
+        })
         .run(tauri::generate_context!())
 }

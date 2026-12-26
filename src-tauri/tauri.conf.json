@@ -32,8 +32,7 @@
         "form-action": "'none'",
         "frame-ancestors": "'none'",
         "object-src": "'none'"
-      },
-      "freezePrototype": true
+      }
     }
   },
   "bundle": {

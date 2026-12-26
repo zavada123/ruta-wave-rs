@@ -2268,12 +2268,14 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "rutawave"
 version = "0.1.0"
 dependencies = [
+ "rw-domain",
  "serde",
  "specta",
  "specta-typescript",
  "tauri",
  "tauri-build",
  "tauri-specta",
+ "tokio",
 ]
 
 [[package]]
@@ -2283,6 +2285,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.24",
+ "url",
 ]
 
 [[package]]
