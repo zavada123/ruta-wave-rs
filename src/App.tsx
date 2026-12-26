@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import { unreachable } from './account';
 import { AccountPanel } from './AccountPanel';
+import logoUrl from './assets/logo.svg';
 import { commands, type AppInfo } from './bindings';
 
 type Load =
@@ -40,6 +41,7 @@ export function App(): ReactElement {
 
   return (
     <main>
+      <img src={logoUrl} alt="" width={96} height={96} />
       <h1>RutaWave</h1>
       <p className="version">{versionLine(load)}</p>
       <AccountPanel />

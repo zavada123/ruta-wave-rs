@@ -2,10 +2,10 @@
 
 An unofficial YouTube Music client for Windows, written in Rust with [Tauri 2](https://tauri.app).
 It is a port of [RutaWave](https://github.com/AratKruglik/ruta-wave), a macOS client by Oleksii
-Kruhlyk.
+Kruhlyk. The logo and colours are RutaWave's, used under its MIT license. This port is not
+affiliated with or endorsed by its author, Google or YouTube.
 
-**Status:** early skeleton. The app opens a window and shows its version. Signing in and playback
-are not built yet.
+**Status:** early. Signing in with Google works; playback is not built yet.
 
 ## Requirements
 
