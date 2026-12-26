@@ -75,7 +75,8 @@ test('the built app opens, shows music and its sign-in button works', async () =
   try {
     const browser = await connect();
     const page = await mainPage(browser);
-    await expect(page.getByRole('navigation', { name: 'Розділи' })).toBeVisible();
+    // Not the sidebar: it folds away on a small screen, such as a build machine's.
+    await expect(page.getByRole('searchbox')).toBeVisible();
     await showsMusic(page);
 
     const bar = page.getByRole('banner');
