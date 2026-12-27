@@ -335,6 +335,8 @@ test('the built app opens, shows music and its sign-in button works', async () =
       });
     }
     const page = await mainPage(browser);
+    const backdrop = await page.evaluate(() => document.documentElement.dataset['backdrop']);
+    process.stdout.write(`Backdrop behind the window: ${backdrop ?? 'none'}\n`);
     // Not the sidebar: it folds away on a small screen, such as a build machine's.
     await expect(page.getByRole('searchbox', { name: 'Пошук' })).toBeVisible();
     // "Share" is offered only where the web view can open the system's window.

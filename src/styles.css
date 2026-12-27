@@ -21,6 +21,15 @@
   color: var(--text-primary);
 }
 
+/* Windows 11 draws the colours of the desktop behind the window (Mica). */
+:root[data-backdrop='mica'] {
+  background: color-mix(in srgb, var(--theme-base) 60%, transparent);
+}
+
+:root[data-backdrop='mica'] .player-bar {
+  background: color-mix(in srgb, var(--theme-base) 60%, transparent);
+}
+
 body {
   margin: 0;
   overflow: hidden;

@@ -2949,6 +2949,7 @@ dependencies = [
  "tokio",
  "windows",
  "windows-registry",
+ "windows-version",
 ]
 
 [[package]]

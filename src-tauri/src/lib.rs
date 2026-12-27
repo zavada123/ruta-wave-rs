@@ -14,6 +14,7 @@ mod playlists;
 mod settings;
 mod theme;
 mod tray;
+mod window;
 
 use std::path::Path;
 
@@ -55,6 +56,8 @@ pub fn run() -> tauri::Result<()> {
             )));
             tray::setup(app.handle());
             account::restore(app.handle());
+            // After what its page asks for is there, and before the settings, which shape it.
+            window::create(app)?;
             settings::restore(app.handle())?;
             calls::watch(app.handle());
             // The link the app was started with, if it was started with one.

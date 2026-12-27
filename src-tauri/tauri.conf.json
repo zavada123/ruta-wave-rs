@@ -13,6 +13,8 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
+        "theme": "Dark",
         "title": "RutaWave",
         "width": 1280,
         "height": 800,
