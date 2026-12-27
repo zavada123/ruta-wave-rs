@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rw_domain::catalog::{Rating, Token};
 use rw_domain::{PageId, PlaylistId, VideoId};
@@ -50,6 +50,8 @@ struct Shared {
     /// Which change of what is kept was last written, and whether a write is on its way.
     written: u32,
     writing: bool,
+    /// When a track was last loaded again after the network came back.
+    recovered: Option<Instant>,
 }
 
 struct Listener {
@@ -183,6 +185,34 @@ pub(crate) async fn player_play(app: AppHandle, request: PlayRequest) -> PlayRep
     match start(&app, request).await {
         Ok(()) => PlayReply::Starting,
         Err(reason) => PlayReply::Failed { reason },
+    }
+}
+
+/// A network that comes and goes does not reload the track more often than this.
+const RECOVER_APART: Duration = Duration::from_secs(30);
+
+/// The interface saw the network go or come back.
+#[tauri::command]
+pub(crate) async fn player_network(app: AppHandle, online: bool) {
+    let player = app.state::<Player>();
+    let lately = player
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .recovered
+        .is_some_and(|at| at.elapsed() < RECOVER_APART);
+    if online && lately {
+        return;
+    }
+    let mut reloaded = false;
+    let _gone = apply(&app, |engine| {
+        let effects = engine.network(online);
+        reloaded = !effects.is_empty();
+        effects
+    });
+    if reloaded {
+        let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+        shared.recovered = Some(Instant::now());
     }
 }
 
@@ -384,6 +414,13 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
                     window.eval(script)?;
                 }
             }
+            Effect::Skip { ticket, after } => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(after).await;
+                    skip(&app, ticket);
+                });
+            }
             Effect::Watch { load, after } => {
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
@@ -419,6 +456,11 @@ fn write(app: &AppHandle, shared: &mut Shared) {
     if change != shared.written && memory::write(app, KEPT_FILE, kept).is_ok() {
         shared.written = change;
     }
+}
+
+/// A track that cannot be played has been named long enough.
+fn skip(app: &AppHandle, ticket: u64) {
+    let _gone = apply(app, |engine| engine.skip_due(ticket));
 }
 
 /// The page load `load` had its time. A function of its own, because a closure inside the

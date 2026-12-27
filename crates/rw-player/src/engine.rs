@@ -17,13 +17,15 @@ use crate::page::{add, call, mix_of, move_row, on_row, watch_url};
 use crate::report::{PageMessage, QueueRow, Report, RowLink};
 use crate::title::clean;
 use crate::view::{
-    Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Song, View,
+    Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Repeat, Song, View,
 };
 
 /// How long a page load may take before it is tried again.
 const PAGE_TIMEOUT: Duration = Duration::from_secs(15);
 /// How often a load is tried again before giving up.
 const RELOADS: u8 = 2;
+/// How long a track that cannot be played stays named before the next one.
+const SKIP_AFTER: Duration = Duration::from_secs(3);
 /// Longer than any track; a larger time is not believed.
 const MAX_SECONDS: f64 = 1e6;
 const MAX_VOLUME: u8 = 100;
@@ -47,6 +49,13 @@ pub enum Effect {
     Watch {
         /// Tells this load apart from later ones.
         load: u64,
+        /// How long to wait.
+        after: Duration,
+    },
+    /// Call [`Engine::skip_due`] with this number after the given time.
+    Skip {
+        /// Tells this wish to move on from later ones.
+        ticket: u64,
         /// How long to wait.
         after: Duration,
     },
@@ -77,6 +86,13 @@ pub struct Engine {
     /// Whether the current load has named its track or failed.
     settled: bool,
     reloads: u8,
+    /// Numbers the moves past a track that cannot be played; the latest one may be awaited.
+    skip: u64,
+    skipping: bool,
+    /// Tracks in a row that could not be played.
+    refused: usize,
+    /// Sound was on when the network went.
+    dropped: bool,
     /// A fresh page does not start by itself; it is told to once it names the track.
     wants_play: bool,
     /// Pause was pressed while the track was still starting.
@@ -189,6 +205,8 @@ impl Engine {
         self.reloads = 0;
         self.wants_play = true;
         self.holds_pause = false;
+        self.skipping = false;
+        self.refused = 0;
         self.resume = Resume::Over;
         self.end_call();
         self.navigate()
@@ -209,6 +227,69 @@ impl Engine {
         Vec::new()
     }
 
+    /// The network is there again, or gone. What was playing when it went is loaded again
+    /// where it is, as the page may not find its way back by itself.
+    pub fn network(&mut self, online: bool) -> Vec<Effect> {
+        if !online {
+            self.dropped = self.view.song.is_some() && !self.view.paused;
+            return Vec::new();
+        }
+        if !std::mem::take(&mut self.dropped) || self.view.paused || self.view.ad {
+            return Vec::new();
+        }
+        if self.view.elapsed_ms > 0 {
+            self.resume = Resume::Going {
+                at_ms: self.view.elapsed_ms,
+                sought: false,
+            };
+        }
+        self.reloads = 0;
+        self.wants_play = true;
+        self.holds_pause = false;
+        self.navigate()
+    }
+
+    /// The time a track that cannot be played stays named is over.
+    pub fn skip_due(&mut self, ticket: u64) -> Vec<Effect> {
+        // A move made since, or a call that began, leaves things as they are.
+        if !self.skipping || ticket != self.skip || self.call.is_quiet() || self.document.is_none()
+        {
+            return Vec::new();
+        }
+        self.skipping = false;
+        self.wants_play = true;
+        vec![Effect::Run(call("next", None))]
+    }
+
+    /// The page cannot play `video`. The next one is moved to after a moment, unless there
+    /// is none, the track was only brought back paused, or a whole queue has refused.
+    fn refuse(&mut self, video: &VideoId) -> Vec<Effect> {
+        let silent = self.holds_pause || !matches!(self.resume, Resume::Over);
+        self.settled = true;
+        self.resume = Resume::Over;
+        self.wants_play = false;
+        self.view.starting = None;
+        self.fail(ProblemKind::Unavailable);
+        self.refused = self.refused.saturating_add(1);
+
+        let entries = &self.queue.entries;
+        let at = entries
+            .iter()
+            .position(|entry| entry.video_id == *video)
+            .or_else(|| entries.iter().position(|entry| entry.selected));
+        let further =
+            at.is_some_and(|at| at + 1 < entries.len() || self.view.repeat == Repeat::All);
+        if silent || !further || self.refused >= entries.len() {
+            return Vec::new();
+        }
+        self.skip = self.skip.wrapping_add(1);
+        self.skipping = true;
+        vec![Effect::Skip {
+            ticket: self.skip,
+            after: SKIP_AFTER,
+        }]
+    }
+
     /// Something a person did.
     pub fn command(&mut self, command: Command) -> Vec<Effect> {
         let command = match command {
@@ -225,6 +306,8 @@ impl Engine {
             }
             other => other,
         };
+        // Whatever the person does, it is their move now.
+        self.skipping = false;
         if matches!(
             command,
             Command::Play
@@ -441,12 +524,8 @@ impl Engine {
             Report::Ad { on } => self.view.ad = on,
             Report::Buffering { on } => self.view.buffering = on,
             Report::Unavailable { video_id } => {
-                if video_id.parse::<VideoId>().is_ok() {
-                    self.settled = true;
-                    self.resume = Resume::Over;
-                    self.wants_play = false;
-                    self.view.starting = None;
-                    self.fail(ProblemKind::Unavailable);
+                if let Ok(video) = video_id.parse::<VideoId>() {
+                    return self.refuse(&video);
                 }
             }
         }
@@ -500,6 +579,9 @@ impl Engine {
             .as_ref()
             .is_none_or(|current| current.video_id != song.video_id);
         if is_new {
+            // The one that could not be played is behind.
+            self.skipping = false;
+            self.refused = 0;
             self.view.rated = None;
             self.view.elapsed_ms = 0;
             self.reloads = 0;

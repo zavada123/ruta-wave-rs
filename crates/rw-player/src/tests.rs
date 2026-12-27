@@ -932,3 +932,89 @@ fn an_episode_is_by_its_channel_unless_the_host_is_asked_for() {
     engine.report(from("a", episode("second")));
     assert_eq!(artist(&engine), "Ведучий");
 }
+
+fn refused(id: &str) -> Report {
+    Report::Unavailable {
+        video_id: id.to_owned(),
+    }
+}
+
+fn skip_of(effects: &[Effect]) -> Option<u64> {
+    effects.iter().find_map(|effect| match effect {
+        Effect::Skip { ticket, .. } => Some(*ticket),
+        _ => None,
+    })
+}
+
+#[test]
+fn a_track_that_cannot_be_played_is_passed_after_a_moment() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true), row("two", false)])));
+    let ticket = skip_of(&engine.report(from("a", refused("one")))).unwrap();
+    assert_eq!(
+        scripts(&engine.skip_due(ticket)),
+        ["window.__rwBridge?.run(\"next\",null)"]
+    );
+    assert!(engine.skip_due(ticket).is_empty());
+}
+
+#[test]
+fn what_the_person_does_first_takes_the_place_of_the_move() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true), row("two", false)])));
+    let ticket = skip_of(&engine.report(from("a", refused("one")))).unwrap();
+    engine.command(Command::Pause);
+    assert!(engine.skip_due(ticket).is_empty());
+}
+
+#[test]
+fn nothing_is_passed_at_the_end_or_when_the_whole_queue_refuses() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", false), row("two", true)])));
+    assert_eq!(skip_of(&engine.report(from("a", refused("two")))), None);
+
+    let mut engine = playing();
+    engine.report(from("a", Report::Repeat { mode: Repeat::All }));
+    engine.report(from("a", queued(vec![row("one", true), row("two", false)])));
+    assert!(skip_of(&engine.report(from("a", refused("one")))).is_some());
+    // The second in a row is all there is.
+    assert_eq!(skip_of(&engine.report(from("a", refused("two")))), None);
+}
+
+#[test]
+fn what_played_when_the_network_went_is_loaded_again_where_it_was() {
+    let mut engine = playing();
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 42.0,
+        },
+    ));
+    assert!(engine.network(false).is_empty());
+    let effects = engine.network(true);
+    assert_eq!(
+        address(&effects),
+        "https://music.youtube.com/watch?v=one&list=RDAMVMone"
+    );
+    engine.report(from("b", Report::Ready));
+    let effects = engine.report(from("b", song("one")));
+    assert_eq!(
+        scripts(&effects),
+        [
+            "window.__rwBridge?.run(\"seekTo\",42)",
+            "window.__rwBridge?.run(\"play\",null)"
+        ]
+    );
+    // Once is enough, and a pause is left alone.
+    assert!(engine.network(true).is_empty());
+    engine.report(from(
+        "b",
+        Report::Playback {
+            paused: true,
+            time: 42.0,
+        },
+    ));
+    engine.network(false);
+    assert!(engine.network(true).is_empty());
+}

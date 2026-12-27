@@ -39,6 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "player_subscribe",
         "player_play",
         "player_command",
+        "player_network",
         "player_enqueue",
         "player_report",
         "settings_subscribe",

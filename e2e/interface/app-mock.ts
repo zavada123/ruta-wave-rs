@@ -399,6 +399,7 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return { base: '#472727', headerTop: '#522d2d' } satisfies Tint;
         case 'player_subscribe':
         case 'player_command':
+        case 'player_network':
           return null;
         case 'track_details':
         case 'lyrics':

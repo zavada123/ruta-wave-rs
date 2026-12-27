@@ -44,6 +44,7 @@
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command",
+    "allow-player-network",
     "allow-player-enqueue",
     "allow-settings-subscribe",
     "allow-open-settings",

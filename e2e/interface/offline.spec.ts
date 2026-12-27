@@ -16,4 +16,8 @@ test('says when the network is gone, and asks again for what failed once it is b
   await expect(page.getByText('Немає з’єднання')).toBeHidden();
   await expect.poll(() => count(called, 'browse')).toBe(2);
   await expect(page.getByRole('button', { name: 'Повторити' })).toBeHidden();
+  // The player is told both ways.
+  expect(
+    called.filter((call) => call.command === 'player_network').map((call) => call.args),
+  ).toEqual(['{"online":true}', '{"online":false}', '{"online":true}']);
 });

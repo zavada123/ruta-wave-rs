@@ -103,6 +103,8 @@ export const commands = {
 	playerPlay: (request: PlayRequest, options?: InvokeOptions) => __TAURI_INVOKE<PlayReply>("player_play", { request }, options),
 	/** Plays, pauses, skips and so on. */
 	playerCommand: (command: Command, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_command", { command }, options),
+	/** The interface saw the network go or come back. */
+	playerNetwork: (online: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_network", { online }, options),
 	/**
 	 * Adds tracks after the current one, or at the end of the queue. The state says how it went
 	 * once the page has done it.
