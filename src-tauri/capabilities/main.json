@@ -28,6 +28,7 @@
     "allow-playlist-remove",
     "allow-playlist-create",
     "allow-set-saved",
+    "allow-set-subscribed",
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command",

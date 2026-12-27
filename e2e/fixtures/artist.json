@@ -4,6 +4,10 @@
     "name": "Radiohead",
     "thumbnail": "https://lh3.googleusercontent.com/G-Vsaq4pw6Bl5Ny4p_wV9obzu_eyZxynQycvCvQru4Wglzfxg4NO9owDKnSlKys_-WRzPEc0O6ydGA=w2880-h1200-p-l90-rj",
     "subscribers": "5.47M subscribers",
+    "subscription": {
+      "channelId": "UCq19-LqvG35A-30oyAiPiqA",
+      "subscribed": false
+    },
     "shuffle": {
       "videoId": "zFYEYRcjK2g",
       "playlistId": "RDAOk8jEIzOyB2trfXZrSEVz_Q",

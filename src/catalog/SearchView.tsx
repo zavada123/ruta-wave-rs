@@ -1,6 +1,14 @@
 import { useState, type ReactElement } from 'react';
 
-import type { Item, SearchFilter, SearchKind, SearchPage, SearchSection } from '../bindings';
+import type {
+  Item,
+  SearchFilter,
+  SearchKind,
+  SearchPage,
+  SearchSection,
+  Subscription,
+} from '../bindings';
+import { FollowButton } from '../entity/FollowButton';
 import { playRequestOf } from '../player/items';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { useContextMenu } from '../menu/context';
@@ -26,7 +34,13 @@ const kindTitles: Readonly<Record<SearchKind, string>> = {
   episodes: 'Епізоди',
 };
 
-function TopResult({ item }: { readonly item: Item }): ReactElement {
+function TopResult({
+  item,
+  subscription,
+}: {
+  readonly item: Item;
+  readonly subscription: Subscription | null;
+}): ReactElement {
   const subtitle = item.subtitle ?? null;
   const state = useIndicator(item);
   const playable = playRequestOf(item) !== null;
@@ -67,6 +81,7 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
         ) : (
           playable && <PlayButton item={item} place="cover" state={state} />
         )}
+        {subscription !== null && <FollowButton subscription={subscription} />}
         <MoreButton subject={subject} />
       </div>
     </section>
@@ -194,7 +209,10 @@ export function SearchView({ store, request, onFilter, onSearch }: Props): React
           ) : (
             <>
               {state.data.top !== null && state.data.top !== undefined && (
-                <TopResult item={state.data.top} />
+                <TopResult
+                  item={state.data.top}
+                  subscription={state.data.topSubscription ?? null}
+                />
               )}
               {state.data.results.kind === 'grouped' ? (
                 state.data.results.sections.map((section) => (

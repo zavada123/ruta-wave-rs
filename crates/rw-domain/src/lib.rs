@@ -7,4 +7,4 @@ mod id;
 pub mod playlist;
 pub mod sign_in;
 
-pub use id::{BrowseId, InvalidId, PlaylistId, VideoId};
+pub use id::{BrowseId, ChannelId, InvalidId, PlaylistId, VideoId};

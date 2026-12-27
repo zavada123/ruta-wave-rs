@@ -9,14 +9,15 @@ import {
 } from 'react';
 
 import { hasSession } from './account';
-import type { BrowseTarget, Item } from './bindings';
+import { commands, type BrowseTarget, type Item } from './bindings';
 import { entityKindOf } from './catalog/items';
 import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
-import { keepingOf, Saves } from './library/saves';
+import { Choices } from './library/choices';
+import { followingWords, keepingOf, keepingWords } from './library/saves';
 import { librarySource, playlistsSource, sidebar as sidebarList } from './library/source';
 import { MenuHost } from './menu/MenuHost';
 import {
@@ -78,10 +79,26 @@ export function App(): ReactElement {
   );
   const [saves] = useState(
     () =>
-      new Saves(player.notices, () => {
-        playlists.refresh(sidebarList);
-        libraries.clear();
-      }),
+      new Choices(
+        player.notices,
+        commands.setSaved,
+        () => {
+          playlists.refresh(sidebarList);
+          libraries.clear();
+        },
+        keepingWords,
+      ),
+  );
+  const [follows] = useState(
+    () =>
+      new Choices(
+        player.notices,
+        commands.setSubscribed,
+        () => {
+          libraries.clear();
+        },
+        followingWords,
+      ),
   );
   useShortcuts(dispatch, searchRef, player.notices);
   usePlayerShortcuts(player, tracks, hasSession(account));
@@ -113,6 +130,7 @@ export function App(): ReactElement {
     history.clear();
     edits.clear();
     saves.clear();
+    follows.clear();
     player.ratings.clear();
     // What was waiting to be done was meant for the account that is gone.
     player.notices.drop();
@@ -129,6 +147,7 @@ export function App(): ReactElement {
     history,
     edits,
     saves,
+    follows,
     player,
     tracks,
   ]);
@@ -170,6 +189,7 @@ export function App(): ReactElement {
           store={playlists}
           edits={edits}
           saves={saves}
+          follows={follows}
         >
           <MenuHost
             signedIn={signedIn}

@@ -1,7 +1,7 @@
 //! Cards and rows.
 
 use rw_domain::artwork::image_url;
-use rw_domain::catalog::{BrowseTarget, Credit, Item, Rank, Target, Trend};
+use rw_domain::catalog::{BrowseTarget, Credit, Item, Rank, Subscription, Target, Trend};
 use rw_domain::{BrowseId, PlaylistId, VideoId};
 use serde_json::Value;
 
@@ -27,6 +27,22 @@ pub(crate) fn item(block: &Value) -> Option<Item> {
             .get("musicMultiRowListItemRenderer")
             .and_then(multi_row)
     }
+}
+
+/// Whether the account follows a channel, as its subscribe button says.
+pub(crate) fn subscription(button: &Value) -> Option<Subscription> {
+    Some(Subscription {
+        channel_id: string(button, "/channelId")?.parse().ok()?,
+        subscribed: button.get("subscribed")?.as_bool()?,
+    })
+}
+
+/// The subscribe button of the best match, which only an artist has.
+pub(crate) fn top_subscription(card: &Value) -> Option<Subscription> {
+    list(card, "/buttons")
+        .iter()
+        .find_map(|button| button.get("subscribeButtonRenderer"))
+        .and_then(subscription)
 }
 
 /// The best match of a search, shown as a large card.

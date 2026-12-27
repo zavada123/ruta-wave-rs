@@ -6,7 +6,7 @@ use rw_domain::catalog::{
 };
 use serde_json::Value;
 
-use crate::items::{browse_target, is_explicit, item, picture};
+use crate::items::{browse_target, is_explicit, item, picture, subscription};
 use crate::json::{list, string, text_at};
 use crate::page::{continuation, section_list, shelf};
 
@@ -52,6 +52,9 @@ pub(crate) fn artist(answer: &Value) -> Option<Entity> {
                 head,
                 "/subscriptionButton/subscribeButtonRenderer/longSubscriberCountText",
             ),
+            subscription: head
+                .pointer("/subscriptionButton/subscribeButtonRenderer")
+                .and_then(subscription),
             shuffle: button("/playButton/buttonRenderer/navigationEndpoint"),
             radio: button("/startRadioButton/buttonRenderer/navigationEndpoint"),
             shelves: blocks.iter().filter_map(shelf).collect(),

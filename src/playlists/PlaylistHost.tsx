@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import type { PlaylistDraft } from '../bindings';
-import type { Saves } from '../library/saves';
+import type { Choices } from '../library/choices';
 import { useOpen } from '../catalog/open';
 import type { MenuAnchor } from '../menu/context';
 import { AccountPrompt } from '../shell/AccountPrompt';
@@ -30,6 +30,7 @@ const signInToAdd = 'Увійдіть, щоб додавати пісні в п�
 const signInToCreate = 'Увійдіть, щоб створювати плейлисти';
 const signInToKeep = 'Увійдіть, щоб зберігати в бібліотеку';
 const signInToKeepShows = 'Увійдіть, щоб зберігати подкасти';
+const signInToFollow = 'Увійдіть, щоб підписатися';
 
 /** Keeps the one dialog about playlists, which menus, the queue and the sidebar open. */
 export function PlaylistHost({
@@ -38,13 +39,15 @@ export function PlaylistHost({
   store,
   edits,
   saves,
+  follows,
   children,
 }: {
   readonly signedIn: boolean;
   readonly onSignIn: () => void;
   readonly store: SidebarStore;
   readonly edits: PlaylistEdits;
-  readonly saves: Saves;
+  readonly saves: Choices;
+  readonly follows: Choices;
   readonly children: ReactNode;
 }): ReactElement {
   const open = useOpen();
@@ -73,8 +76,13 @@ export function PlaylistHost({
         else show({ kind: 'prompt', reason: podcast ? signInToKeepShows : signInToKeep });
       },
       saves,
+      follow(channelId, followed) {
+        if (signedIn) follows.set(channelId, followed);
+        else show({ kind: 'prompt', reason: signInToFollow });
+      },
+      follows,
     }),
-    [signedIn, saves, show],
+    [signedIn, saves, follows, show],
   );
   const close = useCallback(() => {
     setShown(null);

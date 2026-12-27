@@ -2,11 +2,11 @@
 
 use rw_domain::catalog::{
     Correction, Item, PastSearch, Results, SearchFilter, SearchKind, SearchPage, SearchSection,
-    Suggestions, Target, Token,
+    Subscription, Suggestions, Target, Token,
 };
 use serde_json::Value;
 
-use crate::items::{item, top_card};
+use crate::items::{item, top_card, top_subscription};
 use crate::json::{list, string, text_at};
 use crate::page::continuation;
 
@@ -35,6 +35,7 @@ pub(crate) fn search(answer: &Value) -> Option<SearchPage> {
             filters: Vec::new(),
             correction: None,
             top: None,
+            top_subscription: None,
             results: Results::Filtered {
                 items: list(more, "/contents").iter().filter_map(item).collect(),
                 continuation: continuation(more),
@@ -50,11 +51,15 @@ pub(crate) fn search(answer: &Value) -> Option<SearchPage> {
         .iter()
         .any(|block| block.get("musicCardShelfRenderer").is_some());
     let mut top: Option<Item> = None;
+    let mut followed: Option<Subscription> = None;
     let mut rows: Vec<&Value> = Vec::new();
     let mut next: Option<Token> = None;
     for (index, block) in blocks.iter().enumerate() {
         if let Some(card) = block.get("musicCardShelfRenderer") {
-            top = top.or_else(|| top_card(card));
+            if top.is_none() {
+                top = top_card(card);
+                followed = top.as_ref().and_then(|_| top_subscription(card));
+            }
         } else if block.get("itemSectionRenderer").is_some() {
             rows.extend(list(block, "/itemSectionRenderer/contents"));
         } else if let Some(shelf) = block.get("musicShelfRenderer") {
@@ -89,6 +94,7 @@ pub(crate) fn search(answer: &Value) -> Option<SearchPage> {
         correction: rows.iter().find_map(|row| correction(row)),
         filters,
         top,
+        top_subscription: followed,
         results,
     })
 }

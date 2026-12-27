@@ -1,7 +1,7 @@
 //! Changing the account's own playlists.
 
 use rw_domain::playlist::{PlaylistDraft, PlaylistRow, Privacy};
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{ChannelId, PlaylistId, VideoId};
 use serde_json::{Value, json};
 
 use crate::client::{Client, Credentials, Error};
@@ -79,6 +79,27 @@ impl Client {
             "like/removelike"
         };
         let body = json!({ "target": { "playlistId": editable(playlist)? } });
+        self.change(endpoint, body, credentials).await?;
+        Ok(())
+    }
+
+    /// Follows an artist or a channel, or stops.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn set_subscribed(
+        &self,
+        channel: &ChannelId,
+        subscribed: bool,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let endpoint = if subscribed {
+            "subscription/subscribe"
+        } else {
+            "subscription/unsubscribe"
+        };
+        let body = json!({ "channelIds": [channel.as_str()] });
         self.change(endpoint, body, credentials).await?;
         Ok(())
     }

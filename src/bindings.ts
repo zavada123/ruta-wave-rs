@@ -53,6 +53,8 @@ export const commands = {
 	playlistCreate: (draft: PlaylistDraft, options?: InvokeOptions) => __TAURI_INVOKE<CreateReply>("playlist_create", { draft }, options),
 	/** Keeps an album, a playlist or a show in the library, or gives it up. */
 	setSaved: (playlistId: PlaylistId, saved: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("set_saved", { playlistId, saved }, options),
+	/** Follows an artist or a channel, or stops. */
+	setSubscribed: (channelId: ChannelId, subscribed: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("set_subscribed", { channelId, subscribed }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -101,6 +103,8 @@ export type ArtistPage = {
 	thumbnail?: string | null,
 	/**  How many follow them, as the site words it. */
 	subscribers?: string | null,
+	/**  `None` when the page has no button to follow them. */
+	subscription?: Subscription | null,
 	/**  Plays their songs shuffled. */
 	shuffle?: Watch | null,
 	/**  A mix that starts from them. */
@@ -140,6 +144,9 @@ export type ChangeReply =
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  A channel to subscribe to. An artist's page has another identifier. */
+export type ChannelId = string;
 
 /**  A filter button above a page. */
 export type Chip = {
@@ -911,6 +918,8 @@ export type SearchPage = {
 	correction?: Correction | null,
 	/**  The best match. */
 	top?: Item | null,
+	/**  Following the best match, when it is an artist. */
+	topSubscription?: Subscription | null,
 	/**  The other matches. */
 	results: Results,
 };
@@ -990,6 +999,14 @@ export type Song = {
 	artwork?: string | null,
 	/**  In milliseconds; zero when unknown, as for a live stream. */
 	durationMs: number,
+};
+
+/**  Whether the account follows a channel. A guest follows none. */
+export type Subscription = {
+	/**  What to subscribe to. */
+	channelId: ChannelId,
+	/**  Already followed. */
+	subscribed: boolean,
 };
 
 /**  What the search field offers, or why it offers nothing. */

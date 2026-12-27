@@ -5,7 +5,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::{BrowseId, PlaylistId, VideoId};
+use crate::{BrowseId, ChannelId, PlaylistId, VideoId};
 
 /// Longest token accepted; continuation tokens run to a few kilobytes.
 const MAX_TOKEN_LEN: usize = 16 * 1024;
@@ -403,6 +403,16 @@ pub struct Bookmark {
     pub saved: bool,
 }
 
+/// Whether the account follows a channel. A guest follows none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Subscription {
+    /// What to subscribe to.
+    pub channel_id: ChannelId,
+    /// Already followed.
+    pub subscribed: bool,
+}
+
 /// An artist's page.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -413,6 +423,8 @@ pub struct ArtistPage {
     pub thumbnail: Option<String>,
     /// How many follow them, as the site words it.
     pub subscribers: Option<String>,
+    /// `None` when the page has no button to follow them.
+    pub subscription: Option<Subscription>,
     /// Plays their songs shuffled.
     pub shuffle: Option<Watch>,
     /// A mix that starts from them.
@@ -685,6 +697,8 @@ pub struct SearchPage {
     pub correction: Option<Correction>,
     /// The best match.
     pub top: Option<Item>,
+    /// Following the best match, when it is an artist.
+    pub top_subscription: Option<Subscription>,
     /// The other matches.
     pub results: Results,
 }

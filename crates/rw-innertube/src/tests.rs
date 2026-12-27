@@ -436,6 +436,10 @@ fn an_artist_has_the_buttons_the_shelves_and_the_story() {
     assert_eq!(artist.name, "Radiohead");
     assert!(artist.thumbnail.is_some());
     assert_eq!(artist.subscribers.as_deref(), Some("5.47M subscribers"));
+    // The channel to follow is not the page's own identifier.
+    let subscription = artist.subscription.unwrap();
+    assert_eq!(subscription.channel_id.as_str(), "UCq19-LqvG35A-30oyAiPiqA");
+    assert!(!subscription.subscribed);
     assert!(artist.shuffle.is_some());
     assert!(
         artist
@@ -988,4 +992,36 @@ fn a_page_says_whether_the_library_keeps_it() {
     // One's own playlist is not kept or given up: it is deleted.
     let own = answer(include_str!("../tests/fixtures/playlist-own.json"));
     assert_eq!(kept(entity::playlist(&own)), None);
+}
+
+#[test]
+fn a_best_match_who_is_an_artist_can_be_followed() {
+    let card = |button: Value| {
+        json!({
+            "contents": { "tabbedSearchResultsRenderer": { "tabs": [{ "tabRenderer": { "content": {
+                "sectionListRenderer": { "contents": [{ "musicCardShelfRenderer": {
+                    "title": { "runs": [{ "text": "Placeholder artist" }] },
+                    "onTap": { "browseEndpoint": {
+                        "browseId": "UCplaceholder",
+                        "browseEndpointContextSupportedConfigs": {
+                            "browseEndpointContextMusicConfig": {
+                                "pageType": "MUSIC_PAGE_TYPE_ARTIST",
+                            },
+                        },
+                    } },
+                    "buttons": [{ "subscribeButtonRenderer": button }],
+                } }] },
+            } } }] } },
+        })
+    };
+    let followed = search::search(&card(
+        json!({ "channelId": "UCchannel", "subscribed": true }),
+    ))
+    .unwrap();
+    let subscription = followed.top_subscription.unwrap();
+    assert_eq!(subscription.channel_id.as_str(), "UCchannel");
+    assert!(subscription.subscribed);
+    // Without saying whether it is followed, there is no button.
+    let silent = search::search(&card(json!({ "channelId": "UCchannel" }))).unwrap();
+    assert!(silent.top.is_some() && silent.top_subscription.is_none());
 }

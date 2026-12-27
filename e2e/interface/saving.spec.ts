@@ -110,3 +110,42 @@ test('an album of the library is offered to be given up', async ({ page }) => {
   await expect(page.getByRole('menu').first()).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /бібліотек/ })).toHaveCount(0);
 });
+
+async function onArtist(page: Page): Promise<void> {
+  await onSearched(page, 'Найкращий результат', 'Radiohead');
+}
+
+function followed(called: readonly Call[]): unknown[] {
+  return called
+    .filter((call) => call.command === 'set_subscribed')
+    .map((call): unknown => JSON.parse(call.args));
+}
+
+test('a guest is asked to sign in before following an artist', async ({ page }) => {
+  const called = await mockApp(page);
+  await onArtist(page);
+  await page.getByRole('main').getByRole('button', { name: 'Підписатися' }).click();
+  await expect(page.getByText('Увійдіть, щоб підписатися').filter({ visible: true })).toBeVisible();
+  expect(count(called, 'set_subscribed')).toBe(0);
+});
+
+test('an artist is followed and left from their page', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn });
+  await onArtist(page);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Підписатися' }).click();
+  await main.getByRole('button', { name: 'Ви підписані' }).click();
+  await expect(main.getByRole('button', { name: 'Підписатися' })).toBeVisible();
+  expect(followed(called)).toEqual([
+    { channelId: 'UCq19-LqvG35A-30oyAiPiqA', subscribed: true },
+    { channelId: 'UCq19-LqvG35A-30oyAiPiqA', subscribed: false },
+  ]);
+});
+
+test('a refused subscription is taken back and said', async ({ page }) => {
+  await mockApp(page, { session: signedIn, saveFailure: 'network' });
+  await onArtist(page);
+  await page.getByRole('main').getByRole('button', { name: 'Підписатися' }).click();
+  await expect(toast(page)).toContainText('Не вдалося оновити підписку');
+  await expect(page.getByRole('main').getByRole('button', { name: 'Підписатися' })).toBeVisible();
+});

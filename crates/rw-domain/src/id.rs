@@ -89,6 +89,10 @@ id_type!(
     /// A page of the catalogue: an album, an artist or a shelf.
     BrowseId
 );
+id_type!(
+    /// A channel to subscribe to. An artist's page has another identifier.
+    ChannelId
+);
 
 #[cfg(test)]
 mod tests {

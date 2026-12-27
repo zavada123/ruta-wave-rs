@@ -8,6 +8,7 @@ import { usePlayerStore } from '../player/context';
 import { requestOfWatch } from '../player/items';
 import { CopyLink } from './actions';
 import { ExpandableText } from './ExpandableText';
+import { FollowButton } from './FollowButton';
 import { shareUrl } from './links';
 
 interface Props {
@@ -57,6 +58,7 @@ export function ArtistView({ artist, target }: Props): ReactElement {
       <div className="entity-actions">
         {button('Перемішати', artist.shuffle, <Shuffle aria-hidden />, true)}
         {button('Радіо', artist.radio, <Radio aria-hidden />, false)}
+        {artist.subscription && <FollowButton subscription={artist.subscription} />}
         {subscribers !== null && <span className="entity-line">{subscribers}</span>}
         {share !== null && <CopyLink url={share} />}
       </div>

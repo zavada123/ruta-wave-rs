@@ -315,6 +315,7 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.rateFailure };
         case 'set_saved':
+        case 'set_subscribed':
           return options.saveFailure === undefined
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.saveFailure };

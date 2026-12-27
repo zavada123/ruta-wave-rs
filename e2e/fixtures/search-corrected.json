@@ -67,6 +67,7 @@
     "description": null,
     "played": null
   },
+  "topSubscription": null,
   "results": {
     "kind": "grouped",
     "sections": [

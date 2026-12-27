@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Saves } from '../library/saves';
+import type { Choices } from '../library/choices';
 import type { MenuAnchor } from '../menu/context';
 
 export interface PlaylistPrompts {
@@ -15,7 +15,11 @@ export interface PlaylistPrompts {
     how: { readonly said?: boolean; readonly podcast?: boolean },
   ) => void;
   /** What was kept or given up, for buttons that show it. */
-  readonly saves: Saves;
+  readonly saves: Choices;
+  /** Follows an artist or stops. */
+  readonly follow: (channelId: string, followed: boolean) => void;
+  /** Who was followed or left, for buttons that show it. */
+  readonly follows: Choices;
 }
 
 export const PlaylistPromptsContext = createContext<PlaylistPrompts | null>(null);

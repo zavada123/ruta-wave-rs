@@ -1,7 +1,7 @@
 //! Changing the account's playlists and what its library keeps.
 
 use rw_domain::playlist::{PlaylistDraft, PlaylistRow};
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{ChannelId, PlaylistId, VideoId};
 use rw_innertube::Client;
 use serde::Serialize;
 use specta::Type;
@@ -124,6 +124,24 @@ pub(crate) async fn playlist_create(app: AppHandle, draft: PlaylistDraft) -> Cre
             reason: error.into(),
         },
     }
+}
+
+/// Follows an artist or a channel, or stops.
+#[tauri::command]
+pub(crate) async fn set_subscribed(
+    app: AppHandle,
+    channel_id: ChannelId,
+    subscribed: bool,
+) -> ChangeReply {
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client
+            .set_subscribed(&channel_id, subscribed, &session)
+            .await?)
+    }
+    .await;
+    outcome.into()
 }
 
 /// Keeps an album, a playlist or a show in the library, or gives it up.

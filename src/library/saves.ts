@@ -1,6 +1,6 @@
-import { commands, type Item } from '../bindings';
+import type { Item } from '../bindings';
 import { pageOf } from '../catalog/items';
-import type { Notices } from '../shell/notices';
+import type { Words } from './choices';
 import { likedBrowseId } from './liked';
 
 /** What the library keeps something as, and whether it does; `null` where it cannot. */
@@ -49,83 +49,12 @@ export function keepingOf(
   return saved && !neverOwn(browseId) && !chosen.has(playlistId) ? null : { playlistId, saved };
 }
 
-const failed = 'Не вдалося оновити бібліотеку';
+export const keepingWords: Words = {
+  taken: (saved) => (saved ? 'Збережено в бібліотеку' : 'Прибрано з бібліотеки'),
+  refused: 'Не вдалося оновити бібліотеку',
+};
 
-/** What was kept or given up since the app started. */
-export class Saves {
-  readonly #notices: Notices;
-  /** Has the library and the lists at the side ask again. */
-  readonly #changed: () => void;
-  #chosen: ReadonlyMap<string, boolean> = new Map();
-  /** The latest request for each list: an older one that fails no longer matters. */
-  readonly #latest = new Map<string, number>();
-  #requests = 0;
-  /** Counts accounts, so that nothing of one reaches the next. */
-  #account = 0;
-  readonly #listeners = new Set<() => void>();
-
-  constructor(notices: Notices, changed: () => void) {
-    this.#notices = notices;
-    this.#changed = changed;
-  }
-
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  };
-
-  readonly snapshot = (): ReadonlyMap<string, boolean> => this.#chosen;
-
-  /** Shown at once and taken back if the site refuses. `said` follows with a way to undo. */
-  set(playlistId: string, saved: boolean, said = false): void {
-    const account = this.#account;
-    const before = this.#chosen.get(playlistId);
-    this.#requests += 1;
-    const request = this.#requests;
-    this.#latest.set(playlistId, request);
-    this.#choose(playlistId, saved);
-    const current = (): boolean =>
-      account === this.#account && this.#latest.get(playlistId) === request;
-    const refused = (): void => {
-      if (!current()) return;
-      this.#choose(playlistId, before);
-      this.#notices.show(failed);
-    };
-    commands.setSaved(playlistId, saved).then((reply) => {
-      if (reply.kind === 'failed') {
-        refused();
-        return;
-      }
-      if (account !== this.#account) return;
-      this.#changed();
-      if (!said || !current()) return;
-      this.#notices.show(saved ? 'Збережено в бібліотеку' : 'Прибрано з бібліотеки', {
-        undo: () => {
-          if (account === this.#account) this.set(playlistId, !saved);
-        },
-        commit: () => undefined,
-      });
-    }, refused);
-  }
-
-  clear(): void {
-    this.#account += 1;
-    this.#chosen = new Map();
-    this.#latest.clear();
-    this.#notify();
-  }
-
-  #choose(playlistId: string, saved: boolean | undefined): void {
-    const chosen = new Map(this.#chosen);
-    if (saved === undefined) chosen.delete(playlistId);
-    else chosen.set(playlistId, saved);
-    this.#chosen = chosen;
-    this.#notify();
-  }
-
-  #notify(): void {
-    for (const listener of this.#listeners) listener();
-  }
-}
+export const followingWords: Words = {
+  taken: (followed) => (followed ? 'Ви підписалися' : 'Ви відписалися'),
+  refused: 'Не вдалося оновити підписку',
+};
