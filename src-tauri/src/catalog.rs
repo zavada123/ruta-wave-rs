@@ -1,8 +1,8 @@
 //! Browsing and searching, as the signed-in person or as a guest.
 
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, Item, LibraryPage, LibrarySection, ListPart, Lyrics, Page,
-    Query, Related, SearchPage, Suggestions, Token, TrackDetails,
+    BrowseTarget, CountryCode, Entity, HistoryDay, Item, LibraryPage, LibrarySection, ListPart,
+    Lyrics, Page, Query, Related, SearchPage, Suggestions, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::{Client, Credentials, Error};
@@ -163,6 +163,22 @@ pub(crate) enum LibraryReply {
     },
 }
 
+/// The listening history, or why it cannot be shown.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum HistoryReply {
+    /// The history, which may be empty.
+    Loaded {
+        /// Newest first.
+        days: Vec<HistoryDay>,
+    },
+    /// Nothing.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
 /// What surrounds a track on the player page, or why it is not known.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -299,6 +315,15 @@ impl From<Result<LibraryPage, Failure>> for LibraryReply {
             Ok(page) => Self::Loaded {
                 page: Box::new(page),
             },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<Vec<HistoryDay>, Failure>> for HistoryReply {
+    fn from(outcome: Result<Vec<HistoryDay>, Failure>) -> Self {
+        match outcome {
+            Ok(days) => Self::Loaded { days },
             Err(reason) => Self::Failed { reason },
         }
     }
@@ -546,6 +571,41 @@ pub(crate) async fn library_more(app: AppHandle, token: Token) -> LibraryReply {
     }
     .await
     .into()
+}
+
+/// What the account listened to.
+#[tauri::command]
+pub(crate) async fn history(app: AppHandle) -> HistoryReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.history(&session).await?)
+    }
+    .await
+    .into()
+}
+
+/// The most listens taken out in one go.
+const MAX_REMOVALS: usize = 500;
+
+/// Takes listens out of the history.
+#[tauri::command]
+pub(crate) async fn remove_from_history(app: AppHandle, tokens: Vec<Token>) -> ChangeReply {
+    if !(1..=MAX_REMOVALS).contains(&tokens.len()) {
+        return ChangeReply::Failed {
+            reason: Failure::Unexpected,
+        };
+    }
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client.remove_from_history(&tokens, &session).await?)
+    }
+    .await;
+    match outcome {
+        Ok(()) => ChangeReply::Done,
+        Err(reason) => ChangeReply::Failed { reason },
+    }
 }
 
 #[cfg(test)]

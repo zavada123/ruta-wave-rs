@@ -15,6 +15,7 @@ import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
+import { HistoryStore } from './library/history';
 import { librarySource, playlistsSource } from './library/source';
 import {
   canGoBack,
@@ -52,7 +53,6 @@ export function App(): ReactElement {
   const [navigation, dispatch] = useReducer(navigate, initialNavigation);
   const sidebar = useSidebar();
   const searchRef = useRef<SearchHandle>(null);
-  useShortcuts(dispatch, searchRef);
   useNativeFeel();
 
   const [pages] = useState(() => new PageStore(browseSource));
@@ -61,7 +61,9 @@ export function App(): ReactElement {
   const [libraries] = useState(() => new PageStore(librarySource));
   const [playlists] = useState(() => new PageStore(playlistsSource));
   const [player] = useState(() => new PlayerStore());
+  const [history] = useState(() => new HistoryStore(player.notices));
   const [tracks] = useState(trackStores);
+  useShortcuts(dispatch, searchRef, player.notices);
   usePlayerShortcuts(player);
   useEffect(() => {
     player.connect();
@@ -88,10 +90,13 @@ export function App(): ReactElement {
     entities.clear();
     libraries.clear();
     playlists.clear();
+    history.clear();
+    // What was waiting to be done was meant for the account that is gone.
+    player.notices.drop();
     tracks.details.clear();
     tracks.lyrics.clear();
     tracks.related.clear();
-  }, [signedIn, pages, searches, entities, libraries, playlists, tracks]);
+  }, [signedIn, pages, searches, entities, libraries, playlists, history, player, tracks]);
 
   const open = useCallback((target: BrowseTarget, title: string) => {
     dispatch({ type: 'open', route: { kind: 'browse', target, title } });
@@ -165,6 +170,10 @@ export function App(): ReactElement {
                 searches={searches}
                 entities={entities}
                 libraries={libraries}
+                history={history}
+                onHistory={() => {
+                  dispatch({ type: 'open', route: { kind: 'history' } });
+                }}
                 onBack={() => {
                   dispatch({ type: 'back' });
                 }}

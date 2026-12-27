@@ -6,6 +6,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import type {
   Entity,
   Failure,
+  HistoryDay,
   Item,
   LibraryPage,
   ListPart,
@@ -133,6 +134,13 @@ export function sidebarFixture(): Item[] {
   return value;
 }
 
+export function historyFixture(): HistoryDay[] {
+  const value = fixture('history');
+  const listed = (days: unknown): days is HistoryDay[] => Array.isArray(days);
+  if (!listed(value)) throw new Error('history is not a list of days');
+  return value;
+}
+
 /** A part of the library; an asked-for order comes back as the same rows the other way round. */
 function libraryReply(args: string): LibraryPage {
   const name = (['songs', 'albums', 'artists', 'playlists'] as const).find((section) =>
@@ -182,6 +190,8 @@ interface Options {
   readonly libraryFailures?: { count: number };
   /** Fails this many requests for the side list before answering. */
   readonly sidebarFailures?: { count: number };
+  /** Fails the request to take a listen out of the history. */
+  readonly removalFailure?: Failure;
   /** Fails the request to forget a past search. */
   readonly forgetFailure?: Failure;
   /** Fails this many requests of the player page's tabs before answering. */
@@ -283,6 +293,12 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           const added = libraryFixture('albums').items.slice(0, 1);
           return { kind: 'loaded', page: { sorts: [], items: added, continuation: null } };
         }
+        case 'history':
+          return { kind: 'loaded', days: historyFixture() };
+        case 'remove_from_history':
+          return options.removalFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.removalFailure };
         case 'player_play':
           return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':

@@ -1,8 +1,8 @@
 import { X } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useSyncExternalStore, type ReactElement } from 'react';
 
 import { noticeOf, type Account } from '../account';
-import { usePlayer } from '../player/context';
+import { usePlayerStore } from '../player/context';
 
 export function Toasts({
   account,
@@ -12,13 +12,40 @@ export function Toasts({
   readonly onDismiss: () => void;
 }): ReactElement {
   const notice = noticeOf(account);
-  const playerNotice = usePlayer((snapshot) => snapshot.notice);
+  const { notices } = usePlayerStore();
+  const short = useSyncExternalStore(notices.subscribe, notices.snapshot);
   return (
     <div className="toasts">
-      {playerNotice !== null && (
-        <p role="alert" className="toast">
-          {playerNotice}
-        </p>
+      {short !== null && (
+        // Held while the pointer or the focus is on it, so that there is time to take it back.
+        <div
+          className="toast"
+          onPointerEnter={() => {
+            notices.pause();
+          }}
+          onPointerLeave={() => {
+            notices.resume();
+          }}
+          onFocus={() => {
+            notices.pause();
+          }}
+          onBlur={() => {
+            notices.resume();
+          }}
+        >
+          <p role="alert">{short.text}</p>
+          {short.undoable && (
+            <button
+              type="button"
+              className="pill"
+              onClick={() => {
+                notices.undo();
+              }}
+            >
+              Відмінити
+            </button>
+          )}
+        </div>
       )}
       {account.status === 'signingIn' && (
         <p role="status" className="toast">
@@ -27,7 +54,9 @@ export function Toasts({
       )}
       {notice !== null && (
         <div className="toast">
-          <p role="alert">{notice}</p>
+          <p role="alert" className="error">
+            {notice}
+          </p>
           <button type="button" className="icon" aria-label="Закрити" onClick={onDismiss}>
             <X aria-hidden />
           </button>

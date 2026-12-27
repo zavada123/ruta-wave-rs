@@ -833,3 +833,26 @@ fn export_the_library_for_the_interface_tests() {
         write(name, serde_json::to_string_pretty(&page).unwrap());
     }
 }
+
+#[test]
+fn the_history_keeps_its_days_and_what_takes_a_listen_out() {
+    let days = library::history(&answer(include_str!("../tests/fixtures/history.json"))).unwrap();
+    let titles: Vec<&str> = days.iter().map(|day| day.title.as_str()).collect();
+    assert_eq!(titles, ["Today", "Yesterday"]);
+    assert_eq!(days[0].entries.len(), 2);
+    assert!(days[0].entries.iter().all(|entry| entry.removal.is_some()));
+    // A row whose menu offers no removal stays all the same.
+    assert_eq!(days[1].entries.len(), 1);
+    assert!(days[1].entries[0].removal.is_none());
+
+    let guest = include_str!("../tests/fixtures/history-guest.json");
+    assert_eq!(library::history(&answer(guest)), Some(Vec::new()));
+}
+
+#[test]
+fn export_the_history_for_the_interface_tests() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures");
+    let days = library::history(&answer(include_str!("../tests/fixtures/history.json"))).unwrap();
+    let json = serde_json::to_string_pretty(&days).unwrap();
+    fs::write(folder.join("history.json"), json + "\n").unwrap();
+}

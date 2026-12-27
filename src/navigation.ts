@@ -4,7 +4,9 @@ import type { Section } from './sections';
 /** A page opened on top of a section. */
 export type Route =
   | { readonly kind: 'search'; readonly query: string; readonly filter: string | null }
-  | { readonly kind: 'browse'; readonly target: BrowseTarget; readonly title: string };
+  | { readonly kind: 'browse'; readonly target: BrowseTarget; readonly title: string }
+  /** What was listened to, opened from the library. */
+  | { readonly kind: 'history' };
 
 interface History {
   readonly pages: readonly Route[];

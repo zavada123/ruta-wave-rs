@@ -4,7 +4,7 @@ import type { Item, Rank, Trend } from '../bindings';
 import { playRequestOf } from '../player/items';
 import { usePlayerStore } from '../player/context';
 import { PlayButton, PlayMark, useIndicator, type Indicator } from '../player/PlayMark';
-import { useEnterKey } from '../useEnterKey';
+import { usePickedKey } from '../usePickedKey';
 import { Artwork, Explicit } from './Artwork';
 import { CreditLink, CreditList } from './Credits';
 import { byline, pageOf, type RowDensity } from './items';
@@ -48,6 +48,8 @@ function RankColumn({
 export interface RowSelection {
   readonly selected: boolean;
   readonly onSelect: () => void;
+  /** The Delete key, where the list lets a row be taken out. */
+  readonly onDelete?: () => void;
 }
 
 interface Props {
@@ -56,6 +58,8 @@ interface Props {
   readonly selection?: RowSelection;
   /** `false` for an album whose tracks have no pictures, so that no empty squares show. */
   readonly art?: boolean;
+  /** A button of the list's own, at the end of the row. */
+  readonly action?: ReactElement;
 }
 
 function SelectButton({
@@ -69,8 +73,17 @@ function SelectButton({
   function play(): void {
     if (item.available) store.play(item);
   }
-  useEnterKey(selection.selected && item.available, play);
+  usePickedKey('Enter', selection.selected && item.available, play);
+  const { onDelete } = selection;
+  usePickedKey('Delete', selection.selected && onDelete !== undefined, () => {
+    onDelete?.();
+  });
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === 'Delete' && selection.onDelete !== undefined) {
+      event.preventDefault();
+      selection.onDelete();
+      return;
+    }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     play();
@@ -97,7 +110,7 @@ function hoverPlay(item: Item, state: Indicator): ReactElement {
   );
 }
 
-export function Row({ item, density, selection, art = true }: Props): ReactElement {
+export function Row({ item, density, selection, art = true, action }: Props): ReactElement {
   const rank = item.rank ?? null;
   const line = byline(item, density);
   const duration = item.duration ?? null;
@@ -148,6 +161,7 @@ export function Row({ item, density, selection, art = true }: Props): ReactEleme
       ) : (
         playable && <PlayButton item={item} place="cover" state={state} />
       )}
+      {action}
     </li>
   );
 }

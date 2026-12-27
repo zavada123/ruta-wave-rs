@@ -9,6 +9,8 @@ import type { BrowseRequest, SearchRequest } from '../catalog/sources';
 import { Skeleton } from '../catalog/states';
 import { EntityView } from '../entity/EntityView';
 import type { EntityData } from '../entity/source';
+import type { HistoryStore } from '../library/history';
+import { HistoryView } from '../library/HistoryView';
 import { LibraryView } from '../library/LibraryView';
 import type { LibraryRequest } from '../library/source';
 import type { Route } from '../navigation';
@@ -24,6 +26,8 @@ interface Props extends BrowseActions {
   readonly searches: PageStore<SearchRequest, SearchPage>;
   readonly entities: PageStore<BrowseTarget, EntityData>;
   readonly libraries: PageStore<LibraryRequest, LibraryPage>;
+  readonly history: HistoryStore;
+  readonly onHistory: () => void;
   readonly onBack: () => void;
   readonly homeFilter: string | null;
   readonly country: string | null;
@@ -87,6 +91,13 @@ export function Page(props: Props): ReactElement {
         />
       );
     }
+    if (route.kind === 'history') {
+      return signedIn ? (
+        <HistoryView store={props.history} />
+      ) : (
+        <GuestScreen message="Увійдіть, щоб бачити історію прослуховування." onSignIn={onSignIn} />
+      );
+    }
     return route.kind === 'search' ? (
       <SearchView
         store={props.searches}
@@ -129,7 +140,7 @@ export function Page(props: Props): ReactElement {
         );
       }
       return section === 'library' ? (
-        <LibraryView store={props.libraries} />
+        <LibraryView store={props.libraries} onHistory={props.onHistory} />
       ) : (
         <>
           <h1>{title}</h1>

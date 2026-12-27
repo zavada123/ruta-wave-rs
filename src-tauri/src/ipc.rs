@@ -119,6 +119,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             catalog::sidebar_playlists,
             catalog::library,
             catalog::library_more,
+            catalog::history,
+            catalog::remove_from_history,
             player::player_subscribe,
             player::player_play,
             player::player_command,

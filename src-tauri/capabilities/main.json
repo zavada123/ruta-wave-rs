@@ -21,6 +21,8 @@
     "allow-sidebar-playlists",
     "allow-library",
     "allow-library-more",
+    "allow-history",
+    "allow-remove-from-history",
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command"

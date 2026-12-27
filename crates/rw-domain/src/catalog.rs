@@ -725,6 +725,26 @@ pub struct LibraryPage {
     pub continuation: Option<Token>,
 }
 
+/// A song that was listened to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryEntry {
+    /// The song.
+    pub item: Item,
+    /// What takes this listen out of the history, where the site allows that.
+    pub removal: Option<Token>,
+}
+
+/// What was listened to on one day, or in one stretch of days.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryDay {
+    /// What the site calls it, such as "Today".
+    pub title: String,
+    /// Newest first.
+    pub entries: Vec<HistoryEntry>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

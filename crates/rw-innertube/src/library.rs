@@ -1,7 +1,9 @@
 //! The signed-in person's playlists and library.
 
 use rw_domain::artwork::image_url;
-use rw_domain::catalog::{BrowseTarget, Item, LibraryPage, LibrarySort, Target, Token};
+use rw_domain::catalog::{
+    BrowseTarget, HistoryDay, HistoryEntry, Item, LibraryPage, LibrarySort, Target, Token,
+};
 use serde_json::Value;
 
 use crate::items::item;
@@ -122,6 +124,48 @@ pub(crate) fn more(answer: &Value) -> Option<LibraryPage> {
         items: entries(rows),
         continuation: continuation(node),
     })
+}
+
+/// The listening history, a shelf per day, in the site's order.
+pub(crate) fn history(answer: &Value) -> Option<Vec<HistoryDay>> {
+    let sections = section_list(answer)?;
+    Some(
+        list(sections, "/contents")
+            .iter()
+            .filter_map(|block| block.get("musicShelfRenderer"))
+            .filter_map(day)
+            .collect(),
+    )
+}
+
+fn day(shelf: &Value) -> Option<HistoryDay> {
+    let entries: Vec<HistoryEntry> = list(shelf, "/contents")
+        .iter()
+        .filter_map(|row| {
+            let item = item(row).filter(|item| matches!(item.target, Target::Song { .. }))?;
+            Some(HistoryEntry {
+                item,
+                removal: removal(row),
+            })
+        })
+        .collect();
+    (!entries.is_empty()).then(|| HistoryDay {
+        title: text_at(shelf, "/title").unwrap_or_default(),
+        entries,
+    })
+}
+
+/// What takes a row out of the history. Found by its icon: the label is translated.
+fn removal(row: &Value) -> Option<Token> {
+    list(
+        row,
+        "/musicResponsiveListItemRenderer/menu/menuRenderer/items",
+    )
+    .iter()
+    .filter_map(|entry| entry.get("menuServiceItemRenderer"))
+    .find(|entry| string(entry, "/icon/iconType") == Some("REMOVE_FROM_HISTORY"))
+    .and_then(|entry| string(entry, "/serviceEndpoint/feedbackEndpoint/feedbackToken"))
+    .and_then(|token| token.parse().ok())
 }
 
 /// The orders in the sort button above the list.

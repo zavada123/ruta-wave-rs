@@ -1,0 +1,111 @@
+[
+  {
+    "title": "Today",
+    "entries": [
+      {
+        "item": {
+          "target": {
+            "kind": "song",
+            "videoId": "eWiHX_xWa6Y",
+            "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+            "video": false
+          },
+          "title": "Dream On",
+          "subtitle": "Aerosmith • Aerosmith",
+          "artists": [
+            {
+              "name": "Aerosmith",
+              "page": {
+                "browseId": "UCYuinPfuhK_rSlrJXvZQrng",
+                "params": null
+              }
+            }
+          ],
+          "album": {
+            "name": "Aerosmith",
+            "page": {
+              "browseId": "MPREb_5HIwBBDtV1m",
+              "params": null
+            }
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/WpNxQrQVG6M04fACpRstuEb_pqgcgoemV342ny6Lkak2rlSVZaxIqmDR__eFWNl2MxkgdlQVb_7gru8=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": "4:28",
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        "removal": "PLACEHOLDER_FEEDBACK_1"
+      },
+      {
+        "item": {
+          "target": {
+            "kind": "song",
+            "videoId": "OMOGaugKpzs",
+            "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+            "video": true
+          },
+          "title": "Every Breath You Take Video",
+          "subtitle": "The Police",
+          "artists": [
+            {
+              "name": "The Police",
+              "page": {
+                "browseId": "UCbsRGw640UF_F7AIwHW-zmg",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/OMOGaugKpzs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOkZarObxh28dQ1yvwVBg8v2Lh6A",
+          "explicit": false,
+          "duration": "3:49",
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        "removal": "PLACEHOLDER_FEEDBACK_2"
+      }
+    ]
+  },
+  {
+    "title": "Yesterday",
+    "entries": [
+      {
+        "item": {
+          "target": {
+            "kind": "song",
+            "videoId": "v2AC41dglnM",
+            "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+            "video": true
+          },
+          "title": "Thunderstruck",
+          "subtitle": "AC/DC",
+          "artists": [
+            {
+              "name": "AC/DC",
+              "page": {
+                "browseId": "UCVm4YdI3hobkwsHTTOMVJKg",
+                "params": null
+              }
+            }
+          ],
+          "album": null,
+          "thumbnail": "https://i.ytimg.com/vi/v2AC41dglnM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kus8hdlxUwAUd5velvYNT_K0sepA",
+          "explicit": false,
+          "duration": "4:53",
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        "removal": null
+      }
+    ]
+  }
+]

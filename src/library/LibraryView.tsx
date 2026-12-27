@@ -1,4 +1,4 @@
-import { Play, Shuffle } from 'lucide-react';
+import { History, Play, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
 
 import { commands, type Item, type LibraryPage, type LibrarySection } from '../bindings';
@@ -233,12 +233,24 @@ function Part({
 }
 
 /** What the signed-in person keeps: playlists, songs, albums and artists. */
-export function LibraryView({ store }: { readonly store: Store }): ReactElement {
+export function LibraryView({
+  store,
+  onHistory,
+}: {
+  readonly store: Store;
+  readonly onHistory: () => void;
+}): ReactElement {
   const [stored, setSection] = useStored('librarySection', isLibrarySection);
   const section = isLibrarySection(stored) ? stored : 'playlists';
   return (
     <>
-      <h1>Бібліотека</h1>
+      <div className="page-head">
+        <h1>Бібліотека</h1>
+        <button type="button" className="pill" onClick={onHistory}>
+          <History aria-hidden />
+          Історія
+        </button>
+      </div>
       <Tabs section={section} onSection={setSection} />
       <Part key={section} store={store} section={section} />
     </>

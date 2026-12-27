@@ -7,8 +7,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, EntityKind, Item, LibraryPage, LibrarySection, ListPart,
-    Lyrics, Page, Query, Related, SearchPage, Suggestions, Target, Token, TrackDetails,
+    BrowseTarget, CountryCode, Entity, EntityKind, HistoryDay, Item, LibraryPage, LibrarySection,
+    ListPart, Lyrics, Page, Query, Related, SearchPage, Suggestions, Target, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
@@ -235,7 +235,38 @@ impl Client {
         token: &Token,
         credentials: &Credentials,
     ) -> Result<(), Error> {
-        let body = json!({ "feedbackTokens": [token.as_str()] });
+        self.feedback(std::slice::from_ref(token), credentials)
+            .await
+    }
+
+    /// What the account listened to, newest first.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn history(&self, credentials: &Credentials) -> Result<Vec<HistoryDay>, Error> {
+        let body = json!({ "browseId": "FEmusic_history" });
+        let answer = self.post("browse", body, Some(credentials)).await?;
+        library::history(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// Takes listens out of the history.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unreadable` when the site does not say it is done.
+    pub async fn remove_from_history(
+        &self,
+        tokens: &[Token],
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        self.feedback(tokens, credentials).await
+    }
+
+    /// Sends what the site's own menus send to change what it remembers.
+    async fn feedback(&self, tokens: &[Token], credentials: &Credentials) -> Result<(), Error> {
+        let tokens: Vec<&str> = tokens.iter().map(Token::as_str).collect();
+        let body = json!({ "feedbackTokens": tokens });
         let answer = self.post("feedback", body, Some(credentials)).await?;
         let done = answer
             .get("feedbackResponses")

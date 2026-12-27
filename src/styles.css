@@ -442,7 +442,7 @@ h1 {
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
 
-.toast [role='alert'] {
+.toast .error {
   color: var(--text-error);
 }
 
@@ -1871,4 +1871,62 @@ h2 {
 
 .library-tools .filter {
   margin: 0 auto 0 0;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.history-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-day h2 {
+  color: var(--text-secondary);
+}
+
+.column > h1 + .history-day {
+  margin-top: -24px;
+}
+
+.history-day + .history-day {
+  margin-top: -24px;
+}
+
+.row-action {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  visibility: hidden;
+}
+
+.track:hover .row-action,
+.track:focus-within .row-action {
+  visibility: visible;
+}
+
+.toast p {
+  margin: 0;
+}
+
+.toast [role='alert']:only-child {
+  padding: 4px 0;
+}
+
+.page-head .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-head .pill svg {
+  width: 16px;
+  height: 16px;
 }

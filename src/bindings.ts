@@ -39,6 +39,10 @@ export const commands = {
 	library: (section: LibrarySection, sort: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library", { section, sort }, options),
 	/** The next rows of a part of the library. */
 	libraryMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library_more", { token }, options),
+	/** What the account listened to. */
+	history: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryReply>("history", undefined, options),
+	/** Takes listens out of the history. */
+	removeFromHistory: (tokens: Token[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("remove_from_history", { tokens }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -268,6 +272,33 @@ export type Header = {
 	/**  A mix that starts from it. */
 	radio?: Watch | null,
 };
+
+/**  What was listened to on one day, or in one stretch of days. */
+export type HistoryDay = {
+	/**  What the site calls it, such as "Today". */
+	title: string,
+	/**  Newest first. */
+	entries: HistoryEntry[],
+};
+
+/**  A song that was listened to. */
+export type HistoryEntry = {
+	/**  The song. */
+	item: Item,
+	/**  What takes this listen out of the history, where the site allows that. */
+	removal?: Token | null,
+};
+
+/**  The listening history, or why it cannot be shown. */
+export type HistoryReply = 
+/**  The history, which may be empty. */
+{ kind: "loaded"; 
+/**  Newest first. */
+days: HistoryDay[] } | 
+/**  Nothing. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  One card or row. */
 export type Item = {

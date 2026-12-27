@@ -2,12 +2,11 @@ import { Channel } from '@tauri-apps/api/core';
 
 import { commands } from '../bindings';
 import type { Command, Failure, Item, PlayRequest, ProblemKind, Queue, View } from '../bindings';
+import { Notices } from '../shell/notices';
 import { playRequestOf, requestKey } from './items';
 
 /** How long a start may take before it is given up. */
 export const START_LIMIT = 20_000;
-/** How long a notice stays. */
-export const NOTICE_TIME = 3000;
 
 /** How something on its way is named on the bar. */
 export interface Chosen {
@@ -27,7 +26,6 @@ export interface PlayerSnapshot {
   readonly view: View | null;
   readonly queue: Queue;
   readonly pending: Pending | null;
-  readonly notice: string | null;
 }
 
 const didNotStart = 'Відтворення не почалося. Спробуйте ще раз';
@@ -46,15 +44,15 @@ const failures: Readonly<Record<Failure, string>> = {
 
 /** The player as the interface knows it: what Rust reports, and what was just chosen. */
 export class PlayerStore {
+  /** The messages over the bar. */
+  readonly notices = new Notices();
   #snapshot: PlayerSnapshot = {
     view: null,
     queue: { offset: 0, entries: [] },
     pending: null,
-    notice: null,
   };
   readonly #listeners = new Set<() => void>();
   #startTimer: number | undefined;
-  #noticeTimer: number | undefined;
   #connected = false;
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -117,11 +115,7 @@ export class PlayerStore {
 
   /** A short message over the bar, such as that a link was copied. */
   notify(notice: string): void {
-    window.clearTimeout(this.#noticeTimer);
-    this.#noticeTimer = window.setTimeout(() => {
-      this.#set({ notice: null });
-    }, NOTICE_TIME);
-    this.#set({ notice });
+    this.notices.show(notice);
   }
 
   command(command: Command): void {

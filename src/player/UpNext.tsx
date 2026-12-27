@@ -7,7 +7,7 @@ import { ChipRow } from '../catalog/ChipRow';
 import { useOpen } from '../catalog/open';
 import type { PageState } from '../catalog/pageStore';
 import { Empty } from '../catalog/states';
-import { useEnterKey } from '../useEnterKey';
+import { usePickedKey } from '../usePickedKey';
 import { usePlayer, usePlayerStore } from './context';
 import { PanelSkeleton } from './Panel';
 import { PlayMark } from './PlayMark';
@@ -93,7 +93,7 @@ function QueueRow({
   function play(): void {
     store.command({ kind: 'jump', index, videoId: entry.videoId });
   }
-  useEnterKey(picked, play);
+  usePickedKey('Enter', picked, play);
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
     if (event.key !== 'Enter') return;
     event.preventDefault();

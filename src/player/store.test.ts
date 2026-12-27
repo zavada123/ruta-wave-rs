@@ -85,7 +85,7 @@ test('gives up a start that takes too long, but not during an advertisement', as
   send({ ...idle, starting: 'abc' });
   await vi.advanceTimersByTimeAsync(START_LIMIT);
   expect(store.snapshot().pending).toBeNull();
-  expect(store.snapshot().notice).toBe('Відтворення не почалося. Спробуйте ще раз');
+  expect(store.notices.snapshot()?.text).toBe('Відтворення не почалося. Спробуйте ще раз');
   expect(called).toContain('{"command":{"kind":"pause"}}');
 });
 
@@ -95,12 +95,12 @@ test('says why a track did not play, then lets the notice go', async () => {
   store.play(song);
   await vi.advanceTimersByTimeAsync(0);
   expect(store.snapshot().pending).toBeNull();
-  expect(store.snapshot().notice).toBe('Немає зв’язку з YouTube Music');
+  expect(store.notices.snapshot()?.text).toBe('Немає зв’язку з YouTube Music');
   await vi.advanceTimersByTimeAsync(3000);
-  expect(store.snapshot().notice).toBeNull();
+  expect(store.notices.snapshot()).toBeNull();
 
   send({ ...idle, problem: { number: 1, kind: 'unavailable' } });
-  expect(store.snapshot().notice).toBe('Цей трек недоступний');
+  expect(store.notices.snapshot()?.text).toBe('Цей трек недоступний');
 });
 
 test('knows what each item plays and writes times', () => {
