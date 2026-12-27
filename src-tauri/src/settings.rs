@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
+use rw_player::Blocked;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use specta::Type;
@@ -75,6 +76,10 @@ pub(crate) struct Settings {
     pub(crate) resume_after_call: bool,
     /// Apps whose use of the microphone is no call, as Windows names them.
     pub(crate) call_exceptions: Vec<String>,
+    /// Tracks and artists that are never played.
+    pub(crate) blocked: Vec<Blocked>,
+    /// Whether tracks the account dislikes are moved past as they come up.
+    pub(crate) skip_disliked: bool,
 }
 
 impl Default for Settings {
@@ -99,6 +104,8 @@ impl Default for Settings {
             pause_during_calls: true,
             resume_after_call: true,
             call_exceptions: Vec::new(),
+            blocked: Vec::new(),
+            skip_disliked: true,
         }
     }
 }
@@ -226,6 +233,7 @@ pub(crate) fn show_updates(app: &AppHandle) {
 /// Does what the settings ask of the app's window and of the tray.
 fn put_into_effect(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
     player::show_host(app, settings.podcast_host_as_artist);
+    player::block(app, settings.blocked.clone(), settings.skip_disliked);
     tray::set(app, settings.tray)?;
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return Ok(());

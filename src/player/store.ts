@@ -48,6 +48,7 @@ const didNotStart = t('Відтворення не почалося. Спроб�
 const problems: Readonly<Record<ProblemKind, string>> = {
   unavailable: t('Цей трек недоступний'),
   timeout: didNotStart,
+  unwanted: t('Далі лише пісні з чорного списку або з «Не подобається»'),
 };
 
 const notAdded = t('Не вдалося додати до черги');

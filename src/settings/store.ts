@@ -23,6 +23,8 @@ export const defaultSettings: Settings = {
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
+  blocked: [],
+  skipDisliked: true,
 };
 
 /** The settings as the app keeps them, in whichever window asks. */

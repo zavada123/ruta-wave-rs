@@ -2837,6 +2837,17 @@ textarea.field {
   list-style: none;
 }
 
+.track[data-blocked] :is(.track-text, .artwork, .track-album) {
+  opacity: 0.4;
+}
+
+.blocked-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-tertiary);
+}
+
 .settings .exceptions .app-icon {
   flex: none;
   width: 20px;

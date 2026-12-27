@@ -1,7 +1,8 @@
-import { Square, SquareCheck } from 'lucide-react';
+import { Ban, Square, SquareCheck } from 'lucide-react';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
+import { isBlocked, useBlocklist } from '../blocked/blocklist';
 import { DRAG, dragOf, writeDrag, type Drag } from '../drag/payload';
 import { useRowDrop } from '../drag/useDropTarget';
 import type { MenuSubject } from '../menu/actions';
@@ -175,6 +176,7 @@ export function Row({
   const state = useIndicator(item);
   const page = pageOf(item);
   const playable = playRequestOf(item) !== null && item.available;
+  const blocked = isBlocked(useBlocklist().list, item);
   // Where the row's own click does not play, a button over its picture does.
   const hover = playable && (selection !== undefined || page !== null);
   return (
@@ -184,6 +186,7 @@ export function Row({
       data-density={rank === null ? density : 'numbered'}
       data-unavailable={!item.available}
       data-current={state !== 'idle' || undefined}
+      data-blocked={blocked || undefined}
       data-selected={selection?.selected === true}
       data-art={art}
       data-drop={drop.line ?? undefined}
@@ -227,6 +230,7 @@ export function Row({
       {item.target.kind === 'song' && (
         <LikedMark videoId={item.target.videoId} told={item.rating ?? null} />
       )}
+      {blocked && <Ban className="blocked-mark" role="img" aria-label={t('У чорному списку')} />}
       {duration !== null && <span className="track-duration">{duration}</span>}
       {selection !== undefined ? (
         <SelectButton item={item} selection={selection} />

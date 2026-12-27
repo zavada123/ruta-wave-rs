@@ -475,9 +475,14 @@ pub(crate) async fn track_details(
     let client = app.state::<Client>();
     async {
         let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
-        Ok(client
+        let details = client
             .track_details(&video_id, playlist_id.as_ref(), session.as_ref())
-            .await?)
+            .await?;
+        // A disliked track that has just come up is moved past.
+        if let Some(rating) = details.rating {
+            player::known_rating(&app, &video_id, rating);
+        }
+        Ok(details)
     }
     .await
     .into()

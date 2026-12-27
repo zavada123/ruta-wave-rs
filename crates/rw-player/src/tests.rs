@@ -7,8 +7,8 @@ use rw_domain::VideoId;
 use rw_domain::catalog::Rating;
 
 use crate::{
-    Command, Effect, Engine, Kept, Last, PageMessage, ProblemKind, QueueEvent, QueueRow, Repeat,
-    Report, RowLink, is_player_navigation,
+    Blocked, Command, Effect, Engine, Kept, Last, PageMessage, ProblemKind, QueueEvent, QueueRow,
+    Repeat, Report, RowLink, is_player_navigation,
 };
 
 fn video(id: &str) -> VideoId {
@@ -1101,4 +1101,112 @@ fn a_page_that_freezes_again_and_again_is_given_up() {
         Some(ProblemKind::Timeout)
     );
     assert!(engine.listen().is_none());
+}
+
+const NEXT: &str = "window.__rwBridge?.run(\"next\",null)";
+
+fn blocked_song(id: &str) -> Blocked {
+    Blocked::Song {
+        video_id: video(id),
+        name: String::new(),
+    }
+}
+
+fn heard() -> Report {
+    Report::Playback {
+        paused: false,
+        time: 0.1,
+    }
+}
+
+#[test]
+fn a_blocked_track_is_moved_past_once_as_it_comes_up() {
+    let mut engine = playing();
+    assert!(scripts(&engine.block(vec![blocked_song("two")], true)).is_empty());
+    assert_eq!(scripts(&engine.report(from("a", song("two")))), [NEXT]);
+    assert!(scripts(&engine.report(from("a", heard()))).is_empty());
+    assert!(scripts(&engine.report(from("a", song("three")))).is_empty());
+
+    // Going back goes on back.
+    engine.command(Command::Previous);
+    assert_eq!(
+        scripts(&engine.report(from("a", song("two")))),
+        ["window.__rwBridge?.run(\"previous\",null)"]
+    );
+}
+
+#[test]
+fn a_blocked_artist_is_known_by_name_in_any_case() {
+    let mut engine = playing();
+    let artist = |name: &str| Blocked::Artist {
+        browse_id: None,
+        name: name.to_owned(),
+    };
+    assert!(scripts(&engine.block(vec![artist("Океан")], true)).is_empty());
+    assert_eq!(
+        scripts(&engine.block(vec![artist("океан ельзи")], true)),
+        [NEXT]
+    );
+}
+
+#[test]
+fn an_unwanted_row_ahead_is_taken_out_without_a_word() {
+    let mut engine = playing();
+    engine.block(vec![blocked_song("two")], true);
+    let rows = vec![row("one", true), row("two", false), row("three", false)];
+    assert_eq!(
+        scripts(&engine.report(from("a", queued(rows)))),
+        ["window.__rwBridge?.run(\"remove\",4,\"two\")"]
+    );
+    engine.report(from("a", Report::Removed));
+    assert_eq!(engine.view().queue_change, None);
+    // A removal the person asks for is told as ever.
+    engine.report(from("a", Report::Removed));
+    assert!(engine.view().queue_change.is_some());
+}
+
+#[test]
+fn a_disliked_track_is_moved_past_unless_the_person_picked_it() {
+    let mut engine = playing();
+    engine.block(Vec::new(), true);
+    assert_eq!(
+        scripts(&engine.rated(&video("one"), Rating::Dislike)),
+        [NEXT]
+    );
+
+    assert!(scripts(&engine.known_rating(&video("two"), Rating::Dislike)).is_empty());
+    assert_eq!(scripts(&engine.report(from("a", song("two")))), [NEXT]);
+
+    engine.play(video("two"), None, false, false);
+    engine.report(from("b", Report::Ready));
+    assert_eq!(
+        scripts(&engine.report(from("b", song("two")))),
+        ["window.__rwBridge?.run(\"play\",null)"]
+    );
+
+    let mut off = playing();
+    off.block(Vec::new(), false);
+    assert!(scripts(&off.rated(&video("one"), Rating::Dislike)).is_empty());
+}
+
+#[test]
+fn with_nothing_to_move_on_to_it_stops_and_says_why() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true)])));
+    let effects = engine.block(vec![blocked_song("one")], true);
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"pause\",null)"]
+    );
+    assert_eq!(
+        engine.view().problem.map(|problem| problem.kind),
+        Some(ProblemKind::Unwanted)
+    );
+    // Pressing play only pauses it again.
+    engine.command(Command::Play);
+    let effects = engine.report(from("a", heard()));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"pause\",null)"]
+    );
 }

@@ -14,5 +14,6 @@ pub use engine::{Effect, Engine, Kept, Last};
 pub use page::is_player_navigation;
 pub use report::{PageMessage, QueueRow, Report, RowLink};
 pub use view::{
-    Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Repeat, Song, View,
+    Blocked, Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Repeat,
+    Song, View,
 };

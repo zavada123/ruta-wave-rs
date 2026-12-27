@@ -111,6 +111,8 @@ test('the right button on a song opens its menu, with the queue locked until som
     'Додати до плейлиста…',
     'Перейти до виконавця',
     'Скопіювати посилання',
+    'Не грати цю пісню',
+    'Не грати виконавця «Radiohead»',
   ]);
   await expect(item(page, 'Грати наступною')).toBeDisabled();
   await expect(item(page, 'Додати до черги')).toBeDisabled();
@@ -221,7 +223,7 @@ test('the menu is worked with the keyboard', async ({ page }) => {
   await expect(item(page, 'Запустити радіо')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  await expect(item(page, 'Скопіювати посилання')).toBeFocused();
+  await expect(item(page, 'Не грати виконавця «Radiohead»')).toBeFocused();
   await page.keyboard.press('Home');
   await expect(item(page, 'Відтворити')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -297,6 +299,9 @@ test('a queue row can be moved up or taken out, the playing one cannot', async (
     'Перейти до виконавця',
     'Подобається',
     'Скопіювати посилання',
+    'Не грати цю пісню',
+    'Не грати виконавця «Океан Ельзи»',
+    'Не грати виконавця «Вакарчук»',
   ]);
   await page.keyboard.press('Escape');
   // Escape closed the menu and left the player page open.
@@ -349,6 +354,9 @@ test('the bar has a menu for the playing song, with its pages', async ({ page })
     'Перейти до виконавця',
     'Скопіювати посилання',
     'Відкрити сторінку програвача',
+    'Не грати цю пісню',
+    'Не грати виконавця «Океан Ельзи»',
+    'Не грати виконавця «Вакарчук»',
   ]);
   // It opens upwards from the bar, and stays inside the window.
   const box = await menu(page).boundingBox();

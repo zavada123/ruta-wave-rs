@@ -2,6 +2,7 @@
 
 mod call;
 mod memory;
+mod unwanted;
 
 use std::time::Duration;
 
@@ -11,6 +12,7 @@ use memory::{Resume, Untold};
 use rw_domain::artwork::image_url;
 use rw_domain::catalog::{BrowseTarget, Credit, Rating};
 use rw_domain::{PageId, PlaylistId, VideoId};
+use unwanted::Unwanted;
 use url::Url;
 
 use crate::page::{add, call, mix_of, move_row, on_row, watch_url};
@@ -134,6 +136,8 @@ pub struct Engine {
     queue: Queue,
     /// Grows with every change of the queue.
     queue_revision: u32,
+    /// What is never to be heard.
+    unwanted: Unwanted,
 }
 
 impl Engine {
@@ -153,7 +157,9 @@ impl Engine {
     pub fn reset(&mut self) {
         self.forget_last();
         let kept = std::mem::take(&mut self.kept);
+        let unwanted = self.unwanted.carried();
         *self = Self {
+            unwanted,
             announced: self.announced.take(),
             host_as_artist: self.host_as_artist,
             load: self.load,
@@ -214,6 +220,9 @@ impl Engine {
         signed_in: bool,
     ) -> Vec<Effect> {
         let playlist = playlist.or_else(|| if mix { mix_of(&video) } else { None });
+        self.unwanted.begin_again();
+        self.unwanted.chosen = Some(video.clone());
+        self.unwanted.backwards = false;
         self.view.starting = Some(video.clone());
         self.target = Some(Target {
             video,
@@ -375,6 +384,7 @@ impl Engine {
         };
         // Whatever the person does, it is their move now.
         self.skipping = false;
+        self.unwanted.follow(&command);
         if matches!(
             command,
             Command::Play
@@ -454,8 +464,9 @@ impl Engine {
         }
     }
 
-    /// The account rated a track; told on when it is the one that plays.
-    pub fn rated(&mut self, video: &VideoId, rating: Rating) {
+    /// The account rated a track; told on when it is the one that plays. A dislike given to
+    /// that one moves past it.
+    pub fn rated(&mut self, video: &VideoId, rating: Rating) -> Vec<Effect> {
         if self
             .view
             .song
@@ -463,7 +474,11 @@ impl Engine {
             .is_some_and(|song| song.video_id == *video)
         {
             self.view.rated = Some(rating);
+            if rating == Rating::Dislike {
+                self.unwanted.chosen = None;
+            }
         }
+        self.known_rating(video, rating)
     }
 
     /// Adds tracks to the queue, after the current one or at its end. The page says how it
@@ -584,8 +599,12 @@ impl Engine {
                     return self.told_volume(muted);
                 }
             }
-            Report::Queue { offset, rows } => self.keep_queue(offset, rows),
+            Report::Queue { offset, rows } => {
+                self.keep_queue(offset, rows);
+                return self.weed();
+            }
             Report::Added { next, added, total } => self.added(next, added, total),
+            Report::Removed if self.unwanted.silent > 0 => self.unwanted.silent -= 1,
             Report::Removed => self.tell(QueueEvent::Removed),
             Report::Moved => self.tell(QueueEvent::Moved),
             Report::Repeat { mode } => {
@@ -629,11 +648,17 @@ impl Engine {
                 self.holds_pause = false;
             }
         }
-        if !paused && !self.view.ad {
+        let passed_over = if paused {
+            Vec::new()
+        } else {
+            self.pass_current()
+        };
+        // While an unwanted track is still up, the one after it is yet to be told to play.
+        if !paused && !self.view.ad && self.unwanted_now().is_none() {
             self.wants_play = false;
         }
         self.remember_position(paused);
-        Vec::new()
+        passed_over
     }
 
     /// Takes the page's queue whole or not at all: dropping one row would move the ones after it.
@@ -676,9 +701,18 @@ impl Engine {
             target.playlist.clone_from(&song.playlist_id);
         }
         self.view.song = Some(song);
-        let play = (self.wants_play && !self.holds_pause && self.view.paused)
-            .then(|| Effect::Run(call("play", None)));
-        seek.into_iter().chain(play).collect()
+        self.wanted_is_up();
+        let passed_over = self.pass_current();
+        // A track that is moved past is not told to play.
+        let play =
+            (passed_over.is_empty() && self.wants_play && !self.holds_pause && self.view.paused)
+                .then(|| Effect::Run(call("play", None)));
+        let ahead = self.drop_next();
+        seek.into_iter()
+            .chain(play)
+            .chain(passed_over)
+            .chain(ahead)
+            .collect()
     }
 
     fn clock(&mut self, seconds: f64) {

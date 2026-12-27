@@ -342,6 +342,8 @@ const defaultSettings: Settings = {
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
+  blocked: [],
+  skipDisliked: true,
 };
 
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {

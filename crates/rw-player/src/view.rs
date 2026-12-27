@@ -1,9 +1,33 @@
 //! What the interface sees of the player, and what it may ask of it.
 
 use rw_domain::catalog::{Credit, Rating};
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{BrowseId, PlaylistId, VideoId};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+
+/// Something the person never wants to hear.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Blocked {
+    /// One track.
+    Song {
+        /// The track.
+        video_id: VideoId,
+        /// Its name and artist, for the list in the settings.
+        name: String,
+    },
+    /// Everything by one artist.
+    Artist {
+        /// The artist's page; some names have none.
+        browse_id: Option<BrowseId>,
+        /// The artist's name.
+        name: String,
+    },
+}
 
 /// Whether the queue or the track starts over.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -44,6 +68,8 @@ pub enum ProblemKind {
     Unavailable,
     /// The page did not come up in time.
     Timeout,
+    /// Nothing but unwanted tracks lies ahead.
+    Unwanted,
 }
 
 /// Something to tell the person, once per number.

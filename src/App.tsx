@@ -33,6 +33,7 @@ import {
   type PlayerTab,
 } from './navigation';
 import { ArtworkTint } from './player/ArtworkTint';
+import { BlocklistContext, useBlocklistOf } from './blocked/blocklist';
 import { PlayerContext } from './player/context';
 import { PlaylistEdits } from './playlists/edits';
 import { PlaylistHost } from './playlists/PlaylistHost';
@@ -68,7 +69,7 @@ function isCountryCode(text: string): boolean {
 export function App({ settings: given }: { readonly settings?: SettingsStore }): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
   const [settings] = useState(() => given ?? new SettingsStore());
-  const { showDislikeButton, artworkColors, karaoke } = useSyncExternalStore(
+  const { showDislikeButton, artworkColors, karaoke, blocked } = useSyncExternalStore(
     settings.subscribe,
     settings.snapshot,
   );
@@ -314,162 +315,166 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
   }
   useLinks(known, openLink);
 
+  const blocklist = useBlocklistOf(settings, player.notices, blocked);
+
   return (
     <PlayerContext value={player}>
-      <ArtworkTint enabled={artworkColors} />
-      <OpenContext value={open}>
-        <PlaylistHost
-          signedIn={signedIn}
-          onSignIn={signIn}
-          store={playlists}
-          edits={edits}
-          saves={saves}
-          follows={follows}
-          deletions={deletions}
-          ownership={ownership}
-        >
-          <MenuHost
+      <BlocklistContext value={blocklist}>
+        <ArtworkTint enabled={artworkColors} />
+        <OpenContext value={open}>
+          <PlaylistHost
             signedIn={signedIn}
-            keepingOf={keeping}
             onSignIn={signIn}
-            onOpenPlayer={() => {
-              if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
-            }}
+            store={playlists}
+            edits={edits}
+            saves={saves}
+            follows={follows}
+            deletions={deletions}
+            ownership={ownership}
           >
-            <WindowShortcuts navigation={navigation} dispatch={dispatch} stores={tracks} />
-            <div className="shell" data-sidebar={sidebar.visible}>
-              <TopBar
-                account={account}
-                section={navigation.section}
-                sidebarVisible={sidebar.visible}
-                canGoBack={canGoBack(navigation)}
-                canGoForward={canGoForward(navigation)}
-                searchRef={searchRef}
-                shownQuery={route?.kind === 'search' ? route.query : ''}
-                place={JSON.stringify([navigation.section, route])}
-                onToggleSidebar={sidebar.toggle}
-                onSelectSection={selectSection}
-                onBack={() => {
-                  dispatch({ type: 'back' });
-                }}
-                onForward={() => {
-                  dispatch({ type: 'forward' });
-                }}
-                onSearch={(query) => {
-                  dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
-                }}
-                onSignIn={signIn}
-                onSignOut={signOut}
-                onHistory={() => {
-                  dispatch({ type: 'open', route: { kind: 'history' } });
-                }}
-                onSettings={() => {
-                  openPanel('settings');
-                }}
-              />
-              {sidebar.visible && (
-                <Sidebar
-                  // One thing is marked: the playlist on screen, or else the section.
-                  selected={
-                    route?.kind === 'search' || (signedIn && openedPlaylist !== null)
-                      ? null
-                      : navigation.section
-                  }
-                  ready={account.status !== 'checking'}
-                  signedIn={signedIn}
-                  playlists={playlists}
-                  edits={edits}
-                  openedPlaylist={openedPlaylist}
-                  onSelect={selectSection}
-                  onSignIn={signIn}
-                />
-              )}
-              <main
-                ref={contentRef}
-                onScroll={rememberScroll}
-                className="content"
-                inert={navigation.playerPage.open}
-              >
-                {!online && (
-                  <div className="offline" role="status">
-                    <p>{t('Немає з’єднання')}</p>
-                    <p>
-                      {t(
-                        'Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться мережа.',
-                      )}
-                    </p>
-                  </div>
-                )}
-                <div className="column">
-                  <Page
-                    section={navigation.section}
-                    route={route}
-                    ready={account.status !== 'checking'}
-                    signedIn={signedIn}
-                    pages={pages}
-                    searches={searches}
-                    entities={entities}
-                    libraries={libraries}
-                    history={history}
-                    podcasts={podcasts}
-                    onHistory={() => {
-                      dispatch({ type: 'open', route: { kind: 'history' } });
-                    }}
-                    onBack={() => {
-                      dispatch({ type: 'back' });
-                    }}
-                    homeFilter={homeFilter}
-                    country={country}
-                    onChip={setHomeFilter}
-                    onCountry={setCountry}
-                    onFilter={(filter) => {
-                      if (route?.kind !== 'search') return;
-                      dispatch({ type: 'replace', route: { ...route, filter } });
-                    }}
-                    onSearch={(query, filter) => {
-                      dispatch({ type: 'open', route: { kind: 'search', query, filter } });
-                    }}
-                    onSignIn={signIn}
-                  />
-                </div>
-              </main>
-              <PlayerPage
-                open={navigation.playerPage.open}
-                tab={navigation.playerPage.tab}
-                stores={tracks}
-                karaoke={karaoke}
-                onTab={(tab: PlayerTab) => {
-                  dispatch({ type: 'playerTab', tab });
-                }}
-                onClose={closePlayer}
-              />
-              <PlayerBar
-                pageOpen={navigation.playerPage.open}
-                pageTab={navigation.playerPage.tab}
-                stores={tracks}
-                signedIn={signedIn}
-                showDislike={showDislikeButton}
-                onSignIn={signIn}
-                onTogglePage={(tab) => {
-                  dispatch({ type: 'togglePlayer', tab });
-                }}
-              />
-              <Toasts account={account} onDismiss={dismissNotice} />
-              {settingsAsked !== null && (
-                <SettingsDialog
-                  store={settings}
+            <MenuHost
+              signedIn={signedIn}
+              keepingOf={keeping}
+              onSignIn={signIn}
+              onOpenPlayer={() => {
+                if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
+              }}
+            >
+              <WindowShortcuts navigation={navigation} dispatch={dispatch} stores={tracks} />
+              <div className="shell" data-sidebar={sidebar.visible}>
+                <TopBar
                   account={account}
-                  asked={settingsAsked}
+                  section={navigation.section}
+                  sidebarVisible={sidebar.visible}
+                  canGoBack={canGoBack(navigation)}
+                  canGoForward={canGoForward(navigation)}
+                  searchRef={searchRef}
+                  shownQuery={route?.kind === 'search' ? route.query : ''}
+                  place={JSON.stringify([navigation.section, route])}
+                  onToggleSidebar={sidebar.toggle}
+                  onSelectSection={selectSection}
+                  onBack={() => {
+                    dispatch({ type: 'back' });
+                  }}
+                  onForward={() => {
+                    dispatch({ type: 'forward' });
+                  }}
+                  onSearch={(query) => {
+                    dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
+                  }}
+                  onSignIn={signIn}
                   onSignOut={signOut}
-                  onClose={() => {
-                    setSettingsAsked(null);
+                  onHistory={() => {
+                    dispatch({ type: 'open', route: { kind: 'history' } });
+                  }}
+                  onSettings={() => {
+                    openPanel('settings');
                   }}
                 />
-              )}
-            </div>
-          </MenuHost>
-        </PlaylistHost>
-      </OpenContext>
+                {sidebar.visible && (
+                  <Sidebar
+                    // One thing is marked: the playlist on screen, or else the section.
+                    selected={
+                      route?.kind === 'search' || (signedIn && openedPlaylist !== null)
+                        ? null
+                        : navigation.section
+                    }
+                    ready={account.status !== 'checking'}
+                    signedIn={signedIn}
+                    playlists={playlists}
+                    edits={edits}
+                    openedPlaylist={openedPlaylist}
+                    onSelect={selectSection}
+                    onSignIn={signIn}
+                  />
+                )}
+                <main
+                  ref={contentRef}
+                  onScroll={rememberScroll}
+                  className="content"
+                  inert={navigation.playerPage.open}
+                >
+                  {!online && (
+                    <div className="offline" role="status">
+                      <p>{t('Немає з’єднання')}</p>
+                      <p>
+                        {t(
+                          'Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться мережа.',
+                        )}
+                      </p>
+                    </div>
+                  )}
+                  <div className="column">
+                    <Page
+                      section={navigation.section}
+                      route={route}
+                      ready={account.status !== 'checking'}
+                      signedIn={signedIn}
+                      pages={pages}
+                      searches={searches}
+                      entities={entities}
+                      libraries={libraries}
+                      history={history}
+                      podcasts={podcasts}
+                      onHistory={() => {
+                        dispatch({ type: 'open', route: { kind: 'history' } });
+                      }}
+                      onBack={() => {
+                        dispatch({ type: 'back' });
+                      }}
+                      homeFilter={homeFilter}
+                      country={country}
+                      onChip={setHomeFilter}
+                      onCountry={setCountry}
+                      onFilter={(filter) => {
+                        if (route?.kind !== 'search') return;
+                        dispatch({ type: 'replace', route: { ...route, filter } });
+                      }}
+                      onSearch={(query, filter) => {
+                        dispatch({ type: 'open', route: { kind: 'search', query, filter } });
+                      }}
+                      onSignIn={signIn}
+                    />
+                  </div>
+                </main>
+                <PlayerPage
+                  open={navigation.playerPage.open}
+                  tab={navigation.playerPage.tab}
+                  stores={tracks}
+                  karaoke={karaoke}
+                  onTab={(tab: PlayerTab) => {
+                    dispatch({ type: 'playerTab', tab });
+                  }}
+                  onClose={closePlayer}
+                />
+                <PlayerBar
+                  pageOpen={navigation.playerPage.open}
+                  pageTab={navigation.playerPage.tab}
+                  stores={tracks}
+                  signedIn={signedIn}
+                  showDislike={showDislikeButton}
+                  onSignIn={signIn}
+                  onTogglePage={(tab) => {
+                    dispatch({ type: 'togglePlayer', tab });
+                  }}
+                />
+                <Toasts account={account} onDismiss={dismissNotice} />
+                {settingsAsked !== null && (
+                  <SettingsDialog
+                    store={settings}
+                    account={account}
+                    asked={settingsAsked}
+                    onSignOut={signOut}
+                    onClose={() => {
+                      setSettingsAsked(null);
+                    }}
+                  />
+                )}
+              </div>
+            </MenuHost>
+          </PlaylistHost>
+        </OpenContext>
+      </BlocklistContext>
     </PlayerContext>
   );
 }

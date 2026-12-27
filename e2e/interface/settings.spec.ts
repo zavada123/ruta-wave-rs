@@ -72,6 +72,8 @@ test('the settings set what the app keeps', async ({ page }) => {
       pauseDuringCalls: true,
       resumeAfterCall: true,
       callExceptions: [],
+      blocked: [],
+      skipDisliked: true,
     },
   });
   // The arrows move between the tabs.

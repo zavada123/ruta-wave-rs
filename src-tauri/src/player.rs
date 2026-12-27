@@ -11,7 +11,9 @@ use std::time::{Duration, Instant};
 use rw_domain::catalog::{Rating, Token};
 use rw_domain::{PageId, PlaylistId, VideoId};
 use rw_innertube::Client;
-use rw_player::{Command, Effect, Engine, Kept, PageMessage, Queue, View, is_player_navigation};
+use rw_player::{
+    Blocked, Command, Effect, Engine, Kept, PageMessage, Queue, View, is_player_navigation,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::Channel;
@@ -356,13 +358,23 @@ pub(crate) fn command(app: &AppHandle, command: Command) {
     let _gone = apply(app, |engine| engine.command(command));
 }
 
-/// The account rated a track: the windows that show it are told.
+/// The account rated a track: the windows that show it are told, and a disliked one that
+/// plays is moved past.
 pub(crate) fn rated(app: &AppHandle, video_id: &VideoId, rating: Rating) {
-    // Rating asks nothing of the player page, so there is nothing that can fail.
-    let _done = apply(app, |engine| {
-        engine.rated(video_id, rating);
-        Vec::new()
-    });
+    // Without a player window there is nothing to move past.
+    let _gone = apply(app, |engine| engine.rated(video_id, rating));
+}
+
+/// The site said what the account thinks of a track.
+pub(crate) fn known_rating(app: &AppHandle, video_id: &VideoId, rating: Rating) {
+    // As above.
+    let _gone = apply(app, |engine| engine.known_rating(video_id, rating));
+}
+
+/// What is never to be heard has changed.
+pub(crate) fn block(app: &AppHandle, blocked: Vec<Blocked>, skip_disliked: bool) {
+    // As above.
+    let _gone = apply(app, |engine| engine.block(blocked, skip_disliked));
 }
 
 /// Pages loaded from now on act as `channel` of the account, or as the personal profile.

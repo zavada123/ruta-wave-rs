@@ -421,4 +421,18 @@ export const english = {
   Стабільний: 'Stable',
   Бета: 'Beta',
   'Не перемішувати': 'Turn shuffle off',
+  'Більше не гратиме: {name}': "Won't be played again: {name}",
+  'Знову гратиме: {name}': 'Will be played again: {name}',
+  'У чорному списку': 'Blocked',
+  'Не грати цю пісню': "Don't play this song",
+  'Дозволити цю пісню знову': 'Allow this song again',
+  'Не грати виконавця «{name}»': "Don't play “{name}”",
+  'Дозволити виконавця «{name}» знову': 'Allow “{name}” again',
+  'Далі лише пісні з чорного списку або з «Не подобається»':
+    'Only blocked or disliked songs lie ahead',
+  'Пропускати пісні з «Не подобається»': 'Skip disliked songs',
+  'Пісня, яку ви вибрали самі, все одно гратиме.': 'A song you pick yourself still plays.',
+  'Чорний список': 'Never played',
+  'Тут з’являться пісні й виконавці, яких ви вирішите не слухати. Додати їх можна з меню пісні.':
+    'Songs and artists you never want to hear show up here. Add them from a song’s menu.',
 } as const;

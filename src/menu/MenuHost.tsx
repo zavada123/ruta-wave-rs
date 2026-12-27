@@ -8,9 +8,10 @@ import {
   useMemo,
 } from 'react';
 
+import { artistEntry, findBlocked, songEntry, useBlocklist } from '../blocked/blocklist';
 import { pageOf } from '../catalog/items';
 import { useOpen } from '../catalog/open';
-import type { Item } from '../bindings';
+import type { Blocked, Item } from '../bindings';
 import type { Keeping } from '../library/saves';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { signInToRate } from '../player/rating';
@@ -54,6 +55,17 @@ interface Acts {
   readonly onNeedAccount: (reason: string) => void;
 }
 
+/** What of this thing can be kept from ever playing: the track, and who made it. */
+function blockable({ item, place }: MenuSubject): Blocked[] {
+  if (place === 'heldStart' || place === 'header') return [];
+  if (item.target.kind === 'artist') {
+    const { browseId } = item.target.page;
+    return [{ kind: 'artist', browseId, name: item.title }];
+  }
+  const song = songEntry(item);
+  return song === null ? [] : [song, ...artistsOf(item).map(artistEntry)];
+}
+
 function ItemMenu({
   shown,
   acts,
@@ -67,6 +79,7 @@ function ItemMenu({
   const start = useStartFound();
   const openPage = useOpen();
   const playlists = usePlaylistPrompts();
+  const blocklist = useBlocklist();
   // The queue can be changed only when there is one, and not during an advertisement.
   const locked = usePlayer(
     (snapshot) => (snapshot.view?.song ?? null) === null || snapshot.view?.ad === true,
@@ -218,10 +231,34 @@ function ItemMenu({
     };
   }
 
+  function blockChoice(entry: Blocked): Choice {
+    const held = findBlocked(blocklist.list, entry);
+    const { name } = entry;
+    const label =
+      entry.kind === 'song'
+        ? held === null
+          ? t('Не грати цю пісню')
+          : t('Дозволити цю пісню знову')
+        : held === null
+          ? t('Не грати виконавця «{name}»', { name })
+          : t('Дозволити виконавця «{name}» знову', { name });
+    return {
+      key: `block-${entry.kind}-${name}`,
+      label,
+      run: () => {
+        if (held === null) blocklist.add(entry);
+        else blocklist.remove(held);
+      },
+    };
+  }
+
   const shareable = 'share' in navigator;
-  const choices = actionsFor(subject, link, kept?.saved ?? null, removal)
-    .filter((action) => action !== 'share' || shareable)
-    .map(choiceOf);
+  const choices = [
+    ...actionsFor(subject, link, kept?.saved ?? null, removal)
+      .filter((action) => action !== 'share' || shareable)
+      .map(choiceOf),
+    ...blockable(subject).map(blockChoice),
+  ];
 
   return <Popup label={item.title} choices={choices} at={at} onClose={onClose} />;
 }

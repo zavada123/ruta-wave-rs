@@ -202,6 +202,21 @@ export type ArtistPage = {
 	views?: string | null,
 };
 
+/**  Something the person never wants to hear. */
+export type Blocked = 
+/**  One track. */
+{ kind: "song"; 
+/**  The track. */
+videoId: VideoId; 
+/**  Its name and artist, for the list in the settings. */
+name: string } | 
+/**  Everything by one artist. */
+{ kind: "artist"; 
+/**  The artist's page; some names have none. */
+browseId?: BrowseId | null; 
+/**  The artist's name. */
+name: string };
+
 /**  Keeping a page in the library. */
 export type Bookmark = {
 	/**  The list the site keeps it as. */
@@ -877,7 +892,9 @@ export type ProblemKind =
 /**  The site will not play this track. */
 "unavailable" | 
 /**  The page did not come up in time. */
-"timeout";
+"timeout" | 
+/**  Nothing but unwanted tracks lies ahead. */
+"unwanted";
 
 /**  What a person typed to search for. */
 export type Query = string;
@@ -1227,6 +1244,10 @@ export type Settings = {
 	resumeAfterCall: boolean,
 	/**  Apps whose use of the microphone is no call, as Windows names them. */
 	callExceptions: string[],
+	/**  Tracks and artists that are never played. */
+	blocked: Blocked[],
+	/**  Whether tracks the account dislikes are moved past as they come up. */
+	skipDisliked: boolean,
 };
 
 /**  A titled group of items. */

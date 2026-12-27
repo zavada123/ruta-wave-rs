@@ -12,9 +12,11 @@ import {
   CirclePlay,
   CircleUserRound,
   Keyboard,
+  Music,
   Puzzle,
   RefreshCw,
   Settings,
+  UserRound,
   X,
 } from 'lucide-react';
 
@@ -257,6 +259,50 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
   );
 }
 
+/** The songs and artists that are never played, each with a way out of the list. */
+function Blocklisted({ settings, onChange }: PanelProps): ReactElement {
+  const { blocked } = settings;
+  return (
+    <section aria-labelledby="blocked-title">
+      <h2 id="blocked-title">{t('Чорний список')}</h2>
+      <div className="group">
+        {blocked.length === 0 ? (
+          <p className="setting">
+            <small>
+              {t(
+                'Тут з’являться пісні й виконавці, яких ви вирішите не слухати. Додати їх можна з меню пісні.',
+              )}
+            </small>
+          </p>
+        ) : (
+          <ul className="exceptions">
+            {blocked.map((entry) => (
+              <li key={entry.kind === 'song' ? entry.videoId : (entry.browseId ?? entry.name)}>
+                {entry.kind === 'song' ? (
+                  <Music className="app-icon" aria-hidden />
+                ) : (
+                  <UserRound className="app-icon" aria-hidden />
+                )}
+                <span>{entry.name}</span>
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={t('Прибрати {name}', { name: entry.name })}
+                  onClick={() => {
+                    onChange({ blocked: blocked.filter((other) => other !== entry) });
+                  }}
+                >
+                  <X aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Playback({ settings, onChange }: PanelProps): ReactElement {
   return (
     <>
@@ -274,6 +320,14 @@ function Playback({ settings, onChange }: PanelProps): ReactElement {
           checked={settings.showDislikeButton}
           onChange={(showDislikeButton) => {
             onChange({ showDislikeButton });
+          }}
+        />
+        <Toggle
+          title={t('Пропускати пісні з «Не подобається»')}
+          hint={t('Пісня, яку ви вибрали самі, все одно гратиме.')}
+          checked={settings.skipDisliked}
+          onChange={(skipDisliked) => {
+            onChange({ skipDisliked });
           }}
         />
         <Toggle
@@ -304,6 +358,7 @@ function Playback({ settings, onChange }: PanelProps): ReactElement {
           }}
         />
       </div>
+      <Blocklisted settings={settings} onChange={onChange} />
       <Exceptions settings={settings} onChange={onChange} />
     </>
   );

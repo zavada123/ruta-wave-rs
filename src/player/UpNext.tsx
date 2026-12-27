@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 
+import { isBlocked, useBlocklist } from '../blocked/blocklist';
 import type { QueueEntry, TrackDetails } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
 import { ChipRow } from '../catalog/ChipRow';
@@ -206,10 +207,12 @@ function QueueRow({
     }),
   } as const;
   const action = current ? (paused ? t('Відтворити') : t('Пауза')) : t('Відтворити');
+  const blocked = isBlocked(useBlocklist().list, subject.item);
   return (
     <li
       className="track"
       data-density="compact"
+      data-blocked={blocked || undefined}
       data-selected={picked}
       data-drop={drop.line ?? undefined}
       draggable
