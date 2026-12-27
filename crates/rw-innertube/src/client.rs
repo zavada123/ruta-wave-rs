@@ -8,7 +8,8 @@ use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValu
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, EntityKind, HistoryDay, Item, LibraryPage, LibrarySection,
-    ListPart, Lyrics, Page, Query, Related, SearchPage, Suggestions, Target, Token, TrackDetails,
+    ListPart, Lyrics, Page, Query, Rating, Related, SearchPage, Suggestions, Target, Token,
+    TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
@@ -237,6 +238,27 @@ impl Client {
     ) -> Result<(), Error> {
         self.feedback(std::slice::from_ref(token), credentials)
             .await
+    }
+
+    /// Says what the account thinks of a track.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn rate(
+        &self,
+        video_id: &VideoId,
+        rating: Rating,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let endpoint = match rating {
+            Rating::Like => "like/like",
+            Rating::Dislike => "like/dislike",
+            Rating::Indifferent => "like/removelike",
+        };
+        let body = json!({ "target": { "videoId": video_id.as_str() } });
+        self.post(endpoint, body, Some(credentials)).await?;
+        Ok(())
     }
 
     /// What the account listened to, newest first.

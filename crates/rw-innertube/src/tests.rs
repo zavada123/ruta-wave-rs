@@ -9,8 +9,8 @@ use std::fs;
 use std::path::Path;
 
 use rw_domain::catalog::{
-    Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Results, SearchKind, SearchPage,
-    SearchSection, Shelf, Suggestions, Target, Token,
+    Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Rating, Results, SearchKind,
+    SearchPage, SearchSection, Shelf, Suggestions, Target, Token,
 };
 use serde_json::Value;
 
@@ -855,4 +855,18 @@ fn export_the_history_for_the_interface_tests() {
     let days = library::history(&answer(include_str!("../tests/fixtures/history.json"))).unwrap();
     let json = serde_json::to_string_pretty(&days).unwrap();
     fs::write(folder.join("history.json"), json + "\n").unwrap();
+}
+
+#[test]
+fn the_track_that_plays_comes_with_its_rating() {
+    let radio = answer(include_str!("../tests/fixtures/next-radio.json"));
+    let details = next::details(&radio).unwrap();
+    assert_eq!(details.rating, Some(Rating::Indifferent));
+
+    // A button for another track says nothing about this one.
+    let mut other = radio;
+    *other
+        .pointer_mut("/currentVideoEndpoint/watchEndpoint/videoId")
+        .unwrap() = Value::from("somethingElse");
+    assert_eq!(next::details(&other).unwrap().rating, None);
 }

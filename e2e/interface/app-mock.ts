@@ -192,6 +192,8 @@ interface Options {
   readonly sidebarFailures?: { count: number };
   /** Fails the request to take a listen out of the history. */
   readonly removalFailure?: Failure;
+  /** Fails the request to rate a track. */
+  readonly rateFailure?: Failure;
   /** Fails the request to forget a past search. */
   readonly forgetFailure?: Failure;
   /** Fails this many requests of the player page's tabs before answering. */
@@ -299,6 +301,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.removalFailure === undefined
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.removalFailure };
+        case 'rate':
+          return options.rateFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.rateFailure };
         case 'player_play':
           return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':

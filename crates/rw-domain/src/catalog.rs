@@ -479,6 +479,18 @@ pub struct QueueChip {
     pub playlist_id: PlaylistId,
 }
 
+/// What the person thinks of a track.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Rating {
+    /// It is among the liked songs.
+    Like,
+    /// The site plays less like it.
+    Dislike,
+    /// Neither.
+    Indifferent,
+}
+
 /// What the site tells beside the track that plays.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -493,6 +505,8 @@ pub struct TrackDetails {
     pub lyrics: Option<BrowseTarget>,
     /// Where related music is.
     pub related: Option<BrowseTarget>,
+    /// What the account thinks of the track; `None` when the answer does not say.
+    pub rating: Option<Rating>,
 }
 
 /// The words of a song as one text.

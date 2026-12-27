@@ -25,6 +25,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "library_more",
         "history",
         "remove_from_history",
+        "rate",
         "player_subscribe",
         "player_play",
         "player_command",

@@ -64,7 +64,7 @@ export function App(): ReactElement {
   const [history] = useState(() => new HistoryStore(player.notices));
   const [tracks] = useState(trackStores);
   useShortcuts(dispatch, searchRef, player.notices);
-  usePlayerShortcuts(player);
+  usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
     player.connect();
   }, [player]);
@@ -91,6 +91,7 @@ export function App(): ReactElement {
     libraries.clear();
     playlists.clear();
     history.clear();
+    player.ratings.clear();
     // What was waiting to be done was meant for the account that is gone.
     player.notices.drop();
     tracks.details.clear();
@@ -205,6 +206,8 @@ export function App(): ReactElement {
             pageOpen={navigation.playerPage.open}
             pageTab={navigation.playerPage.tab}
             stores={tracks}
+            signedIn={signedIn}
+            onSignIn={signIn}
             onTogglePage={(tab) => {
               dispatch({ type: 'togglePlayer', tab });
             }}

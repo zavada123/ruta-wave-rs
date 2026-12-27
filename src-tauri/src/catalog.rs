@@ -2,7 +2,7 @@
 
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, HistoryDay, Item, LibraryPage, LibrarySection, ListPart,
-    Lyrics, Page, Query, Related, SearchPage, Suggestions, Token, TrackDetails,
+    Lyrics, Page, Query, Rating, Related, SearchPage, Suggestions, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::{Client, Credentials, Error};
@@ -329,6 +329,15 @@ impl From<Result<Vec<HistoryDay>, Failure>> for HistoryReply {
     }
 }
 
+impl From<Result<(), Failure>> for ChangeReply {
+    fn from(outcome: Result<(), Failure>) -> Self {
+        match outcome {
+            Ok(()) => Self::Done,
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
 impl From<Result<Entity, Failure>> for EntityReply {
     fn from(outcome: Result<Entity, Failure>) -> Self {
         match outcome {
@@ -520,10 +529,7 @@ pub(crate) async fn forget_search(app: AppHandle, token: Token) -> ChangeReply {
         Ok(client.forget_search(&token, &session).await?)
     }
     .await;
-    match outcome {
-        Ok(()) => ChangeReply::Done,
-        Err(reason) => ChangeReply::Failed { reason },
-    }
+    outcome.into()
 }
 
 /// The stored session; the library is nothing without one.
@@ -602,10 +608,19 @@ pub(crate) async fn remove_from_history(app: AppHandle, tokens: Vec<Token>) -> C
         Ok(client.remove_from_history(&tokens, &session).await?)
     }
     .await;
-    match outcome {
-        Ok(()) => ChangeReply::Done,
-        Err(reason) => ChangeReply::Failed { reason },
+    outcome.into()
+}
+
+/// Says what the account thinks of a track.
+#[tauri::command]
+pub(crate) async fn rate(app: AppHandle, video_id: VideoId, rating: Rating) -> ChangeReply {
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client.rate(&video_id, rating, &session).await?)
     }
+    .await;
+    outcome.into()
 }
 
 #[cfg(test)]

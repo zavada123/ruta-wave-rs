@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 
-import type { Command } from '../bindings';
+import type { Command, Rating } from '../bindings';
+import { rateCurrent, signInToRate } from './rating';
 import type { PlayerStore } from './store';
+import type { TrackStores } from './tracks';
 import { VOLUME_STEP } from './VolumeControl';
 
 const SKIP = 10_000;
@@ -47,13 +49,30 @@ function commandOf(event: KeyboardEvent, store: PlayerStore): Command | null {
   }
 }
 
+function ratingOf(event: KeyboardEvent): Rating | null {
+  if (!event.ctrlKey || !event.altKey || event.shiftKey || event.repeat) return null;
+  if (event.code === 'KeyL') return 'like';
+  return event.code === 'KeyD' ? 'dislike' : null;
+}
+
 /** The keys of the original, with Ctrl for the Mac's command key. */
-export function usePlayerShortcuts(store: PlayerStore): void {
+export function usePlayerShortcuts(
+  store: PlayerStore,
+  tracks: TrackStores,
+  signedIn: boolean,
+): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
       // Without a track these keys are left to the page.
       const view = store.snapshot().view;
       if ((view?.song ?? null) === null && store.snapshot().pending === null) return;
+      const rating = ratingOf(event);
+      if (rating !== null) {
+        event.preventDefault();
+        if (signedIn) rateCurrent(store, tracks, rating);
+        else store.notify(signInToRate);
+        return;
+      }
       const command = commandOf(event, store);
       if (command === null) return;
       event.preventDefault();
@@ -63,5 +82,5 @@ export function usePlayerShortcuts(store: PlayerStore): void {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [store]);
+  }, [store, tracks, signedIn]);
 }

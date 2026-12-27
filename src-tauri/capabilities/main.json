@@ -23,6 +23,7 @@
     "allow-library-more",
     "allow-history",
     "allow-remove-from-history",
+    "allow-rate",
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command"

@@ -4,6 +4,7 @@ import { commands } from '../bindings';
 import type { Command, Failure, Item, PlayRequest, ProblemKind, Queue, View } from '../bindings';
 import { Notices } from '../shell/notices';
 import { playRequestOf, requestKey } from './items';
+import { Ratings } from './ratings';
 
 /** How long a start may take before it is given up. */
 export const START_LIMIT = 20_000;
@@ -46,6 +47,8 @@ const failures: Readonly<Record<Failure, string>> = {
 export class PlayerStore {
   /** The messages over the bar. */
   readonly notices = new Notices();
+  /** What was rated since the app started. */
+  readonly ratings = new Ratings(this.notices);
   #snapshot: PlayerSnapshot = {
     view: null,
     queue: { offset: 0, entries: [] },

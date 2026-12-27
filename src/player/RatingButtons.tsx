@@ -1,0 +1,63 @@
+import { ThumbsDown, ThumbsUp, type LucideIcon } from 'lucide-react';
+import type { ReactElement } from 'react';
+
+import type { Rating } from '../bindings';
+import { usePlayerStore } from './context';
+import { signInToRate, toggled, useCurrentRating } from './rating';
+import type { TrackStores } from './tracks';
+
+const buttons: readonly {
+  readonly rating: Rating;
+  readonly label: string;
+  readonly Icon: LucideIcon;
+}[] = [
+  { rating: 'like', label: 'Подобається', Icon: ThumbsUp },
+  { rating: 'dislike', label: 'Не подобається', Icon: ThumbsDown },
+];
+
+interface Props {
+  readonly stores: TrackStores;
+  readonly signedIn: boolean;
+  readonly onSignIn: () => void;
+}
+
+/** Like and dislike for the track that plays. */
+export function RatingButtons({ stores, signedIn, onSignIn }: Props): ReactElement {
+  const { ratings } = usePlayerStore();
+  const { videoId, rating } = useCurrentRating(stores);
+  return (
+    <div className="ratings">
+      {buttons.map(({ rating: each, label, Icon }) => (
+        <button
+          key={each}
+          type="button"
+          className="icon"
+          aria-label={label}
+          title={label}
+          aria-pressed={signedIn ? rating === each : undefined}
+          disabled={videoId === null}
+          popoverTarget={signedIn ? undefined : 'rating-prompt'}
+          onClick={() => {
+            if (signedIn && videoId !== null) ratings.rate(videoId, toggled(rating, each));
+          }}
+        >
+          <Icon className={rating === each && signedIn ? 'solid' : undefined} aria-hidden />
+        </button>
+      ))}
+      {!signedIn && (
+        <div id="rating-prompt" className="menu menu-prompt" popover="auto">
+          <p>{signInToRate}</p>
+          <button
+            type="button"
+            className="pill prominent"
+            popoverTarget="rating-prompt"
+            popoverTargetAction="hide"
+            onClick={onSignIn}
+          >
+            Увійти
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

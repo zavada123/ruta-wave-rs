@@ -3,7 +3,8 @@
 
 use rw_domain::VideoId;
 use rw_domain::catalog::{
-    About, BrowseTarget, PlainLyrics, QueueChip, Related, TimedLine, TimedLyrics, TrackDetails,
+    About, BrowseTarget, PlainLyrics, QueueChip, Rating, Related, TimedLine, TimedLyrics,
+    TrackDetails,
 };
 use serde_json::Value;
 
@@ -94,7 +95,24 @@ pub(crate) fn details(answer: &Value) -> Option<TrackDetails> {
             .filter(|tab| tab.get("unselectable").and_then(Value::as_bool) != Some(true))
             .and_then(target),
         related: tab(answer, "MUSIC_PAGE_TYPE_TRACK_RELATED").and_then(target),
+        rating: rating(answer),
     })
+}
+
+/// The rating the like button over the video shows. Only the button of the track that was
+/// asked about counts, so that a rating is never read for another one.
+fn rating(answer: &Value) -> Option<Rating> {
+    let served = string(answer, "/currentVideoEndpoint/watchEndpoint/videoId")?;
+    let button = list(answer, "/playerOverlays/playerOverlayRenderer/actions")
+        .iter()
+        .filter_map(|action| action.get("likeButtonRenderer"))
+        .find(|button| string(button, "/target/videoId") == Some(served))?;
+    match string(button, "/likeStatus")? {
+        "LIKE" => Some(Rating::Like),
+        "DISLIKE" => Some(Rating::Dislike),
+        "INDIFFERENT" => Some(Rating::Indifferent),
+        _ => None,
+    }
 }
 
 /// What a lyrics page holds.

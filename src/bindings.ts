@@ -43,6 +43,8 @@ export const commands = {
 	history: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryReply>("history", undefined, options),
 	/** Takes listens out of the history. */
 	removeFromHistory: (tokens: Token[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("remove_from_history", { tokens }, options),
+	/** Says what the account thinks of a track. */
+	rate: (videoId: VideoId, rating: Rating, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("rate", { videoId, rating }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -607,6 +609,15 @@ export type Rank = {
 	trend?: Trend | null,
 };
 
+/**  What the person thinks of a track. */
+export type Rating = 
+/**  It is among the liked songs. */
+"like" | 
+/**  The site plays less like it. */
+"dislike" | 
+/**  Neither. */
+"indifferent";
+
 /**  What the site shows as related to a track. */
 export type Related = {
 	/**  Tracks, albums, artists and playlists. */
@@ -922,6 +933,8 @@ export type TrackDetails = {
 	lyrics?: BrowseTarget | null,
 	/**  Where related music is. */
 	related?: BrowseTarget | null,
+	/**  What the account thinks of the track; `None` when the answer does not say. */
+	rating?: Rating | null,
 };
 
 /**  Which way a chart entry moved. */

@@ -1930,3 +1930,14 @@ h2 {
   width: 16px;
   height: 16px;
 }
+
+.ratings {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.ratings .icon svg {
+  width: 18px;
+  height: 18px;
+}

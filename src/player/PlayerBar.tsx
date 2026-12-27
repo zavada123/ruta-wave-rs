@@ -20,6 +20,7 @@ import type { PlayerTab } from '../navigation';
 import { usePlayer, usePlayerStore } from './context';
 import { formatTime } from './items';
 import { ProgressLine } from './ProgressLine';
+import { RatingButtons } from './RatingButtons';
 import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
 import { VolumeControl } from './VolumeControl';
 
@@ -98,7 +99,13 @@ function PlayPause(): ReactElement {
   );
 }
 
-function NowPlaying({ onPage }: { readonly onPage: () => void }): ReactElement {
+function NowPlaying({
+  onPage,
+  children,
+}: {
+  readonly onPage: () => void;
+  readonly children: ReactElement;
+}): ReactElement {
   const pending = usePlayer((snapshot) => snapshot.pending);
   const song = usePlayer((snapshot) => snapshot.view?.song ?? null);
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
@@ -122,6 +129,7 @@ function NowPlaying({ onPage }: { readonly onPage: () => void }): ReactElement {
         </button>
         {byline !== null && <span className="track-byline">{byline}</span>}
       </div>
+      {children}
     </div>
   );
 }
@@ -187,10 +195,13 @@ interface Props {
   readonly pageTab: PlayerTab;
   readonly stores: TrackStores;
   readonly onTogglePage: (tab: PlayerTab | null) => void;
+  readonly signedIn: boolean;
+  readonly onSignIn: () => void;
 }
 
 /** The bar at the bottom, there only while something plays or is about to. */
-export function PlayerBar({ pageOpen, pageTab, stores, onTogglePage }: Props): ReactElement | null {
+export function PlayerBar(props: Props): ReactElement | null {
+  const { pageOpen, pageTab, stores, onTogglePage } = props;
   const shown = usePlayer(
     (snapshot) => snapshot.pending !== null || (snapshot.view?.song ?? null) !== null,
   );
@@ -225,7 +236,9 @@ export function PlayerBar({ pageOpen, pageTab, stores, onTogglePage }: Props): R
         onPage={() => {
           onTogglePage(null);
         }}
-      />
+      >
+        <RatingButtons stores={stores} signedIn={props.signedIn} onSignIn={props.onSignIn} />
+      </NowPlaying>
       <div className="options">
         <VolumeControl />
         <PageButtons open={pageOpen} tab={pageTab} stores={stores} onToggle={onTogglePage} />
