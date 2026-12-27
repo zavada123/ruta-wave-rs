@@ -145,16 +145,29 @@ describe('the script in the player page', () => {
     const page = fakePage();
     const { reports } = attached(page);
     reports.length = 0;
-    page.video.currentTime = 12;
+    // The video's own clock runs on across tracks played without a gap; the player's does not.
+    page.video.currentTime = 312;
     for (const name of ['play', 'timeupdate', 'waiting', 'playing']) {
       page.video.dispatchEvent(new Event(name));
     }
     expect(reports).toEqual([
-      { type: 'playback', paused: false, time: 12 },
-      { type: 'time', time: 12 },
+      { type: 'playback', paused: false, time: 100 },
+      { type: 'time', time: 100 },
       { type: 'buffering', on: true },
       { type: 'buffering', on: false },
     ]);
+  });
+
+  it('tells of a track that started without a gap before it tells its time', () => {
+    const response = playerResponse();
+    const page = fakePage(response);
+    const { reports } = attached(page);
+    reports.length = 0;
+    response.videoDetails.videoId = 'def';
+    page.video.dispatchEvent(new Event('timeupdate'));
+    page.video.dispatchEvent(new Event('timeupdate'));
+    expect(reports.map((report) => report.type)).toEqual(['song', 'time', 'time']);
+    expect(reports[0]).toMatchObject({ videoId: 'def' });
   });
 
   it('tells a changed repeat mode and shuffle once', () => {

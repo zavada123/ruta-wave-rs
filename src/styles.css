@@ -139,7 +139,8 @@ svg {
   display: grid;
   place-items: center;
   width: 46px;
-  height: 32px;
+  /* As tall as the top bar, so that they stand in line with what is in it. */
+  height: 64px;
   padding: 0;
 }
 
@@ -2630,7 +2631,9 @@ textarea.field {
   width: 520px;
   max-width: calc(100vw - 32px);
   height: 600px;
-  max-height: calc(100vh - 48px);
+  /* Below the buttons of the window, which it must not cover. */
+  top: 64px;
+  max-height: calc(100vh - 80px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--stroke-subtle);

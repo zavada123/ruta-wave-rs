@@ -340,6 +340,8 @@ function loadedAddress(): URL {
 
 function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void {
   let adShowing = false;
+  /** The track last told of. */
+  let told: string | null = null;
   let lastUnavailable: string | null = null;
   const loaded = loadedAddress();
   const requested = loaded.pathname === '/watch' ? loaded.searchParams.get('v') : null;
@@ -349,6 +351,23 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
     if (videoId === null || videoId === '' || videoId === lastUnavailable) return;
     lastUnavailable = videoId;
     post({ type: 'unavailable', videoId });
+  }
+
+  /**
+   * Seconds into the track, by the player's clock. The site plays one track after another
+   * without a gap inside one video, whose own clock runs on across them.
+   */
+  function seconds(): number {
+    // The player's clock is the track's; an advertisement has the video's.
+    const own = adShowing ? null : number(call(player(), 'getCurrentTime').value);
+    return own ?? video.currentTime;
+  }
+
+  /** A change without a gap loads nothing: it shows only in what the player says it plays. */
+  function changed(): void {
+    const response = call(player(), 'getPlayerResponse').value;
+    const videoId = text(field(response, 'videoDetails', 'videoId'));
+    if (videoId !== null && videoId !== told) song();
   }
 
   function song(): void {
@@ -370,7 +389,8 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
     const cover: unknown = Array.isArray(covers) ? covers.at(-1) : undefined;
     const microformat = field(response, 'microformat', 'microformatDataRenderer');
     const canonical = text(field(microformat, 'urlCanonical'));
-    const seconds = Number(text(field(details, 'lengthSeconds')) ?? Number.NaN);
+    const length = Number(text(field(details, 'lengthSeconds')) ?? Number.NaN);
+    told = videoId;
     post({
       type: 'song',
       videoId,
@@ -378,7 +398,7 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
         canonical === null ? null : new URL(canonical, location.href).searchParams.get('list'),
       title,
       author: text(field(details, 'author')) ?? '',
-      seconds: Number.isFinite(seconds) ? seconds : null,
+      seconds: Number.isFinite(length) ? length : null,
       artwork: text(field(cover, 'url')),
       videoType: text(field(details, 'musicVideoType')),
       owner: text(field(microformat, 'pageOwnerDetails', 'name')),
@@ -447,7 +467,8 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
   }
 
   const playback = (paused: boolean): void => {
-    post({ type: 'playback', paused, time: video.currentTime });
+    changed();
+    post({ type: 'playback', paused, time: seconds() });
   };
 
   element.addEventListener('videodatachange', () => {
@@ -465,7 +486,8 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
     playback(video.paused);
   });
   video.addEventListener('timeupdate', () => {
-    post({ type: 'time', time: video.currentTime });
+    changed();
+    post({ type: 'time', time: seconds() });
   });
   video.addEventListener('volumechange', volume);
   video.addEventListener('waiting', () => {

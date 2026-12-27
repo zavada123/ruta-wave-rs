@@ -196,8 +196,13 @@ test('has the buttons of the window, also while the settings are open', async ({
   await expect.poll(() => count(called, 'plugin:window|toggle_maximize')).toBe(1);
   await expect.poll(() => count(called, 'plugin:window|close')).toBe(1);
 
+  await page.setViewportSize({ width: 720, height: 600 });
   await button('Налаштування').click();
   const settings = page.getByRole('dialog', { name: 'Налаштування' });
+  // In the smallest window they cover neither each other nor the way out of the settings.
+  const own = await settings.getByRole('button', { name: 'Закрити', exact: true }).boundingBox();
+  const corner = await settings.getByRole('button', { name: 'Закрити вікно' }).boundingBox();
+  expect(own?.y).toBeGreaterThanOrEqual((corner?.y ?? 0) + (corner?.height ?? 0));
   await settings.getByRole('button', { name: 'Згорнути', exact: true }).click();
   await expect.poll(() => count(called, 'plugin:window|minimize')).toBe(2);
   await expect(settings).toBeVisible();

@@ -259,6 +259,8 @@
 	}
 	function attach(post, element, video) {
 		let adShowing = false;
+		/** The track last told of. */
+		let told = null;
 		let lastUnavailable = null;
 		const loaded = loadedAddress();
 		const requested = loaded.pathname === "/watch" ? loaded.searchParams.get("v") : null;
@@ -270,6 +272,18 @@
 				type: "unavailable",
 				videoId
 			});
+		}
+		/**
+		* Seconds into the track, by the player's clock. The site plays one track after another
+		* without a gap inside one video, whose own clock runs on across them.
+		*/
+		function seconds() {
+			return (adShowing ? null : number(call(player(), "getCurrentTime").value)) ?? video.currentTime;
+		}
+		/** A change without a gap loads nothing: it shows only in what the player says it plays. */
+		function changed() {
+			const videoId = text(field(call(player(), "getPlayerResponse").value, "videoDetails", "videoId"));
+			if (videoId !== null && videoId !== told) song();
 		}
 		function song() {
 			if (adShowing) return;
@@ -289,14 +303,15 @@
 			const cover = Array.isArray(covers) ? covers.at(-1) : void 0;
 			const microformat = field(response, "microformat", "microformatDataRenderer");
 			const canonical = text(field(microformat, "urlCanonical"));
-			const seconds = Number(text(field(details, "lengthSeconds")) ?? NaN);
+			const length = Number(text(field(details, "lengthSeconds")) ?? NaN);
+			told = videoId;
 			post({
 				type: "song",
 				videoId,
 				playlistId: canonical === null ? null : new URL(canonical, location.href).searchParams.get("list"),
 				title,
 				author: text(field(details, "author")) ?? "",
-				seconds: Number.isFinite(seconds) ? seconds : null,
+				seconds: Number.isFinite(length) ? length : null,
 				artwork: text(field(cover, "url")),
 				videoType: text(field(details, "musicVideoType")),
 				owner: text(field(microformat, "pageOwnerDetails", "name"))
@@ -371,10 +386,11 @@
 			if (!showing) song();
 		}
 		const playback = (paused) => {
+			changed();
 			post({
 				type: "playback",
 				paused,
-				time: video.currentTime
+				time: seconds()
 			});
 		};
 		element.addEventListener("videodatachange", () => {
@@ -392,9 +408,10 @@
 			playback(video.paused);
 		});
 		video.addEventListener("timeupdate", () => {
+			changed();
 			post({
 				type: "time",
-				time: video.currentTime
+				time: seconds()
 			});
 		});
 		video.addEventListener("volumechange", volume);
