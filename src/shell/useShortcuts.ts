@@ -11,6 +11,60 @@ type Opened = 'search' | 'find' | Panel;
 /** The settings, over the app, and the mini player, in a window of its own. */
 export type Panel = 'settings' | 'mini';
 
+/** How far a sideways sweep on the touchpad goes before it is a step back or forward. */
+const SWIPE = 240;
+/** A sweep is over once the wheel has rested this long. */
+const SWIPE_REST = 200;
+
+/** Whether a dialog or a list over the page has the keys and the wheel. */
+export function covered(): boolean {
+  return document.querySelector('dialog[open], [popover]:popover-open') !== null;
+}
+
+/** Whether something under the pointer still has room to scroll that way. */
+function scrollsSideways(target: EventTarget | null, towards: number): boolean {
+  let element = target instanceof Element ? target : null;
+  for (; element !== null; element = element.parentElement) {
+    if (element.scrollWidth <= element.clientWidth) continue;
+    const { overflowX } = getComputedStyle(element);
+    if (overflowX !== 'auto' && overflowX !== 'scroll') continue;
+    const end = element.scrollWidth - element.clientWidth;
+    if (towards < 0 ? element.scrollLeft > 0 : element.scrollLeft < end - 1) return true;
+  }
+  return false;
+}
+
+/** Two fingers swept to the right go back, to the left forward, as in a browser. */
+function useSwipe(dispatch: (action: NavigationAction) => void): void {
+  useEffect(() => {
+    let swept = 0;
+    let over = false;
+    let last = -Infinity;
+    function onWheel(event: WheelEvent): void {
+      const rested = event.timeStamp - last > SWIPE_REST;
+      last = event.timeStamp;
+      if (rested) {
+        swept = 0;
+        // What starts as a scroll, or over something that scrolls, stays one to its end.
+        over =
+          event.ctrlKey ||
+          Math.abs(event.deltaX) <= Math.abs(event.deltaY) ||
+          covered() ||
+          scrollsSideways(event.target, event.deltaX);
+      }
+      if (over) return;
+      swept += event.deltaX;
+      if (Math.abs(swept) < SWIPE) return;
+      over = true;
+      dispatch({ type: swept < 0 ? 'back' : 'forward' });
+    }
+    window.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+    };
+  }, [dispatch]);
+}
+
 /** The action a key stands for. Uses physical keys, so it works with a Ukrainian layout too. */
 function keyAction(event: KeyboardEvent): NavigationAction | Opened | null {
   if (event.altKey && !event.ctrlKey) {
@@ -50,6 +104,7 @@ export function useShortcuts(
   notices: Notices,
   onPanel: (panel: Panel) => void,
 ): void {
+  useSwipe(dispatch);
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
       // Ctrl+Z takes back, Ctrl+Shift+Z and Ctrl+Y do again. In a field they are the text's.

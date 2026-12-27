@@ -155,6 +155,24 @@ function useLeftLiked(liked: boolean, gone: readonly Item[]): void {
   });
 }
 
+/** What stands where an album or a playlist has no tracks. */
+function EmptyTracks({
+  album,
+  own,
+}: {
+  readonly album: boolean;
+  readonly own: boolean;
+}): ReactElement {
+  if (album) return <p className="empty-note">{t('У цьому альбомі немає доступних пісень')}</p>;
+  if (own) return <p className="empty-note">{t('У цьому плейлисті ще немає пісень')}</p>;
+  return (
+    <div className="empty-note">
+      <p>{t('Цей плейлист порожній')}</p>
+      <p>{t('Додані до нього пісні з’являться тут.')}</p>
+    </div>
+  );
+}
+
 /** An album or a playlist: the header, then tracks that can be filtered. */
 function Tracks({
   store,
@@ -275,11 +293,7 @@ function Tracks({
           }}
         />
       )}
-      {tracks.length === 0 && (
-        <p className="empty-note">
-          {album ? t('У цьому альбомі немає доступних пісень') : t('Цей плейлист порожній')}
-        </p>
-      )}
+      {tracks.length === 0 && <EmptyTracks album={album} own={own} />}
     </>
   );
 }

@@ -62,7 +62,23 @@ pub(crate) async fn sign_in(app: &AppHandle) -> tauri::Result<SignIn> {
     if app.get_webview_window(SIGN_IN_WINDOW).is_some() {
         window.close()?;
     }
+    if matches!(outcome, SignIn::Cancelled | SignIn::Rejected) {
+        discard_half_sign_in(app)?;
+    }
     Ok(outcome)
+}
+
+/// Removes what a sign-in that was given up left behind, such as a Google account that was
+/// named but never let in. Cookies only: the rest of the profile is the app's own.
+fn discard_half_sign_in(app: &AppHandle) -> tauri::Result<()> {
+    let window = main_window(app)?;
+    if has_session(&window)? {
+        return Ok(());
+    }
+    for cookie in window.cookies()? {
+        window.delete_cookie(cookie)?;
+    }
+    Ok(())
 }
 
 async fn watch(app: &AppHandle, window: &WebviewWindow) -> SignIn {

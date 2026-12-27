@@ -16,6 +16,7 @@ publish = false
 # The start at sign-in. Used itself rather than through Tauri's plugin, which cannot be told
 # to keep to the current user.
 auto-launch = "0.6.1"
+base64 = "0.23"
 
 rw-domain = { path = "crates/rw-domain" }
 rw-innertube = { path = "crates/rw-innertube" }
@@ -47,8 +48,19 @@ tokio = { version = "1.55.0", features = ["time"] }
 url = "2.5"
 # Reading what Windows notes of the microphone, to tell that a call is on.
 windows-registry = "0.6.1"
-# Windows' notifications, which Tauri's own plugin cannot replace one with the next.
-windows = { version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+# Windows' notifications, which Tauri's own plugin cannot replace one with the next, and the
+# names and icons of the apps that may be on a call.
+windows = { version = "0.62.2", features = [
+    "ApplicationModel",
+    "ApplicationModel_Core",
+    "Data_Xml_Dom",
+    "Foundation",
+    "Management_Deployment",
+    "Storage",
+    "Storage_FileProperties",
+    "Storage_Streams",
+    "UI_Notifications",
+] }
 
 # Lint set from the Microsoft Rust Guidelines (M-STATIC-VERIFICATION), tightened for this app.
 [workspace.lints.rust]

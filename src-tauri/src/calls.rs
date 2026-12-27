@@ -4,6 +4,7 @@
 //! microphone; one that has begun and not stopped is recording now. Only that note is read.
 //! The app never opens the microphone.
 
+use std::cmp::Reverse;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -37,6 +38,8 @@ const OWN: &str = "rutawave.exe";
 struct Use {
     /// The family name of a packaged app, or the file name of a program.
     app: String,
+    /// Where the program is; a packaged app has none.
+    path: Option<String>,
     /// When it last began to record; zero if never.
     started: u64,
     /// When it stopped; zero while it goes on.
@@ -50,6 +53,8 @@ pub(crate) struct CallApp {
     id: String,
     /// What to call it.
     name: String,
+    /// Its icon as a `data:` address, where Windows has one to give.
+    icon: Option<String>,
 }
 
 fn among<'a>(app: &str, apps: impl IntoIterator<Item = &'a str>) -> bool {
@@ -140,21 +145,37 @@ pub(crate) fn watch(app: &AppHandle) {
 /// The apps that have ever used the microphone, by name.
 #[tauri::command]
 pub(crate) async fn call_apps() -> Vec<CallApp> {
-    apps_of(uses().unwrap_or_default())
+    // Asking Windows about each of them waits on the disk.
+    tauri::async_runtime::spawn_blocking(|| {
+        let apps = apps_of(uses().unwrap_or_default());
+        apps.into_iter().map(shown).collect()
+    })
+    .await
+    .unwrap_or_default()
 }
 
-fn apps_of(uses: Vec<Use>) -> Vec<CallApp> {
-    let mut apps: Vec<CallApp> = uses
-        .into_iter()
-        .filter(|one| can_be_a_call(&one.app))
-        .map(|one| CallApp {
-            name: name_of(&one.app),
-            id: one.app,
-        })
-        .collect();
-    apps.sort_by_key(|app| (app.name.to_lowercase(), app.id.to_lowercase()));
-    apps.dedup_by(|a, b| a.id.eq_ignore_ascii_case(&b.id));
-    apps
+/// The apps once each, by name, with where each one's latest use ran from.
+fn apps_of(mut uses: Vec<Use>) -> Vec<Use> {
+    uses.retain(|one| can_be_a_call(&one.app));
+    uses.sort_by_cached_key(|one| {
+        (
+            name_of(&one.app).to_lowercase(),
+            one.app.to_lowercase(),
+            Reverse(one.started),
+        )
+    });
+    uses.dedup_by(|a, b| a.app.eq_ignore_ascii_case(&b.app));
+    uses
+}
+
+/// What the settings show of an app: what Windows knows of it, and else its short name.
+fn shown(one: Use) -> CallApp {
+    let (name, icon) = face::of(&one.app, one.path.as_deref());
+    CallApp {
+        name: name.unwrap_or_else(|| name_of(&one.app)),
+        id: one.app,
+        icon,
+    }
 }
 
 /// "Discord" of `Discord.exe`, "Teams" of `Microsoft.Teams_8wekyb3d8bbwe`.
@@ -181,10 +202,11 @@ fn uses() -> Option<Vec<Use>> {
 
     const STORE: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
 
-    fn read(apps: &Key, key: &str, app: &str) -> Option<Use> {
+    fn read(apps: &Key, key: &str, app: &str, path: Option<String>) -> Option<Use> {
         let noted = apps.open(key).ok()?;
         Some(Use {
             app: app.to_owned(),
+            path,
             started: noted.get_u64("LastUsedTimeStart").ok()?,
             stopped: noted.get_u64("LastUsedTimeStop").ok()?,
         })
@@ -198,10 +220,10 @@ fn uses() -> Option<Vec<Use>> {
             for path in programs.keys().ok()? {
                 // The path of the program, with `#` for every `\`.
                 let file = path.rsplit('#').next().unwrap_or(&path);
-                uses.extend(read(&programs, &path, file));
+                uses.extend(read(&programs, &path, file, Some(path.replace('#', "\\"))));
             }
         } else {
-            uses.extend(read(&store, &name, &name));
+            uses.extend(read(&store, &name, &name, None));
         }
     }
     Some(uses)
@@ -210,6 +232,95 @@ fn uses() -> Option<Vec<Use>> {
 #[cfg(not(windows))]
 fn uses() -> Option<Vec<Use>> {
     None
+}
+
+/// What Windows shows an app as: a better name, where it has one, and its icon.
+#[cfg(windows)]
+mod face {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD;
+    use windows::Foundation::Size;
+    use windows::Management::Deployment::PackageManager;
+    use windows::Storage::FileProperties::ThumbnailMode;
+    use windows::Storage::StorageFile;
+    use windows::Storage::Streams::{DataReader, IRandomAccessStreamWithContentType};
+    use windows::core::{HSTRING, Interface as _, Result};
+
+    /// The side of the icon asked for, in pixels.
+    const SIDE: u16 = 32;
+    /// No icon is this large.
+    const MAX_PICTURE: u64 = 256 * 1024;
+
+    /// The name and the icon of the program at `path`, or of the packaged app of the family
+    /// `app`.
+    pub(super) fn of(app: &str, path: Option<&str>) -> (Option<String>, Option<String>) {
+        match path {
+            Some(path) => (None, of_program(path).ok().flatten()),
+            None => of_package(app).ok().flatten().unwrap_or_default(),
+        }
+    }
+
+    fn of_program(path: &str) -> Result<Option<String>> {
+        let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.join()?;
+        let picture = file
+            .GetThumbnailAsyncOverloadDefaultSizeDefaultOptions(ThumbnailMode::SingleItem)?
+            .join()?;
+        data_url(&picture.cast()?)
+    }
+
+    type Face = (Option<String>, Option<String>);
+
+    fn of_package(family: &str) -> Result<Option<Face>> {
+        // An empty identifier stands for the person who runs the app.
+        let packages = PackageManager::new()?.FindPackagesByUserSecurityIdPackageFamilyName(
+            &HSTRING::new(),
+            &HSTRING::from(family),
+        )?;
+        let Some(package) = packages.into_iter().next() else {
+            return Ok(None);
+        };
+        let Some(entry) = package.GetAppListEntriesAsync()?.join()?.into_iter().next() else {
+            return Ok(None);
+        };
+        let info = entry.DisplayInfo()?;
+        let name = info.DisplayName()?.to_string();
+        let side = f32::from(SIDE);
+        let logo = info
+            .GetLogo(Size {
+                Width: side,
+                Height: side,
+            })?
+            .OpenReadAsync()?
+            .join()?;
+        let name = (!name.is_empty()).then_some(name);
+        Ok(Some((name, data_url(&logo)?)))
+    }
+
+    fn data_url(picture: &IRandomAccessStreamWithContentType) -> Result<Option<String>> {
+        let size = picture.Size()?;
+        let kind = picture.ContentType()?.to_string();
+        let Ok(length) = u32::try_from(size) else {
+            return Ok(None);
+        };
+        if size == 0 || size > MAX_PICTURE || !kind.starts_with("image/") {
+            return Ok(None);
+        }
+        let reader = DataReader::CreateDataReader(&picture.GetInputStreamAt(0)?)?;
+        reader.LoadAsync(length)?.join()?;
+        let mut bytes = vec![0; usize::try_from(length).unwrap_or_default()];
+        reader.ReadBytes(&mut bytes)?;
+        Ok(Some(format!(
+            "data:{kind};base64,{}",
+            STANDARD.encode(bytes)
+        )))
+    }
+}
+
+#[cfg(not(windows))]
+mod face {
+    pub(super) fn of(_app: &str, _path: Option<&str>) -> (Option<String>, Option<String>) {
+        (None, None)
+    }
 }
 
 #[cfg(test)]
@@ -223,6 +334,7 @@ mod tests {
     fn using(app: &str, ago: Duration, stopped: u64) -> Use {
         Use {
             app: app.to_owned(),
+            path: None,
             started: NOW - ticks(ago),
             stopped,
         }
@@ -239,6 +351,7 @@ mod tests {
             using("Discord.exe", minute, NOW),
             using("zoom.exe", LONGEST + minute, 0),
             Use {
+                path: None,
                 app: "new.exe".to_owned(),
                 started: 0,
                 stopped: 0,
@@ -273,10 +386,11 @@ mod tests {
         assert_eq!(name_of("ап"), "ап");
         let apps = apps_of(vec![
             using("zoom.exe", Duration::ZERO, 0),
+            using("discord.exe", Duration::from_secs(60), 0),
             using("Discord.exe", Duration::ZERO, 0),
-            using("discord.exe", Duration::ZERO, 0),
         ]);
-        let names: Vec<&str> = apps.iter().map(|app| app.name.as_str()).collect();
-        assert_eq!(names, ["Discord", "zoom"]);
+        // Of two uses of one program the later one counts.
+        let ids: Vec<&str> = apps.iter().map(|one| one.app.as_str()).collect();
+        assert_eq!(ids, ["Discord.exe", "zoom.exe"]);
     }
 }

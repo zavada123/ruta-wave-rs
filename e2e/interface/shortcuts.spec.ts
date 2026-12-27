@@ -132,3 +132,34 @@ test('Ctrl+Z takes a removal back and Ctrl+Shift+Z makes it again', async ({ pag
   await page.keyboard.press('Control+z');
   await expect(rows.locator('.title')).toHaveText(titles);
 });
+
+test('a two-finger swipe goes back and forward, but not over what scrolls', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  const sidebar = page.locator('.sidebar');
+  await sidebar.getByRole('button', { name: 'Огляд' }).click();
+  await sidebar.getByRole('button', { name: 'Бібліотека' }).click();
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('Бібліотека');
+
+  // Each sweep has to rest before the next one counts.
+  async function sweep(across: number, down = 0): Promise<void> {
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(across, down);
+  }
+
+  await page.mouse.move(700, 300);
+  await sweep(-300);
+  await expect(heading).toHaveText('Огляд');
+  await sweep(300);
+  await expect(heading).toHaveText('Бібліотека');
+  // A scroll down that drifts sideways is not a sweep.
+  await sweep(-300, 600);
+  await expect(heading).toHaveText('Бібліотека');
+  // Behind a dialog nothing moves.
+  await page.keyboard.press('Control+n');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await sweep(-300);
+  await page.keyboard.press('Escape');
+  await expect(heading).toHaveText('Бібліотека');
+});

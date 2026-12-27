@@ -534,8 +534,12 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return true;
         case 'call_apps':
           return [
-            { id: 'Discord.exe', name: 'Discord' },
-            { id: 'zoom.exe', name: 'zoom' },
+            {
+              id: 'Discord.exe',
+              name: 'Discord',
+              icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="%235865f2"/></svg>',
+            },
+            { id: 'zoom.exe', name: 'zoom', icon: null },
           ];
         case 'open_mini_player':
           return true;

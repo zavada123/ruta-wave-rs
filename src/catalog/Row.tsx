@@ -20,8 +20,8 @@ import { OpenButton } from './OpenButton';
 import { t } from '../i18n';
 
 const trends: Readonly<Record<Trend, { readonly mark: string; readonly label: string }>> = {
-  up: { mark: '▲', label: t('Піднялася') },
-  down: { mark: '▼', label: t('Опустилася') },
+  up: { mark: '▲', label: t('Зростає') },
+  down: { mark: '▼', label: t('Падає') },
   same: { mark: '–', label: t('Без змін') },
 };
 

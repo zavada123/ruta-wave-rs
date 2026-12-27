@@ -234,6 +234,8 @@ export type CallApp = {
 	id: string,
 	/**  What to call it. */
 	name: string,
+	/**  Its icon as a `data:` address, where Windows has one to give. */
+	icon?: string | null,
 };
 
 /**  Whether something on the account was changed. */

@@ -8,6 +8,7 @@ import {
   type ReactElement,
 } from 'react';
 import {
+  AppWindow,
   CirclePlay,
   CircleUserRound,
   Keyboard,
@@ -182,6 +183,15 @@ function General({ settings, onChange }: PanelProps): ReactElement {
   );
 }
 
+/** An app's own icon, or a plain one where Windows gave none. */
+function AppIcon({ src }: { readonly src: string | null }): ReactElement {
+  return src === null ? (
+    <AppWindow className="app-icon" aria-hidden />
+  ) : (
+    <img className="app-icon" src={src} alt="" />
+  );
+}
+
 /** The apps whose use of the microphone pauses nothing. */
 function Exceptions({ settings, onChange }: PanelProps): ReactElement {
   const [apps, setApps] = useState<readonly CallApp[]>([]);
@@ -191,6 +201,7 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
   }, []);
   const chosen = settings.callExceptions;
   const nameOf = (id: string): string => apps.find((app) => app.id === id)?.name ?? id;
+  const iconOf = (id: string): string | null => apps.find((app) => app.id === id)?.icon ?? null;
   const others = apps.filter((app) => !chosen.includes(app.id));
   return (
     <section aria-labelledby="exceptions-title">
@@ -200,6 +211,7 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
           <ul className="exceptions">
             {chosen.map((id) => (
               <li key={id} title={id}>
+                <AppIcon src={iconOf(id)} />
                 <span>{nameOf(id)}</span>
                 <button
                   type="button"
@@ -344,7 +356,8 @@ export function SettingsDialog({
     setLook(asked);
     setTab('updates');
   }
-  const [lost, setLost] = useState(false);
+  /** Why the last change did not take, if it did not. */
+  const [lost, setLost] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -360,7 +373,12 @@ export function SettingsDialog({
 
   const change: Change = (changed) => {
     void store.change(changed).then((kept) => {
-      setLost(!kept);
+      // Windows can refuse the start at sign-in; the switch then shows what it really has.
+      const refused =
+        changed.openAtLogin !== undefined && store.snapshot().openAtLogin !== changed.openAtLogin;
+      if (kept) setLost(null);
+      else if (refused) setLost(t('Не вдалося змінити запуск під час входу в систему'));
+      else setLost(t('Не вдалося зберегти налаштування'));
     });
   };
 
@@ -445,7 +463,7 @@ export function SettingsDialog({
             </>
           )}
           {tab === 'account' && <AccountTab account={account} onSignOut={onSignOut} />}
-          {lost && <p role="alert">{t('Не вдалося зберегти налаштування')}</p>}
+          {lost !== null && <p role="alert">{lost}</p>}
         </div>
       </div>
     </dialog>

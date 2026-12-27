@@ -2931,6 +2931,7 @@ name = "rutawave"
 version = "0.1.0"
 dependencies = [
  "auto-launch",
+ "base64 0.23.1",
  "image",
  "reqwest",
  "rw-domain",

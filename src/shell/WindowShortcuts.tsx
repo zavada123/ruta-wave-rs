@@ -6,6 +6,7 @@ import type { Navigation, NavigationAction, PlayerPageState } from '../navigatio
 import { usePlayer } from '../player/context';
 import { useCurrentDetails, type TrackStores } from '../player/tracks';
 import { usePlaylistPrompts } from '../playlists/context';
+import { covered } from './useShortcuts';
 
 /** How long a page opened to show the playing track has to draw its rows. */
 const REVEAL_WAIT = 5000;
@@ -30,11 +31,6 @@ function reveal(): void {
   window.setTimeout(() => {
     watch.disconnect();
   }, REVEAL_WAIT);
-}
-
-/** Whether a dialog or a list over the page has the keys. */
-function covered(): boolean {
-  return document.querySelector('dialog[open], [popover]:popover-open') !== null;
 }
 
 /**

@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import type { PlaylistDraft } from '../bindings';
 import type { Choices } from '../library/choices';
@@ -131,18 +124,6 @@ export function PlaylistHost({
   const close = useCallback(() => {
     setShown(null);
   }, []);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent): void {
-      if (!event.ctrlKey || event.altKey || event.shiftKey || event.code !== 'KeyN') return;
-      event.preventDefault();
-      if (!event.repeat) prompts.create([]);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [prompts]);
 
   function save(playlistId: string, before: Details, after: Details): void {
     setBusy(true);
