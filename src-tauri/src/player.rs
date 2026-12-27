@@ -17,7 +17,7 @@ use rw_player::{
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::Channel;
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, Webview};
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::catalog::{ChangeReply, Failure};
@@ -54,6 +54,8 @@ struct Shared {
     writing: bool,
     /// When a track was last loaded again after the network came back.
     recovered: Option<Instant>,
+    /// Whether the player page is being drawn, though nobody sees it.
+    drawn: bool,
 }
 
 struct Listener {
@@ -425,7 +427,7 @@ pub(crate) fn still_news(app: &AppHandle, video_id: &VideoId) -> bool {
 
 /// Changes the engine, tells the interface and does what the engine asks.
 fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> tauri::Result<()> {
-    let (effects, tray, news) = {
+    let (effects, tray, news, rest) = {
         let player = app.state::<Player>();
         let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
         let mut effects = change(&mut shared.engine);
@@ -441,9 +443,21 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
             view.paused,
         );
         let tray = (now != shared.told_tray).then(|| playing_of(view));
+        let sounds = view.song.is_some() && view.starting.is_none() && !view.paused;
         shared.told_tray = now;
-        (effects, tray, shared.engine.announce())
+        // A page hidden before it ever sounded may never be let to play. One hidden
+        // afterwards plays on, and holds no memory for a picture of itself.
+        let rest = shared.drawn && sounds;
+        let loads = effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Navigate(_)));
+        shared.drawn = loads || (shared.drawn && !rest);
+        (effects, tray, shared.engine.announce(), rest)
     };
+    if rest && let Some(window) = app.get_webview_window(PLAYER_WINDOW) {
+        // Left drawn, it only costs memory, so what else was asked for still happens.
+        let _drawn = AsRef::<Webview>::as_ref(&window).hide();
+    }
     #[cfg(windows)]
     crate::mediacard::tell(app);
     // After the lock is given up: a menu call waits for the main thread.
@@ -552,6 +566,8 @@ fn publish(shared: &mut Shared) {
 /// Loads `url` in the player window, making the window first if need be.
 fn open(app: &AppHandle, url: Url) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(PLAYER_WINDOW) {
+        // The new page is drawn until it sounds, as the first one was.
+        AsRef::<Webview>::as_ref(&window).show()?;
         return window.navigate(url);
     }
     WebviewWindowBuilder::new(app, PLAYER_WINDOW, WebviewUrl::External(url))
