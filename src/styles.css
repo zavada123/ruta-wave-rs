@@ -72,6 +72,8 @@ svg {
 
 .shell {
   height: 100vh;
+  /* The closed page of what plays waits below the window; nothing may scroll to it. */
+  overflow: clip;
   display: grid;
   grid-template: 64px minmax(0, 1fr) / 240px minmax(0, 1fr);
   grid-template-areas:

@@ -334,3 +334,17 @@ test('a narrow page keeps the tabs and drops the large cover', async ({ page }) 
   await expect(sheet(page).getByRole('tab', { name: 'Черга' })).toBeVisible();
   await expect(sheet(page).locator('[aria-current="true"]')).toBeInViewport();
 });
+
+test('nothing scrolls to the closed page waiting below a small window', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 600 });
+  await mockApp(page);
+  await started(page);
+
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, 500);
+    const shell = document.querySelector('.shell');
+    if (shell !== null) shell.scrollTop = 500;
+    return [window.scrollY, shell?.scrollTop];
+  });
+  expect(scrolled).toEqual([0, 0]);
+});
