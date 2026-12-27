@@ -17,7 +17,9 @@ use serde_json::{Value, json};
 use crate::next::{self, Words};
 use crate::{Error, entity, library, page, playlists, search};
 use rw_domain::PlaylistId;
-use rw_domain::playlist::{PlaylistDescription, PlaylistDraft, PlaylistMove, Privacy};
+use rw_domain::playlist::{
+    PlaylistChanges, PlaylistDescription, PlaylistDraft, PlaylistMove, Privacy,
+};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -1006,6 +1008,31 @@ fn a_move_names_the_place_it_comes_before() {
             "movedSetVideoIdSuccessor": "BBBB",
         })
     );
+}
+
+#[test]
+fn an_own_playlist_says_who_sees_it_and_takes_changes() {
+    let page = entity::playlist(&answer(include_str!("../tests/fixtures/playlist-own.json")));
+    let Some(Entity::Playlist { privacy, .. }) = page else {
+        panic!("not a playlist");
+    };
+    assert_eq!(privacy, Some(Privacy::Unlisted));
+
+    let changes: PlaylistChanges = serde_json::from_value(json!({
+        "title": " Road ",
+        "description": "",
+        "privacy": "public",
+    }))
+    .unwrap();
+    assert_eq!(
+        playlists::rewriting(&changes),
+        [
+            json!({ "action": "ACTION_SET_PLAYLIST_NAME", "playlistName": "Road" }),
+            json!({ "action": "ACTION_SET_PLAYLIST_DESCRIPTION", "playlistDescription": "" }),
+            json!({ "action": "ACTION_SET_PLAYLIST_PRIVACY", "playlistPrivacy": "PUBLIC" }),
+        ]
+    );
+    assert!(playlists::rewriting(&PlaylistChanges::default()).is_empty());
 }
 
 fn head_of(entity: Option<Entity>) -> Header {

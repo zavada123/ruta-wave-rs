@@ -1,6 +1,6 @@
 //! Changing the account's playlists and what its library keeps.
 
-use rw_domain::playlist::{PlaylistDraft, PlaylistMove, PlaylistRow};
+use rw_domain::playlist::{PlaylistChanges, PlaylistDraft, PlaylistMove, PlaylistRow};
 use rw_domain::{ChannelId, PlaylistId, VideoId};
 use rw_innertube::Client;
 use serde::Serialize;
@@ -48,6 +48,28 @@ pub(crate) enum CreateReply {
         /// The site may have made it all the same, so asking again could make a second one.
         may_exist: bool,
     },
+}
+
+/// Changes what a playlist is called, says and who sees it.
+#[tauri::command]
+pub(crate) async fn playlist_edit(
+    app: AppHandle,
+    playlist_id: PlaylistId,
+    changes: PlaylistChanges,
+) -> ChangeReply {
+    // The site refuses a request without any edit.
+    if changes == PlaylistChanges::default() {
+        return ChangeReply::Done;
+    }
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client
+            .edit_playlist(&playlist_id, &changes, &session)
+            .await?)
+    }
+    .await;
+    outcome.into()
 }
 
 /// Deletes a playlist the account made.

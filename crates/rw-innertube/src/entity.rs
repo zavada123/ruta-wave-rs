@@ -4,6 +4,7 @@ use rw_domain::PlaylistId;
 use rw_domain::catalog::{
     ArtistPage, Bookmark, BrowseTarget, Entity, Header, Item, ListPart, Owner, Target, Token, Watch,
 };
+use rw_domain::playlist::Privacy;
 use serde_json::Value;
 
 use crate::items::{browse_target, is_explicit, item, picture, subscription};
@@ -91,6 +92,7 @@ pub(crate) fn playlist(answer: &Value) -> Option<Entity> {
         continuation: rows.and_then(continuation),
         related,
         owned: is_own(answer),
+        privacy: privacy(answer),
     })
 }
 
@@ -177,6 +179,20 @@ fn is_own(answer: &Value) -> bool {
             .get("musicEditablePlaylistDetailHeaderRenderer")
             .is_some()
     })
+}
+
+/// Who can see one's own playlist, as its editing form has it chosen.
+fn privacy(answer: &Value) -> Option<Privacy> {
+    let chosen = string(
+        first_entry(answer)?,
+        "/musicEditablePlaylistDetailHeaderRenderer/editHeader/musicPlaylistEditHeaderRenderer/privacy",
+    )?;
+    match chosen {
+        "PUBLIC" => Some(Privacy::Public),
+        "UNLISTED" => Some(Privacy::Unlisted),
+        "PRIVATE" => Some(Privacy::Private),
+        _ => None,
+    }
 }
 
 fn two_column_header(answer: &Value) -> Option<&Value> {

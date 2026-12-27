@@ -1,6 +1,6 @@
 //! Changing the account's own playlists.
 
-use rw_domain::playlist::{PlaylistDraft, PlaylistMove, PlaylistRow, Privacy};
+use rw_domain::playlist::{PlaylistChanges, PlaylistDraft, PlaylistMove, PlaylistRow, Privacy};
 use rw_domain::{ChannelId, PlaylistId, VideoId};
 use serde_json::{Value, json};
 
@@ -59,6 +59,21 @@ impl Client {
         let actions = videos.iter().map(addition).collect();
         let answer = self.edit(playlist, actions, credentials).await?;
         Ok(added(&answer))
+    }
+
+    /// Renames a playlist, rewrites what it says about itself or changes who sees it.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for a list that cannot be edited.
+    pub async fn edit_playlist(
+        &self,
+        playlist: &PlaylistId,
+        changes: &PlaylistChanges,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        self.edit(playlist, rewriting(changes), credentials).await?;
+        Ok(())
     }
 
     /// Takes places out of a playlist.
@@ -167,11 +182,7 @@ pub(crate) fn editable(playlist: &PlaylistId) -> Result<&str, Error> {
 }
 
 pub(crate) fn creation(draft: &PlaylistDraft) -> Value {
-    let privacy = match draft.privacy {
-        Privacy::Public => "PUBLIC",
-        Privacy::Unlisted => "UNLISTED",
-        Privacy::Private => "PRIVATE",
-    };
+    let privacy = wire(draft.privacy);
     let mut body = json!({
         "title": draft.title.as_str(),
         "description": draft.description.as_str(),
@@ -184,6 +195,30 @@ pub(crate) fn creation(draft: &PlaylistDraft) -> Value {
         object.insert("videoIds".to_owned(), json!(ids));
     }
     body
+}
+
+pub(crate) fn rewriting(changes: &PlaylistChanges) -> Vec<Value> {
+    let title = changes.title.as_ref().map(
+        |title| json!({ "action": "ACTION_SET_PLAYLIST_NAME", "playlistName": title.as_str() }),
+    );
+    let description = changes.description.as_ref().map(|words| {
+        json!({
+            "action": "ACTION_SET_PLAYLIST_DESCRIPTION",
+            "playlistDescription": words.as_str(),
+        })
+    });
+    let seen = changes.privacy.map(|privacy| {
+        json!({ "action": "ACTION_SET_PLAYLIST_PRIVACY", "playlistPrivacy": wire(privacy) })
+    });
+    [title, description, seen].into_iter().flatten().collect()
+}
+
+fn wire(privacy: Privacy) -> &'static str {
+    match privacy {
+        Privacy::Public => "PUBLIC",
+        Privacy::Unlisted => "UNLISTED",
+        Privacy::Private => "PRIVATE",
+    }
 }
 
 pub(crate) fn addition(video: &VideoId) -> Value {

@@ -39,6 +39,8 @@ interface Props {
   readonly share: string | null;
   /** The page itself as an item, for the "⋯" menu; a show has none. */
   readonly menu?: Item;
+  /** Present for one's own playlist, whose name and the rest can be changed. */
+  readonly onEdit?: (() => void) | undefined;
   /** The filter of a track list. */
   readonly children?: ReactNode;
 }
@@ -104,6 +106,7 @@ function Actions({
   podcast,
   share,
   menu,
+  onEdit,
   children,
 }: {
   readonly header: PageHeader;
@@ -111,6 +114,7 @@ function Actions({
   readonly podcast: boolean;
   readonly share: string | null;
   readonly menu: Item | undefined;
+  readonly onEdit: (() => void) | undefined;
   readonly children: ReactNode;
 }): ReactElement {
   const store = usePlayerStore();
@@ -173,7 +177,9 @@ function Actions({
       )}
       {header.bookmark && <KeepButton bookmark={header.bookmark} podcast={podcast} />}
       {share !== null && <CopyLink url={share} />}
-      {menu !== undefined && <MoreButton subject={{ item: menu, place: 'header' }} />}
+      {menu !== undefined && (
+        <MoreButton subject={{ item: menu, place: 'header', ...(onEdit && { edit: onEdit }) }} />
+      )}
       {children}
     </div>
   );
@@ -186,6 +192,7 @@ export function Header({
   podcast = false,
   share,
   menu,
+  onEdit,
   children,
 }: Props): ReactElement {
   const description = header.description ?? null;
@@ -208,7 +215,14 @@ export function Header({
             ),
         )}
         {description !== null && <ExpandableText text={description} />}
-        <Actions header={header} playback={playback} podcast={podcast} share={share} menu={menu}>
+        <Actions
+          header={header}
+          playback={playback}
+          podcast={podcast}
+          share={share}
+          menu={menu}
+          onEdit={onEdit}
+        >
           {children}
         </Actions>
       </div>

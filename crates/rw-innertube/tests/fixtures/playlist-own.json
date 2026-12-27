@@ -368,7 +368,7 @@
        "sectionListRenderer": {
         "contents": [
          {
-          "musicEditablePlaylistDetailHeaderRenderer": {
+          "musicEditablePlaylistDetailHeaderRenderer": {"editHeader": {"musicPlaylistEditHeaderRenderer": {"privacy": "UNLISTED"}}, 
            "header": {
             "musicResponsiveHeaderRenderer": {
              "buttons": [

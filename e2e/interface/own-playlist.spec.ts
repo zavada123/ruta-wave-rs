@@ -175,3 +175,60 @@ test('the liked songs can be neither deleted nor given up', async ({ page }) => 
   await expect(page.getByRole('menuitem', { name: 'Грати наступною' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /бібліотеки|плейлист…/ })).toHaveCount(0);
 });
+
+async function openEdit(page: Page): Promise<Locator> {
+  await page.getByRole('main').getByRole('button', { name: 'Більше дій' }).first().click();
+  await page.getByRole('menuitem', { name: 'Редагувати плейлист…' }).click();
+  return page.getByRole('dialog');
+}
+
+test('one’s own playlist is renamed, and that can be taken back', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
+  await opened(page);
+  const form = await openEdit(page);
+  await expect(form.getByLabel('Назва')).toHaveValue('Placeholder own playlist');
+  await expect(form.getByLabel('Доступ')).toHaveValue('unlisted');
+
+  await form.getByLabel('Назва').fill('Дорога');
+  await form.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(form).toBeHidden();
+  await expect(toast(page)).toContainText('Плейлист оновлено');
+  // Only what changed is sent.
+  expect(sent(called, 'playlist_edit')).toMatchObject([
+    { changes: { title: 'Дорога', description: null, privacy: null } },
+  ]);
+
+  await toast(page).getByRole('button', { name: 'Скасувати' }).click();
+  await expect.poll(() => count(called, 'playlist_edit')).toBe(2);
+  expect(sent(called, 'playlist_edit').at(-1)).toMatchObject({
+    changes: { title: 'Placeholder own playlist' },
+  });
+});
+
+test('nothing changed is nothing sent', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
+  await opened(page);
+  const form = await openEdit(page);
+  await form.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(form).toBeHidden();
+  expect(count(called, 'playlist_edit')).toBe(0);
+});
+
+test('a change the site refuses leaves the form open', async ({ page }) => {
+  await mockApp(page, { session: signedIn, ownPlaylist: true, editFailure: 'network' });
+  await opened(page);
+  const form = await openEdit(page);
+  await form.getByLabel('Опис').fill('Для поїздок');
+  await form.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(toast(page)).toContainText('Не вдалося оновити плейлист');
+  await expect(form.getByLabel('Опис')).toHaveValue('Для поїздок');
+});
+
+test('another’s playlist cannot be edited', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await listed(page, 'Placeholder playlist 1').click();
+  await page.getByRole('main').getByRole('button', { name: 'Більше дій' }).first().click();
+  await expect(page.getByRole('menuitem', { name: 'Додати до черги' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Редагувати плейлист…' })).toHaveCount(0);
+});

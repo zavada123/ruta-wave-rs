@@ -2,11 +2,13 @@ import {
   commands,
   type Failure,
   type Item,
+  type PlaylistChanges,
   type PlaylistDraft,
   type PlaylistRow,
 } from '../bindings';
 import type { Notices } from '../shell/notices';
 import type { EditablePlaylist } from './editable';
+import type { Details } from './PlaylistDialog';
 
 /** Most tracks one request takes; Rust has the same limit. */
 const MOST = 500;
@@ -18,6 +20,16 @@ export type Creation =
   | { readonly kind: 'failed' }
   /** The account changed while it was being made. */
   | { readonly kind: 'discarded' };
+
+/** Only what differs is sent; `null` leaves a thing as it is. */
+export function changesOf(before: Details, after: Details): PlaylistChanges {
+  const title = after.title.trim();
+  return {
+    title: title === before.title ? null : title,
+    description: after.description === before.description ? null : after.description,
+    privacy: after.privacy === before.privacy ? null : after.privacy,
+  };
+}
 
 /** What a page shows of a playlist, so that a change is seen at once. */
 export interface ListView {
@@ -113,6 +125,30 @@ export class PlaylistEdits {
         if (account === this.#account) refused('unexpected');
       },
     );
+  }
+
+  /** Whether it is saved now: the form stays open otherwise. */
+  async update(playlistId: string, before: Details, after: Details): Promise<boolean> {
+    const account = this.#account;
+    const changes = changesOf(before, after);
+    if (Object.values(changes).every((change) => change === null)) return true;
+    const reply = await commands
+      .playlistEdit(playlistId, changes)
+      .catch(() => ({ kind: 'failed' }) as const);
+    if (account !== this.#account) return false;
+    if (reply.kind === 'failed') {
+      this.#notices.show('Не вдалося оновити плейлист');
+      return false;
+    }
+    this.#changed(playlistId);
+    this.#notices.show('Плейлист оновлено', {
+      undo: () => {
+        const now = { ...after, title: after.title.trim() };
+        if (account === this.#account) void this.update(playlistId, now, before);
+      },
+      commit: () => undefined,
+    });
+    return true;
   }
 
   /** Takes a row out, seen at once; `successor` is the place that follows it. */

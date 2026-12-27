@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type SyntheticEvent } from 'react';
 
-import type { PlaylistDraft, Privacy } from '../bindings';
+import type { Privacy } from '../bindings';
 
 /** Longest title; Rust has the same limit. */
 const MOST = 150;
@@ -13,24 +13,35 @@ const privacies: readonly { readonly value: Privacy; readonly label: string }[] 
   { value: 'private', label: 'Приватний' },
 ];
 
-/** Asks what a new playlist is to be called. */
-export function NewPlaylistDialog({
-  videoIds,
+/** What a playlist is called, says and who sees it; `null` where the site does not tell. */
+export interface Details {
+  readonly title: string;
+  readonly description: string;
+  readonly privacy: Privacy | null;
+}
+
+/** Asks what a playlist is to be called: a new one, or one that is there already. */
+export function PlaylistDialog({
+  heading,
+  confirm,
+  initial,
   busy,
-  onCreate,
+  onSubmit,
   onClose,
 }: {
-  /** The tracks it starts with. */
-  readonly videoIds: readonly string[];
-  /** One is being made already. */
+  readonly heading: string;
+  /** What the button that goes ahead says. */
+  readonly confirm: string;
+  readonly initial: Details;
+  /** It is being saved already. */
   readonly busy: boolean;
-  readonly onCreate: (draft: PlaylistDraft) => void;
+  readonly onSubmit: (details: Details) => void;
   readonly onClose: () => void;
 }): ReactElement {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [privacy, setPrivacy] = useState<Privacy>('private');
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description);
+  const [privacy, setPrivacy] = useState(initial.privacy);
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -45,14 +56,14 @@ export function NewPlaylistDialog({
 
   function submit(event: SyntheticEvent): void {
     event.preventDefault();
-    if (valid && !busy) onCreate({ title, description, privacy, videoIds: [...videoIds] });
+    if (valid && !busy) onSubmit({ title, description, privacy });
   }
 
   return (
     <dialog
       className="dialog"
       ref={dialog}
-      aria-labelledby="new-playlist-heading"
+      aria-labelledby="playlist-heading"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -63,7 +74,7 @@ export function NewPlaylistDialog({
       }}
     >
       <form onSubmit={submit}>
-        <h2 id="new-playlist-heading">Новий плейлист</h2>
+        <h2 id="playlist-heading">{heading}</h2>
         <label>
           Назва
           <input
@@ -97,29 +108,31 @@ export function NewPlaylistDialog({
             }}
           />
         </label>
-        <label>
-          Доступ
-          <select
-            className="field"
-            value={privacy}
-            onChange={(event) => {
-              const chosen = privacies.find(({ value }) => value === event.target.value);
-              if (chosen !== undefined) setPrivacy(chosen.value);
-            }}
-          >
-            {privacies.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {privacy !== null && (
+          <label>
+            Доступ
+            <select
+              className="field"
+              value={privacy}
+              onChange={(event) => {
+                const chosen = privacies.find(({ value }) => value === event.target.value);
+                if (chosen !== undefined) setPrivacy(chosen.value);
+              }}
+            >
+              {privacies.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="dialog-actions">
           <button type="button" className="pill" onClick={onClose}>
             Скасувати
           </button>
           <button type="submit" className="pill prominent" disabled={!valid || busy}>
-            Створити
+            {confirm}
           </button>
         </div>
       </form>

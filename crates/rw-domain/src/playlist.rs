@@ -89,6 +89,18 @@ pub enum Privacy {
     Private,
 }
 
+/// What to change about a playlist; what is absent stays as it is.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistChanges {
+    /// Its new name.
+    pub title: Option<PlaylistTitle>,
+    /// Its new words about itself.
+    pub description: Option<PlaylistDescription>,
+    /// Who can see it from now on.
+    pub privacy: Option<Privacy>,
+}
+
 /// A playlist about to be made.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]

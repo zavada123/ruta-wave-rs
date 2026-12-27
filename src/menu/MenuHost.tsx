@@ -124,6 +124,9 @@ function ItemMenu({
       case 'addToQueue':
         add(false);
         break;
+      case 'editPlaylist':
+        subject.edit?.();
+        break;
       case 'deletePlaylist':
       case 'removeOrDelete':
         if (list !== null) playlists.removeList(list, 'menu');

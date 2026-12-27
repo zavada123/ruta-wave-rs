@@ -14,6 +14,8 @@ export type ItemPlace =
 export interface MenuSubject {
   readonly item: Item;
   readonly place: ItemPlace;
+  /** Changes the name and the rest of one's own playlist, for its page's header. */
+  readonly edit?: () => void;
   /** Takes it out of the history, the queue or one's own playlist. */
   readonly remove?: () => void;
   /** Moves a queue row to right after the playing one. */
@@ -35,6 +37,7 @@ export type MenuAction =
   | 'removeFromPlaylist'
   | 'deletePlaylist'
   | 'removeOrDelete'
+  | 'editPlaylist'
   | 'goToAlbum'
   | 'goToArtist'
   | 'like'
@@ -57,6 +60,7 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   removeFromPlaylist: 'Видалити з плейлиста',
   deletePlaylist: 'Видалити плейлист…',
   removeOrDelete: 'Прибрати з бібліотеки або видалити…',
+  editPlaylist: 'Редагувати плейлист…',
   goToAlbum: 'Перейти до альбому',
   goToArtist: 'Перейти до виконавця',
   like: 'Подобається',
@@ -119,7 +123,9 @@ function ofKind(subject: MenuSubject): MenuAction[] {
       return item.available ? ['play'] : [];
     case 'album':
     case 'playlist':
-      if (place === 'header') return ['playNext', 'addToQueue'];
+      if (place === 'header') {
+        return ['playNext', 'addToQueue', ...(subject.edit ? (['editPlaylist'] as const) : [])];
+      }
       if (place === 'sidebarPlaylist') return ['play', 'shuffle', 'playNext', 'addToQueue'];
       return ['open', 'play', 'startRadio', 'playNext', 'addToQueue'];
     case 'artist':

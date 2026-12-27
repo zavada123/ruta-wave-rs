@@ -105,6 +105,17 @@ function Tracks({
 }): ReactElement {
   const { header, tracks } = entity;
   const remove = useRemoval(store, target, tracks);
+  const { editDetails } = usePlaylistPrompts();
+  const own = entity.kind === 'playlist' && entity.owned;
+  const edit = own
+    ? () => {
+        editDetails(target.browseId.replace(/^VL/, ''), {
+          title: header.title,
+          description: header.description ?? '',
+          privacy: entity.privacy ?? null,
+        });
+      }
+    : undefined;
   const play =
     requestOfWatch(header.play) ??
     (entity.kind === 'playlist'
@@ -131,7 +142,13 @@ function Tracks({
   };
   return (
     <>
-      <Header header={header} playback={playback} share={shareUrl(target, entity)} menu={item}>
+      <Header
+        header={header}
+        playback={playback}
+        share={shareUrl(target, entity)}
+        menu={item}
+        onEdit={edit}
+      >
         <FilterField value={filter} onChange={onFilter} />
       </Header>
       <TrackList
@@ -139,7 +156,7 @@ function Tracks({
         density={album ? 'numbered' : 'detailed'}
         art={!album || tracks.some((track) => (track.thumbnail ?? null) !== null)}
         filter={filter}
-        onRemove={entity.kind === 'playlist' && entity.owned ? remove : undefined}
+        onRemove={own ? remove : undefined}
       />
       {tracks.length === 0 && (
         <p className="empty-note">

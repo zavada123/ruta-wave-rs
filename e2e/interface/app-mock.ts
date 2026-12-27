@@ -206,6 +206,8 @@ interface Options {
   readonly ownPlaylist?: boolean;
   /** Fails the request to take a track out of a playlist. */
   readonly trackRemovalFailure?: Failure;
+  /** Fails the request to change what a playlist is called. */
+  readonly editFailure?: Failure;
   /** Fails the request to delete a playlist. */
   readonly deletionFailure?: Failure;
   /** Says whether the best match of a search, an artist, is followed. */
@@ -336,6 +338,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
               rows: [{ videoId: 'added', setVideoId: '56B44F6D10557CC6' }],
             } satisfies AddReply)
           );
+        case 'playlist_edit':
+          return options.editFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.editFailure };
         case 'playlist_delete':
           return options.deletionFailure === undefined
             ? { kind: 'done' }

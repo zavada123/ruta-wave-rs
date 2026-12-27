@@ -17,18 +17,21 @@ import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { AddToPlaylist } from './AddToPlaylist';
 import { PlaylistPromptsContext, type ListedPlaylist, type PlaylistPrompts } from './context';
 import type { PlaylistEdits } from './edits';
-import { NewPlaylistDialog } from './NewPlaylistDialog';
+import { PlaylistDialog, type Details } from './PlaylistDialog';
 import type { Ownership } from './ownership';
 import type { SidebarStore } from './useSidebarPlaylists';
 
 type Asked =
   | { readonly kind: 'add'; readonly videoIds: readonly string[]; readonly at: MenuAnchor }
   | { readonly kind: 'create'; readonly videoIds: readonly string[] }
+  | { readonly kind: 'edit'; readonly playlistId: string; readonly details: Details }
   | { readonly kind: 'confirm'; readonly list: ListedPlaylist; readonly deletes: boolean }
   | { readonly kind: 'prompt'; readonly reason: string };
 
 /** Each one asked for is another: what an old one still reports does not reach the new. */
 type Shown = Asked & { readonly number: number };
+
+const newPlaylist: Details = { title: '', description: '', privacy: 'private' };
 
 const signInToAdd = 'Увійдіть, щоб додавати пісні до плейлистів';
 const signInToCreate = 'Увійдіть, щоб створювати плейлисти';
@@ -86,6 +89,9 @@ export function PlaylistHost({
       },
       deletions,
       ownership,
+      editDetails(playlistId, details) {
+        show({ kind: 'edit', playlistId, details });
+      },
       removeTrack(playlistId, row, successor, view) {
         edits.remove(playlistId, row, successor, view);
       },
@@ -121,6 +127,15 @@ export function PlaylistHost({
     };
   }, [prompts]);
 
+  function save(playlistId: string, before: Details, after: Details): void {
+    setBusy(true);
+    void edits.update(playlistId, before, after).then((saved) => {
+      setBusy(false);
+      // On a failure the dialog stays, with what was written in it.
+      if (saved) setShown((current) => (current?.kind === 'edit' ? null : current));
+    });
+  }
+
   function make(draft: PlaylistDraft): void {
     setBusy(true);
     void edits.create(draft).then((creation) => {
@@ -154,11 +169,33 @@ export function PlaylistHost({
         />
       )}
       {shown?.kind === 'create' && (
-        <NewPlaylistDialog
+        <PlaylistDialog
           key={shown.number}
-          videoIds={shown.videoIds}
+          heading="Новий плейлист"
+          confirm="Створити"
+          initial={newPlaylist}
           busy={busy}
-          onCreate={make}
+          onSubmit={({ title, description, privacy }) => {
+            make({
+              title,
+              description,
+              privacy: privacy ?? 'private',
+              videoIds: [...shown.videoIds],
+            });
+          }}
+          onClose={close}
+        />
+      )}
+      {shown?.kind === 'edit' && (
+        <PlaylistDialog
+          key={shown.number}
+          heading="Редагувати плейлист"
+          confirm="Зберегти"
+          initial={shown.details}
+          busy={busy}
+          onSubmit={(details) => {
+            save(shown.playlistId, shown.details, details);
+          }}
           onClose={close}
         />
       )}

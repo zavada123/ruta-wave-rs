@@ -5,6 +5,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::playlist::Privacy;
 use crate::{BrowseId, ChannelId, PlaylistId, VideoId};
 
 /// Longest token accepted; continuation tokens run to a few kilobytes.
@@ -473,6 +474,8 @@ pub enum Entity {
         related: Option<Token>,
         /// The account made it, so its tracks can be taken out.
         owned: bool,
+        /// Who can see it, told to its owner only.
+        privacy: Option<Privacy>,
     },
     /// A podcast show.
     Podcast {

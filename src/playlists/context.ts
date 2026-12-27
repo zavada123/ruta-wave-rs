@@ -5,6 +5,7 @@ import type { Choices } from '../library/choices';
 import type { MenuAnchor } from '../menu/context';
 import type { ListView } from './edits';
 import type { Ownership } from './ownership';
+import type { Details } from './PlaylistDialog';
 
 /** A list of the side, as deleting it or giving it up needs it. */
 export interface ListedPlaylist {
@@ -24,6 +25,8 @@ export interface PlaylistPrompts {
   /** What was deleted, so that lists stop naming it. */
   readonly deletions: Choices;
   readonly ownership: Ownership;
+  /** Asks what one's own playlist is to be called instead. */
+  readonly editDetails: (playlistId: string, details: Details) => void;
   /** Takes a row out of one's own playlist; `successor` is the place that follows it. */
   readonly removeTrack: (
     playlistId: string,
