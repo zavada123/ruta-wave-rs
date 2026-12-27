@@ -1163,6 +1163,8 @@ export type Settings = {
 	/**  Whether the last track comes back, paused, at launch. */
 	resumeOnStart: boolean,
 	showDislikeButton: boolean,
+	/**  Whether an episode is shown as by its host, not by the channel that owns it. */
+	podcastHostAsArtist: boolean,
 	/**  Whether there is an icon by the clock; with one, closing the window leaves music on. */
 	tray: boolean,
 	/**  Whether a left click on that icon plays and pauses, instead of opening its menu. */

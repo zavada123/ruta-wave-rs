@@ -380,4 +380,7 @@ export const english = {
   Мова: 'Language',
   'Перезапустіть RutaWave, щоб застосувати мову': 'Restart RutaWave to apply the language',
   Перезапустити: 'Restart',
+  'Показувати ведучого подкасту як виконавця': 'Use the podcast host as the artist',
+  'Якщо вимкнено, показується власник каналу. Діє з наступного епізоду.':
+    'Off shows the channel owner. Applies from the next episode.',
 } as const;

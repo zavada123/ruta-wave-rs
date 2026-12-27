@@ -41,6 +41,7 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       alwaysOnTop: true,
       resumeOnStart: true,
       showDislikeButton: false,
+      podcastHostAsArtist: false,
       tray: true,
       trayClickToggles: true,
       hideFromTaskbar: false,

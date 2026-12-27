@@ -910,3 +910,25 @@ fn a_chosen_channel_is_named_when_a_signed_in_page_loads() {
     let url = address(&engine.play(video("three"), None, false, true));
     assert!(!url.contains("pageid"), "{url}");
 }
+
+#[test]
+fn an_episode_is_by_its_channel_unless_the_host_is_asked_for() {
+    let mut engine = playing();
+    let episode = |id: &str| Report::Song {
+        video_id: id.to_owned(),
+        playlist_id: None,
+        title: "Випуск".to_owned(),
+        author: "Ведучий".to_owned(),
+        seconds: Some(60.0),
+        artwork: None,
+        video_type: Some("MUSIC_VIDEO_TYPE_PODCAST_EPISODE".to_owned()),
+        owner: Some("Канал".to_owned()),
+    };
+    let artist = |engine: &Engine| engine.view().song.clone().unwrap().artist;
+
+    engine.report(from("a", episode("first")));
+    assert_eq!(artist(&engine), "Канал");
+    engine.show_host(true);
+    engine.report(from("a", episode("second")));
+    assert_eq!(artist(&engine), "Ведучий");
+}

@@ -317,6 +317,7 @@ const defaultSettings: Settings = {
   alwaysOnTop: false,
   resumeOnStart: true,
   showDislikeButton: true,
+  podcastHostAsArtist: false,
   tray: false,
   trayClickToggles: false,
   hideFromTaskbar: false,

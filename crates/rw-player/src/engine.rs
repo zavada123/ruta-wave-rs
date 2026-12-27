@@ -61,6 +61,10 @@ struct Target {
 
 /// The rules of playback.
 #[derive(Debug, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says something of its own about the page or about what was asked"
+)]
 pub struct Engine {
     view: View,
     /// The page load being listened to.
@@ -86,6 +90,8 @@ pub struct Engine {
     /// The last track the person was told about, or did not need to be.
     announced: Option<VideoId>,
     call: Call,
+    /// Whether an episode is by whoever the site names its author, not by its channel.
+    host_as_artist: bool,
     /// The brand channel the page is to act as; `None` for the personal profile.
     channel: Option<PageId>,
     untold: Untold,
@@ -115,6 +121,7 @@ impl Engine {
         let kept = std::mem::take(&mut self.kept);
         *self = Self {
             announced: self.announced.take(),
+            host_as_artist: self.host_as_artist,
             load: self.load,
             kept_revision: self.kept_revision,
             queue_revision: self.queue_revision.wrapping_add(1),
@@ -122,6 +129,11 @@ impl Engine {
             ..Self::default()
         };
         self.restore(kept);
+    }
+
+    /// Whether episodes reported from now on are by their host rather than their channel.
+    pub fn show_host(&mut self, wanted: bool) {
+        self.host_as_artist = wanted;
     }
 
     /// Which channel of the account pages loaded from now on act as; `None` for the personal
@@ -386,12 +398,10 @@ impl Engine {
                         .then(|| target.playlist.clone())
                         .flatten()
                 });
+                let by_channel =
+                    !self.host_as_artist && video_type.as_deref() == Some(PODCAST_EPISODE);
                 let artist = match owner {
-                    Some(owner)
-                        if video_type.as_deref() == Some(PODCAST_EPISODE) && !owner.is_empty() =>
-                    {
-                        owner
-                    }
+                    Some(owner) if by_channel && !owner.is_empty() => owner,
                     _ => author,
                 };
                 return self.song(Song {

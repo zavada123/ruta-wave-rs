@@ -300,6 +300,14 @@ function Playback({ settings, onChange }: PanelProps): ReactElement {
             onChange({ showDislikeButton });
           }}
         />
+        <Toggle
+          title={t('Показувати ведучого подкасту як виконавця')}
+          hint={t('Якщо вимкнено, показується власник каналу. Діє з наступного епізоду.')}
+          checked={settings.podcastHostAsArtist}
+          onChange={(podcastHostAsArtist) => {
+            onChange({ podcastHostAsArtist });
+          }}
+        />
       </div>
       <div className="group">
         <Toggle

@@ -312,6 +312,15 @@ pub(crate) fn act_as(app: &AppHandle, channel: Option<PageId>) {
     });
 }
 
+/// Says whether an episode is shown as by its host or by its channel.
+pub(crate) fn show_host(app: &AppHandle, wanted: bool) {
+    // Asks nothing of the player page, so there is nothing that can fail.
+    let _done = apply(app, |engine| {
+        engine.show_host(wanted);
+        Vec::new()
+    });
+}
+
 /// A call began or ended.
 pub(crate) fn call_changed(app: &AppHandle, on_call: bool, resume_after: bool) {
     // Without a player window there is nothing to pause or to play.
