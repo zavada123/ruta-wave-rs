@@ -38,7 +38,12 @@ const KEEP_AFTER: Duration = Duration::from_secs(1);
 
 /// The player's rules, and who is told when the state changes.
 #[derive(Default)]
-pub(crate) struct Player(Mutex<Shared>);
+pub(crate) struct Player(
+    Mutex<Shared>,
+    /// Held by whoever writes, so that an older state cannot land after a newer one. The
+    /// player itself is not held while the disk is waited for.
+    Mutex<()>,
+);
 
 #[derive(Default)]
 struct Shared {
@@ -68,7 +73,7 @@ impl Player {
     pub(crate) fn restored(kept: Kept) -> Self {
         let mut shared = Shared::default();
         shared.engine.restore(kept);
-        Self(Mutex::new(shared))
+        Self(Mutex::new(shared), Mutex::default())
     }
 }
 
@@ -506,25 +511,44 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
 async fn write_later(app: AppHandle) {
     tokio::time::sleep(KEEP_AFTER).await;
     let player = app.state::<Player>();
-    let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
-    shared.writing = false;
-    write(&app, &mut shared);
+    player
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .writing = false;
+    write(&app);
 }
 
 /// Writes what is kept, with the place in the track as it is now. For quitting.
 pub(crate) fn keep(app: &AppHandle) {
     let player = app.state::<Player>();
-    let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
-    shared.engine.keep_position();
-    write(app, &mut shared);
+    player
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .engine
+        .keep_position();
+    write(app);
 }
 
-/// The lock is held over the write, so that an older state cannot land after a newer one.
-fn write(app: &AppHandle, shared: &mut Shared) {
-    let (kept, change) = shared.engine.kept();
+fn write(app: &AppHandle) {
+    let player = app.state::<Player>();
+    let _turn = player.1.lock().unwrap_or_else(PoisonError::into_inner);
+    let (kept, change) = {
+        let shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let (kept, change) = shared.engine.kept();
+        if change == shared.written {
+            return;
+        }
+        (kept.clone(), change)
+    };
     // A failed write is tried again with the next change.
-    if change != shared.written && memory::write(app, KEPT_FILE, kept).is_ok() {
-        shared.written = change;
+    if memory::write(app, KEPT_FILE, &kept).is_ok() {
+        player
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .written = change;
     }
 }
 
