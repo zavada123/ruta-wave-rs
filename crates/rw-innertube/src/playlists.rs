@@ -1,0 +1,142 @@
+//! Changing the account's own playlists.
+
+use rw_domain::playlist::{PlaylistDraft, PlaylistRow, Privacy};
+use rw_domain::{PlaylistId, VideoId};
+use serde_json::{Value, json};
+
+use crate::client::{Client, Credentials, Error};
+use crate::json::{list, string};
+
+/// The liked songs, which are filled by liking and cannot be edited.
+const LIKED: &str = "LM";
+
+impl Client {
+    /// Makes a playlist and says which it is.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]. The playlist may exist after an [`Error::outcome_unknown`].
+    pub async fn create_playlist(
+        &self,
+        draft: &PlaylistDraft,
+        credentials: &Credentials,
+    ) -> Result<PlaylistId, Error> {
+        let answer = self
+            .change("playlist/create", creation(draft), credentials)
+            .await?;
+        string(&answer, "/playlistId")
+            .and_then(|id| id.parse().ok())
+            .ok_or(Error::Unreadable)
+    }
+
+    /// Puts tracks at the end of a playlist, leaving out those it already holds. Answers
+    /// with the places it made: none when there was nothing new.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for a list that cannot be edited.
+    pub async fn add_to_playlist(
+        &self,
+        playlist: &PlaylistId,
+        videos: &[VideoId],
+        credentials: &Credentials,
+    ) -> Result<Vec<PlaylistRow>, Error> {
+        let actions = videos.iter().map(addition).collect();
+        let answer = self.edit(playlist, actions, credentials).await?;
+        Ok(added(&answer))
+    }
+
+    /// Takes places out of a playlist.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for a list that cannot be edited.
+    pub async fn remove_from_playlist(
+        &self,
+        playlist: &PlaylistId,
+        rows: &[PlaylistRow],
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let actions = rows.iter().map(removal).collect();
+        self.edit(playlist, actions, credentials).await?;
+        Ok(())
+    }
+
+    /// All the edits go in one request, in order.
+    async fn edit(
+        &self,
+        playlist: &PlaylistId,
+        actions: Vec<Value>,
+        credentials: &Credentials,
+    ) -> Result<Value, Error> {
+        let id = editable(playlist)?;
+        let body = json!({ "playlistId": id, "actions": actions });
+        let answer = self
+            .change("browse/edit_playlist", body, credentials)
+            .await?;
+        if string(&answer, "/status") == Some("STATUS_SUCCEEDED") {
+            Ok(answer)
+        } else {
+            Err(Error::Unreadable)
+        }
+    }
+}
+
+/// The id the site edits by: a page's id without its `VL`.
+pub(crate) fn editable(playlist: &PlaylistId) -> Result<&str, Error> {
+    let id = playlist.as_str();
+    let id = id.strip_prefix("VL").unwrap_or(id);
+    if id.is_empty() || id == LIKED {
+        Err(Error::Unavailable)
+    } else {
+        Ok(id)
+    }
+}
+
+pub(crate) fn creation(draft: &PlaylistDraft) -> Value {
+    let privacy = match draft.privacy {
+        Privacy::Public => "PUBLIC",
+        Privacy::Unlisted => "UNLISTED",
+        Privacy::Private => "PRIVATE",
+    };
+    let mut body = json!({
+        "title": draft.title.as_str(),
+        "description": draft.description.as_str(),
+        "privacyStatus": privacy,
+    });
+    if !draft.video_ids.is_empty()
+        && let Some(object) = body.as_object_mut()
+    {
+        let ids: Vec<&str> = draft.video_ids.iter().map(VideoId::as_str).collect();
+        object.insert("videoIds".to_owned(), json!(ids));
+    }
+    body
+}
+
+pub(crate) fn addition(video: &VideoId) -> Value {
+    json!({
+        "action": "ACTION_ADD_VIDEO",
+        "addedVideoId": video.as_str(),
+        "dedupeOption": "DEDUPE_OPTION_SKIP",
+    })
+}
+
+pub(crate) fn removal(row: &PlaylistRow) -> Value {
+    json!({
+        "action": "ACTION_REMOVE_VIDEO",
+        "setVideoId": row.set_video_id.as_str(),
+        "removedVideoId": row.video_id.as_str(),
+    })
+}
+
+/// The places an addition made.
+pub(crate) fn added(answer: &Value) -> Vec<PlaylistRow> {
+    list(answer, "/playlistEditResults")
+        .iter()
+        .filter_map(|result| {
+            let video = string(result, "/playlistEditVideoAddedResultData/videoId")?;
+            let place = string(result, "/playlistEditVideoAddedResultData/setVideoId")?;
+            PlaylistRow::try_from((video, place)).ok()
+        })
+        .collect()
+}

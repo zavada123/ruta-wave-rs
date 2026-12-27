@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import type { MenuSubject } from './actions';
 import { useItemMenu } from './context';
+import { anchorUnder } from './place';
 
 /** The "⋯" button: the same menu as the right button, under the button itself. */
 export function MoreButton({
@@ -21,16 +22,8 @@ export function MoreButton({
       title="Інші дії"
       aria-haspopup="menu"
       onClick={(event) => {
-        const button = event.currentTarget.getBoundingClientRect();
-        open(subject, {
-          x: button.right,
-          y: button.bottom + 4,
-          above: button.top - 4,
-          alignRight: true,
-          // A click made with Enter or space counts no presses of the mouse.
-          byKeyboard: event.detail === 0,
-          opener: event.currentTarget,
-        });
+        // A click made with Enter or space counts no presses of the mouse.
+        open(subject, anchorUnder(event.currentTarget, event.detail === 0));
       }}
     >
       <Ellipsis aria-hidden />

@@ -1,8 +1,11 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 
+import { usePlaylistPrompts } from '../playlists/context';
+import type { PlaylistEdits } from '../playlists/edits';
+import type { SidebarStore } from '../playlists/useSidebarPlaylists';
 import { sectionInfo, sections, type Section } from '../sections';
-import { Playlists, type PlaylistStore } from './Playlists';
+import { Playlists } from './Playlists';
 
 interface Props {
   /** `null` while a page that belongs to no section, such as search, is shown. */
@@ -10,7 +13,8 @@ interface Props {
   /** `false` until it is known whether someone is signed in. */
   readonly ready: boolean;
   readonly signedIn: boolean;
-  readonly playlists: PlaylistStore;
+  readonly playlists: SidebarStore;
+  readonly edits: PlaylistEdits;
   /** The playlist on screen. */
   readonly openedPlaylist: string | null;
   readonly onSelect: (section: Section) => void;
@@ -19,6 +23,7 @@ interface Props {
 
 export function Sidebar(props: Props): ReactElement {
   const { selected, ready, signedIn, onSelect, onSignIn } = props;
+  const prompts = usePlaylistPrompts();
   return (
     <aside className="sidebar">
       <nav aria-label="Розділи">
@@ -44,14 +49,21 @@ export function Sidebar(props: Props): ReactElement {
       <button
         type="button"
         className="row"
+        title="Новий плейлист (Ctrl+N)"
         popoverTarget={signedIn ? undefined : 'playlist-prompt'}
-        disabled={signedIn}
+        onClick={
+          signedIn
+            ? () => {
+                prompts.create([]);
+              }
+            : undefined
+        }
       >
         <Plus aria-hidden />
         Новий плейлист
       </button>
       {signedIn ? (
-        <Playlists store={props.playlists} selected={props.openedPlaylist} />
+        <Playlists store={props.playlists} edits={props.edits} selected={props.openedPlaylist} />
       ) : !ready ? null : (
         <>
           <div className="card">

@@ -45,6 +45,12 @@ export const commands = {
 	removeFromHistory: (tokens: Token[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("remove_from_history", { tokens }, options),
 	/** Says what the account thinks of a track. */
 	rate: (videoId: VideoId, rating: Rating, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("rate", { videoId, rating }, options),
+	/** Puts tracks at the end of a playlist. */
+	playlistAdd: (playlistId: PlaylistId, videoIds: VideoId[], options?: InvokeOptions) => __TAURI_INVOKE<AddReply>("playlist_add", { playlistId, videoIds }, options),
+	/** Takes places out of a playlist. */
+	playlistRemove: (playlistId: PlaylistId, rows: PlaylistRow[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_remove", { playlistId, rows }, options),
+	/** Makes a playlist. */
+	playlistCreate: (draft: PlaylistDraft, options?: InvokeOptions) => __TAURI_INVOKE<CreateReply>("playlist_create", { draft }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -73,6 +79,17 @@ export type About = {
 	/**  The text. */
 	text: string,
 };
+
+/**  What an addition made, or why it did not happen. */
+export type AddReply = 
+/**  Done. */
+{ kind: "added"; 
+/**  The places made; none when the playlist already held everything. */
+rows: PlaylistRow[] } | 
+/**  Not done. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  An artist's page. */
 export type ArtistPage = {
@@ -193,6 +210,19 @@ export type Country = {
 
 /**  A country the charts can be shown for, as two capital letters. `ZZ` is the whole world. */
 export type CountryCode = string;
+
+/**  The playlist that was made, or why there is none to show. */
+export type CreateReply = 
+/**  Made. */
+{ kind: "created"; 
+/**  Which one it is. */
+playlistId: PlaylistId } | 
+/**  Not known to be made. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure; 
+/**  The site may have made it all the same, so asking again could make a second one. */
+mayExist: boolean };
 
 /**  An artist or an album named under a title. */
 export type Credit = {
@@ -547,8 +577,34 @@ playlistId: PlaylistId;
 /**  How to queue it, as a shuffle button says. */
 params?: Token | null };
 
+/**  What a playlist says about itself, on as many lines as it likes; it may be empty. */
+export type PlaylistDescription = string;
+
+/**  A playlist about to be made. */
+export type PlaylistDraft = {
+	/**  Its name. */
+	title: PlaylistTitle,
+	/**  What it says about itself. */
+	description: PlaylistDescription,
+	/**  Who can see it. */
+	privacy: Privacy,
+	/**  The tracks it starts with. */
+	videoIds: VideoId[],
+};
+
 /**  A playlist. */
 export type PlaylistId = string;
+
+/**  One place in a playlist. The same track has another one in every playlist. */
+export type PlaylistRow = {
+	/**  The track. */
+	videoId: VideoId,
+	/**  The place's own name, which removing it asks for. */
+	setVideoId: Token,
+};
+
+/**  The name of a playlist: 1 to 150 characters on one line, without space around them. */
+export type PlaylistTitle = string;
 
 /**  The playlists at the side of the window, or why they are not known. */
 export type PlaylistsReply = 
@@ -560,6 +616,15 @@ playlists: Item[] } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  Who can see a playlist. */
+export type Privacy = 
+/**  Anyone can find it. */
+"public" | 
+/**  Anyone with the link can see it. */
+"unlisted" | 
+/**  Only its owner. */
+"private";
 
 /**  Something to tell the person, once per number. */
 export type Problem = {

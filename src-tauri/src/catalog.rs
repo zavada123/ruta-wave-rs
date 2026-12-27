@@ -533,7 +533,7 @@ pub(crate) async fn forget_search(app: AppHandle, token: Token) -> ChangeReply {
 }
 
 /// The stored session; the library is nothing without one.
-fn session(app: &AppHandle) -> Result<Credentials, Failure> {
+pub(crate) fn session(app: &AppHandle) -> Result<Credentials, Failure> {
     auth::credentials(app)
         .map_err(|_cause| Failure::Unexpected)?
         .ok_or(Failure::SessionEnded)

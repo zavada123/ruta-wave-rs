@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import type { MenuAnchor } from './context';
+import { placeAt } from './place';
 
 /** One line of a menu: it does something, or opens a list of its own. */
 export interface Choice {
@@ -104,11 +105,7 @@ export function Popup({
     const element = menu.current;
     if (element === null) return;
     element.showPopover();
-    const { width, height } = element.getBoundingClientRect();
-    const left = at.alignRight ? at.x - width : at.x;
-    const top = at.y + height > window.innerHeight - MARGIN ? at.above - height : at.y;
-    element.style.left = `${String(Math.max(MARGIN, Math.min(left, window.innerWidth - width - MARGIN)))}px`;
-    element.style.top = `${String(Math.max(MARGIN, top))}px`;
+    placeAt(element, at);
     if (at.byKeyboard) linesOf(element)[0]?.focus();
     else element.focus();
   }, [at]);

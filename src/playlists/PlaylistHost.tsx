@@ -1,0 +1,136 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+
+import type { PlaylistDraft } from '../bindings';
+import { useOpen } from '../catalog/open';
+import type { MenuAnchor } from '../menu/context';
+import { AccountPrompt } from '../shell/AccountPrompt';
+import { AddToPlaylist } from './AddToPlaylist';
+import { PlaylistPromptsContext, type PlaylistPrompts } from './context';
+import type { PlaylistEdits } from './edits';
+import { NewPlaylistDialog } from './NewPlaylistDialog';
+import type { SidebarStore } from './useSidebarPlaylists';
+
+type Asked =
+  | { readonly kind: 'add'; readonly videoIds: readonly string[]; readonly at: MenuAnchor }
+  | { readonly kind: 'create'; readonly videoIds: readonly string[] }
+  | { readonly kind: 'prompt'; readonly reason: string };
+
+/** Each one asked for is another: what an old one still reports does not reach the new. */
+type Shown = Asked & { readonly number: number };
+
+const signInToAdd = 'Увійдіть, щоб додавати пісні в плейлисти';
+const signInToCreate = 'Увійдіть, щоб створювати плейлисти';
+
+/** Keeps the one dialog about playlists, which menus, the queue and the sidebar open. */
+export function PlaylistHost({
+  signedIn,
+  onSignIn,
+  store,
+  edits,
+  children,
+}: {
+  readonly signedIn: boolean;
+  readonly onSignIn: () => void;
+  readonly store: SidebarStore;
+  readonly edits: PlaylistEdits;
+  readonly children: ReactNode;
+}): ReactElement {
+  const open = useOpen();
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [busy, setBusy] = useState(false);
+  // What was open was about the account that is gone.
+  const [wasSignedIn, setWasSignedIn] = useState(signedIn);
+  if (signedIn !== wasSignedIn) {
+    setWasSignedIn(signedIn);
+    setShown(null);
+  }
+
+  const show = useCallback((asked: Asked) => {
+    setShown((current) => ({ ...asked, number: (current?.number ?? 0) + 1 }));
+  }, []);
+  const prompts = useMemo<PlaylistPrompts>(
+    () => ({
+      addTo(videoIds, at) {
+        show(signedIn ? { kind: 'add', videoIds, at } : { kind: 'prompt', reason: signInToAdd });
+      },
+      create(videoIds) {
+        show(signedIn ? { kind: 'create', videoIds } : { kind: 'prompt', reason: signInToCreate });
+      },
+    }),
+    [signedIn, show],
+  );
+  const close = useCallback(() => {
+    setShown(null);
+  }, []);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent): void {
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.code !== 'KeyN') return;
+      event.preventDefault();
+      if (!event.repeat) prompts.create([]);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [prompts]);
+
+  function make(draft: PlaylistDraft): void {
+    setBusy(true);
+    void edits.create(draft).then((creation) => {
+      setBusy(false);
+      // On a plain failure the dialog stays, with what was written in it.
+      if (creation.kind === 'failed') return;
+      setShown((current) => (current?.kind === 'create' ? null : current));
+      if (creation.kind !== 'created') return;
+      const { playlistId, title } = creation.playlist;
+      open({ browseId: `VL${playlistId}`, params: null }, title);
+    });
+  }
+
+  return (
+    <PlaylistPromptsContext value={prompts}>
+      {children}
+      {shown?.kind === 'add' && (
+        <AddToPlaylist
+          key={shown.number}
+          store={store}
+          edits={edits}
+          at={shown.at}
+          onPick={(playlist) => {
+            edits.add(shown.videoIds, playlist);
+            close();
+          }}
+          onNew={() => {
+            prompts.create(shown.videoIds);
+          }}
+          onClose={close}
+        />
+      )}
+      {shown?.kind === 'create' && (
+        <NewPlaylistDialog
+          key={shown.number}
+          videoIds={shown.videoIds}
+          busy={busy}
+          onCreate={make}
+          onClose={close}
+        />
+      )}
+      {shown?.kind === 'prompt' && (
+        <AccountPrompt
+          key={shown.number}
+          reason={shown.reason}
+          onSignIn={onSignIn}
+          onClose={close}
+        />
+      )}
+    </PlaylistPromptsContext>
+  );
+}

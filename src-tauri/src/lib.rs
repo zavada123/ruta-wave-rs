@@ -4,6 +4,7 @@ mod auth;
 mod catalog;
 mod ipc;
 mod player;
+mod playlists;
 
 use tauri::{Manager, WindowEvent};
 

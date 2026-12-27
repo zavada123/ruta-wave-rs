@@ -1,0 +1,127 @@
+//! Changing the account's playlists.
+
+use rw_domain::playlist::{PlaylistDraft, PlaylistRow};
+use rw_domain::{PlaylistId, VideoId};
+use rw_innertube::Client;
+use serde::Serialize;
+use specta::Type;
+use tauri::{AppHandle, Manager};
+
+use crate::catalog::{ChangeReply, Failure, session};
+
+/// Most tracks one request puts in: as many as the queue ever reports.
+const MAX_TRACKS: usize = 500;
+
+/// What an addition made, or why it did not happen.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum AddReply {
+    /// Done.
+    Added {
+        /// The places made; none when the playlist already held everything.
+        rows: Vec<PlaylistRow>,
+    },
+    /// Not done.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// The playlist that was made, or why there is none to show.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub(crate) enum CreateReply {
+    /// Made.
+    Created {
+        /// Which one it is.
+        playlist_id: PlaylistId,
+    },
+    /// Not known to be made.
+    Failed {
+        /// Why.
+        reason: Failure,
+        /// The site may have made it all the same, so asking again could make a second one.
+        may_exist: bool,
+    },
+}
+
+/// Puts tracks at the end of a playlist.
+#[tauri::command]
+pub(crate) async fn playlist_add(
+    app: AppHandle,
+    playlist_id: PlaylistId,
+    video_ids: Vec<VideoId>,
+) -> AddReply {
+    if !(1..=MAX_TRACKS).contains(&video_ids.len()) {
+        return AddReply::Failed {
+            reason: Failure::Unexpected,
+        };
+    }
+    let client = app.state::<Client>();
+    let outcome: Result<Vec<PlaylistRow>, Failure> = async {
+        let session = session(&app)?;
+        Ok(client
+            .add_to_playlist(&playlist_id, &video_ids, &session)
+            .await?)
+    }
+    .await;
+    match outcome {
+        Ok(rows) => AddReply::Added { rows },
+        Err(reason) => AddReply::Failed { reason },
+    }
+}
+
+/// Takes places out of a playlist.
+#[tauri::command]
+pub(crate) async fn playlist_remove(
+    app: AppHandle,
+    playlist_id: PlaylistId,
+    rows: Vec<PlaylistRow>,
+) -> ChangeReply {
+    if !(1..=MAX_TRACKS).contains(&rows.len()) {
+        return ChangeReply::Failed {
+            reason: Failure::Unexpected,
+        };
+    }
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client
+            .remove_from_playlist(&playlist_id, &rows, &session)
+            .await?)
+    }
+    .await;
+    outcome.into()
+}
+
+/// Makes a playlist.
+#[tauri::command]
+pub(crate) async fn playlist_create(app: AppHandle, draft: PlaylistDraft) -> CreateReply {
+    let failed = |reason| CreateReply::Failed {
+        reason,
+        may_exist: false,
+    };
+    if draft.video_ids.len() > MAX_TRACKS {
+        return failed(Failure::Unexpected);
+    }
+    let session = match session(&app) {
+        Ok(session) => session,
+        Err(reason) => return failed(reason),
+    };
+    match app
+        .state::<Client>()
+        .create_playlist(&draft, &session)
+        .await
+    {
+        Ok(playlist_id) => CreateReply::Created { playlist_id },
+        Err(error) => CreateReply::Failed {
+            may_exist: error.outcome_unknown(),
+            reason: error.into(),
+        },
+    }
+}

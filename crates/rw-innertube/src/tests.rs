@@ -12,10 +12,12 @@ use rw_domain::catalog::{
     Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Rating, Results, SearchKind,
     SearchPage, SearchSection, Shelf, Suggestions, Target, Token,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::next::{self, Words};
-use crate::{entity, library, page, search};
+use crate::{Error, entity, library, page, playlists, search};
+use rw_domain::PlaylistId;
+use rw_domain::playlist::{PlaylistDescription, PlaylistDraft, Privacy};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -886,4 +888,78 @@ fn a_queue_request_names_its_tracks_in_order() {
     let queued: Vec<&str> = queued.iter().map(rw_domain::VideoId::as_str).collect();
     assert_eq!(queued, ["one", "two"]);
     assert!(next::queued_tracks(&answer("{}")).is_empty());
+}
+
+#[test]
+fn a_new_playlist_is_asked_for_with_what_was_written() {
+    let mut draft = PlaylistDraft {
+        title: "  Дорога  ".to_owned().try_into().unwrap(),
+        description: PlaylistDescription::default(),
+        privacy: Privacy::Unlisted,
+        video_ids: Vec::new(),
+    };
+    assert_eq!(
+        playlists::creation(&draft),
+        json!({ "title": "Дорога", "description": "", "privacyStatus": "UNLISTED" })
+    );
+    draft.video_ids = vec!["one".parse().unwrap()];
+    assert_eq!(
+        playlists::creation(&draft).get("videoIds"),
+        Some(&json!(["one"]))
+    );
+}
+
+#[test]
+fn tracks_go_in_without_doubles_and_come_out_by_their_place() {
+    assert_eq!(
+        playlists::addition(&"one".parse().unwrap()),
+        json!({
+            "action": "ACTION_ADD_VIDEO",
+            "addedVideoId": "one",
+            "dedupeOption": "DEDUPE_OPTION_SKIP",
+        })
+    );
+    let added = playlists::added(&answer(
+        r#"{"status":"STATUS_SUCCEEDED","playlistEditResults":[
+            {"playlistEditVideoAddedResultData":{"videoId":"one","setVideoId":"56B44F6D10557CC6"}},
+            {"somethingElse":{}},
+            {"playlistEditVideoAddedResultData":{"videoId":"two"}}
+        ]}"#,
+    ));
+    let [row] = added.as_slice() else {
+        panic!("one place was made");
+    };
+    assert_eq!(
+        playlists::removal(row),
+        json!({
+            "action": "ACTION_REMOVE_VIDEO",
+            "setVideoId": "56B44F6D10557CC6",
+            "removedVideoId": "one",
+        })
+    );
+    assert!(playlists::added(&answer(r#"{"status":"STATUS_SUCCEEDED"}"#)).is_empty());
+}
+
+#[test]
+fn the_liked_songs_are_not_edited_and_a_page_id_loses_its_prefix() {
+    let id = |text: &str| text.parse::<PlaylistId>().unwrap();
+    assert_eq!(playlists::editable(&id("VLPL123")), Ok("PL123"));
+    assert_eq!(playlists::editable(&id("PL123")), Ok("PL123"));
+    for refused in ["LM", "VLLM", "VL"] {
+        assert_eq!(
+            playlists::editable(&id(refused)),
+            Err(Error::Unavailable),
+            "{refused}"
+        );
+    }
+}
+
+#[test]
+fn only_a_change_with_no_clear_answer_may_have_happened() {
+    for may in [Error::Network, Error::Status(503), Error::Unreadable] {
+        assert!(may.outcome_unknown(), "{may:?}");
+    }
+    for surely_not in [Error::Status(400), Error::Unauthorized, Error::Unavailable] {
+        assert!(!surely_not.outcome_unknown(), "{surely_not:?}");
+    }
 }

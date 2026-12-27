@@ -74,6 +74,27 @@ export class PageStore<R, D> {
       });
   }
 
+  /** Asks again for a page already asked for, keeping what is shown until the answer comes. */
+  refresh(request: R): void {
+    const key = JSON.stringify(request);
+    const page = this.#pages.get(key);
+    if (page === undefined) return;
+    if (page.status !== 'loaded') {
+      this.reload(request);
+      return;
+    }
+    const pending: PageState<D> = { ...page, more: 'idle' };
+    this.#set(key, pending);
+    void this.#source
+      .first(request)
+      .catch(unexpected<D>)
+      .then((answer) => {
+        // On a failure what was there stays.
+        if (this.#pages.get(key) !== pending || answer.kind !== 'loaded') return;
+        this.#set(key, { status: 'loaded', data: answer.data, next: answer.next, more: 'idle' });
+      });
+  }
+
   loadMore(request: R): void {
     const key = JSON.stringify(request);
     const page = this.#pages.get(key);

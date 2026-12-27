@@ -32,7 +32,8 @@ const MOBILE_USER_AGENT: &str =
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(20);
-/// Reads are tried this often; nothing here changes data.
+/// How often a read is tried. A change is sent once: sent again after a lost answer, it
+/// could make a second playlist or flip a choice back.
 const ATTEMPTS: u32 = 3;
 const RETRY_DELAY: Duration = Duration::from_millis(500);
 
@@ -57,6 +58,17 @@ pub enum Error {
     /// Private, deleted or never there.
     #[error("this page is not available")]
     Unavailable,
+}
+
+impl Error {
+    /// Whether a change that failed this way may still have reached the site.
+    #[must_use]
+    pub const fn outcome_unknown(self) -> bool {
+        matches!(
+            self,
+            Self::Network | Self::Status(500..=599) | Self::TooLarge | Self::Unreadable
+        )
+    }
 }
 
 /// The cookies of a signed-in session. Its `Debug` output hides them.
@@ -257,7 +269,7 @@ impl Client {
             Rating::Indifferent => "like/removelike",
         };
         let body = json!({ "target": { "videoId": video_id.as_str() } });
-        self.post(endpoint, body, Some(credentials)).await?;
+        self.change(endpoint, body, credentials).await?;
         Ok(())
     }
 
@@ -289,7 +301,7 @@ impl Client {
     async fn feedback(&self, tokens: &[Token], credentials: &Credentials) -> Result<(), Error> {
         let tokens: Vec<&str> = tokens.iter().map(Token::as_str).collect();
         let body = json!({ "feedbackTokens": tokens });
-        let answer = self.post("feedback", body, Some(credentials)).await?;
+        let answer = self.change("feedback", body, credentials).await?;
         let done = answer
             .get("feedbackResponses")
             .and_then(Value::as_array)
@@ -552,8 +564,28 @@ impl Client {
     async fn post(
         &self,
         endpoint: &str,
+        body: Value,
+        credentials: Option<&Credentials>,
+    ) -> Result<Value, Error> {
+        self.ask(endpoint, body, credentials, ATTEMPTS).await
+    }
+
+    /// Asks the site to change something of the account's. Never sent again.
+    pub(crate) async fn change(
+        &self,
+        endpoint: &str,
+        body: Value,
+        credentials: &Credentials,
+    ) -> Result<Value, Error> {
+        self.ask(endpoint, body, Some(credentials), 1).await
+    }
+
+    async fn ask(
+        &self,
+        endpoint: &str,
         mut body: Value,
         credentials: Option<&Credentials>,
+        attempts: u32,
     ) -> Result<Value, Error> {
         let version = self.version().await.to_owned();
         insert_value(
@@ -575,7 +607,7 @@ impl Client {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs());
         let headers = headers(credentials, visitor.as_deref(), now).ok_or(Error::Unauthorized)?;
-        let answer = self.send(endpoint, &headers, &body).await?;
+        let answer = self.send(endpoint, &headers, &body, attempts).await?;
         if credentials.is_none() {
             self.remember_visitor(&answer);
         }
@@ -600,7 +632,7 @@ impl Client {
             reqwest::header::USER_AGENT,
             HeaderValue::from_static(MOBILE_USER_AGENT),
         );
-        self.send(endpoint, &headers, &body).await
+        self.send(endpoint, &headers, &body, ATTEMPTS).await
     }
 
     async fn send(
@@ -608,6 +640,7 @@ impl Client {
         endpoint: &str,
         headers: &HeaderMap,
         body: &Value,
+        attempts: u32,
     ) -> Result<Value, Error> {
         let url = format!("{SITE}/youtubei/v1/{endpoint}?prettyPrint=false");
         let payload = body.to_string();
@@ -623,7 +656,7 @@ impl Client {
                 Err(_) => Err(Error::Network),
             };
             match outcome {
-                Err(Error::Network | Error::Status(500..=599)) if attempt < ATTEMPTS => {
+                Err(Error::Network | Error::Status(500..=599)) if attempt < attempts => {
                     tokio::time::sleep(RETRY_DELAY * attempt).await;
                     attempt += 1;
                 }

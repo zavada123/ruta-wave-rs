@@ -107,6 +107,7 @@ test('the right button on a song opens its menu, with the queue locked until som
     'Увімкнути радіо',
     'Відтворити наступним',
     'Додати в чергу',
+    'Додати в плейлист…',
     'Перейти до виконавця',
     'Копіювати посилання',
   ]);
@@ -290,6 +291,7 @@ test('a queue row can be moved up or taken out, the playing one cannot', async (
 
   await rows.nth(0).click({ button: 'right' });
   await expect(menu(page).getByRole('menuitem')).toHaveText([
+    'Додати в плейлист…',
     'Перейти до альбому',
     'Перейти до виконавця',
     'Подобається',
@@ -341,6 +343,7 @@ test('the bar has a menu for the playing song, with its pages', async ({ page })
   await bar.getByRole('button', { name: 'Інші дії' }).click();
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'Увімкнути радіо',
+    'Додати в плейлист…',
     'Перейти до альбому',
     'Перейти до виконавця',
     'Копіювати посилання',
@@ -372,6 +375,7 @@ test('a submenu opens and closes with the arrows', async ({ page }) => {
     .getByRole('button', { name: 'Інші дії' })
     .focus();
   await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(item(page, 'Перейти до виконавця')).toBeFocused();

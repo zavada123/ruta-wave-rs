@@ -7,13 +7,66 @@ import { ChipRow } from '../catalog/ChipRow';
 import { useOpen } from '../catalog/open';
 import type { PageState } from '../catalog/pageStore';
 import { Empty } from '../catalog/states';
-import { useContextMenu } from '../menu/context';
+import { useContextMenu, type MenuAnchor } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
+import { anchorUnder } from '../menu/place';
+import { Popup } from '../menu/Popup';
+import { usePlaylistPrompts } from '../playlists/context';
 import { usePickedKey } from '../usePickedKey';
 import { usePlayer, usePlayerStore } from './context';
 import { itemOfEntry } from './items';
 import { PanelSkeleton } from './Panel';
 import { PlayMark } from './PlayMark';
+
+/** Keeps the queue: in a new playlist, or in one there is. */
+function SaveQueue(): ReactElement {
+  const queue = usePlayer((snapshot) => snapshot.queue);
+  const playlists = usePlaylistPrompts();
+  const [at, setAt] = useState<MenuAnchor | null>(null);
+  const videoIds = queue.entries.map((entry) => entry.videoId);
+  return (
+    <>
+      <button
+        type="button"
+        className="pill queue-save"
+        aria-label="Зберегти чергу як плейлист"
+        title="Зберегти чергу як плейлист"
+        aria-haspopup="menu"
+        onClick={(event) => {
+          const anchor = anchorUnder(event.currentTarget, event.detail === 0);
+          setAt((current) => (current === null ? anchor : null));
+        }}
+      >
+        Зберегти
+      </button>
+      {at !== null && (
+        <Popup
+          label="Зберегти чергу"
+          at={at}
+          onClose={() => {
+            setAt(null);
+          }}
+          choices={[
+            {
+              key: 'new',
+              label: 'Новий плейлист…',
+              run: () => {
+                playlists.create(videoIds);
+              },
+            },
+            {
+              key: 'add',
+              label: 'Додати в плейлист…',
+              run: () => {
+                playlists.addTo(videoIds, at);
+              },
+            },
+          ]}
+        />
+      )}
+    </>
+  );
+}
 
 /** Where the queue plays from. */
 function Source({
@@ -30,7 +83,7 @@ function Source({
   if (name === null) return null;
   const source = details?.source ?? null;
   return (
-    <div className="queue-head">
+    <div className="queue-source">
       <p className="queue-caption">Грає з</p>
       {source === null ? (
         <p className="queue-name">{name}</p>
@@ -228,7 +281,10 @@ export function UpNext({
   const empty = usePlayer((snapshot) => snapshot.queue.entries.length === 0);
   return (
     <>
-      <Source state={state} />
+      <div className="queue-head">
+        <Source state={state} />
+        {!empty && <SaveQueue />}
+      </div>
       <Selections state={state} />
       {!empty ? (
         <QueueList />

@@ -16,7 +16,7 @@ import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
-import { librarySource, playlistsSource } from './library/source';
+import { librarySource, playlistsSource, sidebar as sidebarList } from './library/source';
 import { MenuHost } from './menu/MenuHost';
 import {
   canGoBack,
@@ -27,6 +27,8 @@ import {
   type PlayerTab,
 } from './navigation';
 import { PlayerContext } from './player/context';
+import { PlaylistEdits } from './playlists/edits';
+import { PlaylistHost } from './playlists/PlaylistHost';
 import { PlayerBar } from './player/PlayerBar';
 import { PlayerPage } from './player/PlayerPage';
 import { PlayerStore } from './player/store';
@@ -64,6 +66,15 @@ export function App(): ReactElement {
   const [player] = useState(() => new PlayerStore());
   const [history] = useState(() => new HistoryStore(player.notices));
   const [tracks] = useState(trackStores);
+  const [edits] = useState(
+    () =>
+      new PlaylistEdits(player.notices, (playlistId) => {
+        playlists.refresh(sidebarList);
+        libraries.clear();
+        // The playlist's own page, if it was opened before, is no longer what the site has.
+        entities.refresh({ browseId: `VL${playlistId}`, params: null });
+      }),
+  );
   useShortcuts(dispatch, searchRef, player.notices);
   usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
@@ -92,13 +103,14 @@ export function App(): ReactElement {
     libraries.clear();
     playlists.clear();
     history.clear();
+    edits.clear();
     player.ratings.clear();
     // What was waiting to be done was meant for the account that is gone.
     player.notices.drop();
     tracks.details.clear();
     tracks.lyrics.clear();
     tracks.related.clear();
-  }, [signedIn, pages, searches, entities, libraries, playlists, history, player, tracks]);
+  }, [signedIn, pages, searches, entities, libraries, playlists, history, edits, player, tracks]);
 
   const open = useCallback((target: BrowseTarget, title: string) => {
     dispatch({ type: 'open', route: { kind: 'browse', target, title } });
@@ -116,113 +128,116 @@ export function App(): ReactElement {
   return (
     <PlayerContext value={player}>
       <OpenContext value={open}>
-        <MenuHost
-          signedIn={signedIn}
-          onSignIn={signIn}
-          onOpenPlayer={() => {
-            if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
-          }}
-        >
-          <div className="shell" data-sidebar={sidebar.visible}>
-            <TopBar
-              account={account}
-              section={navigation.section}
-              sidebarVisible={sidebar.visible}
-              canGoBack={canGoBack(navigation)}
-              canGoForward={canGoForward(navigation)}
-              searchRef={searchRef}
-              shownQuery={route?.kind === 'search' ? route.query : ''}
-              place={JSON.stringify([navigation.section, route])}
-              onToggleSidebar={sidebar.toggle}
-              onSelectSection={selectSection}
-              onBack={() => {
-                dispatch({ type: 'back' });
-              }}
-              onForward={() => {
-                dispatch({ type: 'forward' });
-              }}
-              onSearch={(query) => {
-                dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
-              }}
-              onSignIn={signIn}
-              onSignOut={signOut}
-            />
-            {sidebar.visible && (
-              <Sidebar
-                // One thing is marked: the playlist on screen, or else the section.
-                selected={
-                  route?.kind === 'search' || (signedIn && openedPlaylist !== null)
-                    ? null
-                    : navigation.section
-                }
-                ready={account.status !== 'checking'}
-                signedIn={signedIn}
-                playlists={playlists}
-                openedPlaylist={openedPlaylist}
-                onSelect={selectSection}
+        <PlaylistHost signedIn={signedIn} onSignIn={signIn} store={playlists} edits={edits}>
+          <MenuHost
+            signedIn={signedIn}
+            onSignIn={signIn}
+            onOpenPlayer={() => {
+              if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
+            }}
+          >
+            <div className="shell" data-sidebar={sidebar.visible}>
+              <TopBar
+                account={account}
+                section={navigation.section}
+                sidebarVisible={sidebar.visible}
+                canGoBack={canGoBack(navigation)}
+                canGoForward={canGoForward(navigation)}
+                searchRef={searchRef}
+                shownQuery={route?.kind === 'search' ? route.query : ''}
+                place={JSON.stringify([navigation.section, route])}
+                onToggleSidebar={sidebar.toggle}
+                onSelectSection={selectSection}
+                onBack={() => {
+                  dispatch({ type: 'back' });
+                }}
+                onForward={() => {
+                  dispatch({ type: 'forward' });
+                }}
+                onSearch={(query) => {
+                  dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
+                }}
                 onSignIn={signIn}
+                onSignOut={signOut}
               />
-            )}
-            <main
-              ref={contentRef}
-              onScroll={rememberScroll}
-              className="content"
-              inert={navigation.playerPage.open}
-            >
-              <div className="column">
-                <Page
-                  section={navigation.section}
-                  route={route}
+              {sidebar.visible && (
+                <Sidebar
+                  // One thing is marked: the playlist on screen, or else the section.
+                  selected={
+                    route?.kind === 'search' || (signedIn && openedPlaylist !== null)
+                      ? null
+                      : navigation.section
+                  }
                   ready={account.status !== 'checking'}
                   signedIn={signedIn}
-                  pages={pages}
-                  searches={searches}
-                  entities={entities}
-                  libraries={libraries}
-                  history={history}
-                  onHistory={() => {
-                    dispatch({ type: 'open', route: { kind: 'history' } });
-                  }}
-                  onBack={() => {
-                    dispatch({ type: 'back' });
-                  }}
-                  homeFilter={homeFilter}
-                  country={country}
-                  onChip={setHomeFilter}
-                  onCountry={setCountry}
-                  onFilter={(filter) => {
-                    if (route?.kind !== 'search') return;
-                    dispatch({ type: 'replace', route: { ...route, filter } });
-                  }}
-                  onSearch={(query, filter) => {
-                    dispatch({ type: 'open', route: { kind: 'search', query, filter } });
-                  }}
+                  playlists={playlists}
+                  edits={edits}
+                  openedPlaylist={openedPlaylist}
+                  onSelect={selectSection}
                   onSignIn={signIn}
                 />
-              </div>
-            </main>
-            <PlayerPage
-              open={navigation.playerPage.open}
-              tab={navigation.playerPage.tab}
-              stores={tracks}
-              onTab={(tab: PlayerTab) => {
-                dispatch({ type: 'playerTab', tab });
-              }}
-              onClose={closePlayer}
-            />
-            <PlayerBar
-              pageOpen={navigation.playerPage.open}
-              pageTab={navigation.playerPage.tab}
-              stores={tracks}
-              signedIn={signedIn}
-              onSignIn={signIn}
-              onTogglePage={(tab) => {
-                dispatch({ type: 'togglePlayer', tab });
-              }}
-            />
-            <Toasts account={account} onDismiss={dismissNotice} />
-          </div>
-        </MenuHost>
+              )}
+              <main
+                ref={contentRef}
+                onScroll={rememberScroll}
+                className="content"
+                inert={navigation.playerPage.open}
+              >
+                <div className="column">
+                  <Page
+                    section={navigation.section}
+                    route={route}
+                    ready={account.status !== 'checking'}
+                    signedIn={signedIn}
+                    pages={pages}
+                    searches={searches}
+                    entities={entities}
+                    libraries={libraries}
+                    history={history}
+                    onHistory={() => {
+                      dispatch({ type: 'open', route: { kind: 'history' } });
+                    }}
+                    onBack={() => {
+                      dispatch({ type: 'back' });
+                    }}
+                    homeFilter={homeFilter}
+                    country={country}
+                    onChip={setHomeFilter}
+                    onCountry={setCountry}
+                    onFilter={(filter) => {
+                      if (route?.kind !== 'search') return;
+                      dispatch({ type: 'replace', route: { ...route, filter } });
+                    }}
+                    onSearch={(query, filter) => {
+                      dispatch({ type: 'open', route: { kind: 'search', query, filter } });
+                    }}
+                    onSignIn={signIn}
+                  />
+                </div>
+              </main>
+              <PlayerPage
+                open={navigation.playerPage.open}
+                tab={navigation.playerPage.tab}
+                stores={tracks}
+                onTab={(tab: PlayerTab) => {
+                  dispatch({ type: 'playerTab', tab });
+                }}
+                onClose={closePlayer}
+              />
+              <PlayerBar
+                pageOpen={navigation.playerPage.open}
+                pageTab={navigation.playerPage.tab}
+                stores={tracks}
+                signedIn={signedIn}
+                onSignIn={signIn}
+                onTogglePage={(tab) => {
+                  dispatch({ type: 'togglePlayer', tab });
+                }}
+              />
+              <Toasts account={account} onDismiss={dismissNotice} />
+            </div>
+          </MenuHost>
+        </PlaylistHost>
       </OpenContext>
     </PlayerContext>
   );

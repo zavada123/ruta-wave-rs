@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 
 import type { Shelf } from '../bindings';
 import { Card } from './Card';
@@ -163,10 +163,18 @@ export function RowList({
   );
 }
 
-export function CardGrid({ items }: { readonly items: Shelf['items'] }): ReactElement {
+export function CardGrid({
+  items,
+  lead = null,
+}: {
+  readonly items: Shelf['items'];
+  /** A card of the app's own before the site's. */
+  readonly lead?: ReactNode;
+}): ReactElement {
   return (
     <div className="fit">
       <ul className="grid cards">
+        {lead}
         {items.map((item, index) => (
           <Card key={itemKey(item, index)} item={item} />
         ))}

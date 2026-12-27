@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useState, type ReactElement, type ReactNode } from 'react';
 
 import { useOpen } from '../catalog/open';
 import type { PlayRequest } from '../bindings';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { signInToRate } from '../player/rating';
 import { chosenOf } from '../player/store';
+import { usePlaylistPrompts } from '../playlists/context';
+import { AccountPrompt } from '../shell/AccountPrompt';
 import {
   actionsFor,
   actionTitles,
@@ -44,6 +46,7 @@ function ItemMenu({
 }): ReactElement {
   const store = usePlayerStore();
   const openPage = useOpen();
+  const playlists = usePlaylistPrompts();
   // The queue can be changed only when there is one, and not during an advertisement.
   const locked = usePlayer(
     (snapshot) => (snapshot.view?.song ?? null) === null || snapshot.view?.ad === true,
@@ -103,6 +106,9 @@ function ItemMenu({
         break;
       case 'addToQueue':
         add(false);
+        break;
+      case 'addToPlaylist':
+        if ('videoId' in target) playlists.addTo([target.videoId], at);
         break;
       case 'removeFromQueue':
       case 'removeFromHistory':
@@ -165,44 +171,6 @@ function ItemMenu({
     .map(choiceOf);
 
   return <Popup label={item.title} choices={choices} at={at} onClose={onClose} />;
-}
-
-/** The sign-in offer of an action that needs an account. */
-function AccountPrompt({
-  reason,
-  onSignIn,
-  onClose,
-}: {
-  readonly reason: string;
-  readonly onSignIn: () => void;
-  readonly onClose: () => void;
-}): ReactElement {
-  const prompt = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    prompt.current?.showPopover();
-  }, []);
-  return (
-    <div
-      className="menu menu-prompt"
-      popover="auto"
-      ref={prompt}
-      onToggle={(event) => {
-        if (event.newState === 'closed') onClose();
-      }}
-    >
-      <p>{reason}</p>
-      <button
-        type="button"
-        className="pill prominent"
-        onClick={() => {
-          onClose();
-          onSignIn();
-        }}
-      >
-        Увійти
-      </button>
-    </div>
-  );
 }
 
 /** Keeps the one menu of the app, which rows, cards and the bar open. */

@@ -1,4 +1,4 @@
-import { History, Play, Shuffle } from 'lucide-react';
+import { History, Play, Plus, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
 
 import { commands, type Item, type LibraryPage, type LibrarySection } from '../bindings';
@@ -11,6 +11,7 @@ import { matches } from '../entity/filter';
 import { TrackList } from '../entity/TrackList';
 import { usePlayerStore } from '../player/context';
 import { requestOfWatch } from '../player/items';
+import { usePlaylistPrompts } from '../playlists/context';
 import { useStored } from '../useStored';
 import { isLiked, likedBrowseId, likedMusic, likedPlaylistId, likedTitle } from './liked';
 import { localOrders, ordered, reorder } from './order';
@@ -158,7 +159,10 @@ function Contents({
       ) : section === 'artists' || section === 'subscriptions' ? (
         <RowList items={shown} density="detailed" />
       ) : (
-        <CardGrid items={shown} />
+        <CardGrid
+          items={shown}
+          lead={section === 'playlists' && filter.trim() === '' ? <NewPlaylistCard /> : null}
+        />
       )}
       {nothing && <p className="empty-note">{empty}</p>}
     </>
@@ -229,6 +233,26 @@ function Part({
         </>
       )}
     </div>
+  );
+}
+
+/** The first card among the playlists. */
+function NewPlaylistCard(): ReactElement {
+  const prompts = usePlaylistPrompts();
+  return (
+    <li className="card-item new-card">
+      <button
+        type="button"
+        onClick={() => {
+          prompts.create([]);
+        }}
+      >
+        <span className="new-card-art">
+          <Plus aria-hidden />
+        </span>
+        <span className="title">Новий плейлист</span>
+      </button>
+    </li>
   );
 }
 

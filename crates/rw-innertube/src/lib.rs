@@ -9,6 +9,7 @@ mod json;
 mod library;
 mod next;
 mod page;
+mod playlists;
 mod search;
 #[cfg(test)]
 mod tests;

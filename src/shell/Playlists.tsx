@@ -5,16 +5,15 @@ import type { Item } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
 import { pageOf } from '../catalog/items';
 import { useOpen, type OpenPage } from '../catalog/open';
-import type { PageStore } from '../catalog/pageStore';
-import { usePage } from '../catalog/usePage';
 import { isLiked, likedMusic } from '../library/liked';
 import { useContextMenu } from '../menu/context';
 import { sidebar } from '../library/source';
-
-export type PlaylistStore = PageStore<typeof sidebar, Item[]>;
+import type { PlaylistEdits } from '../playlists/edits';
+import { useSidebarPlaylists, type SidebarStore } from '../playlists/useSidebarPlaylists';
 
 interface Props {
-  readonly store: PlaylistStore;
+  readonly store: SidebarStore;
+  readonly edits: PlaylistEdits;
   /** The playlist on screen. */
   readonly selected: string | null;
 }
@@ -78,8 +77,8 @@ function PlaylistRow({
 }
 
 /** The account's playlists, the liked songs always first. */
-export function Playlists({ store, selected }: Props): ReactElement {
-  const state = usePage(store, sidebar);
+export function Playlists({ store, edits, selected }: Props): ReactElement {
+  const state = useSidebarPlaylists(store, edits);
   const onOpen = useOpen();
   if (state.status === 'loading') {
     return (

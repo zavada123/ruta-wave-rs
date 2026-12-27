@@ -4,6 +4,8 @@ import path from 'node:path';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 import type {
+  AddReply,
+  CreateReply,
   Entity,
   Failure,
   HistoryDay,
@@ -194,6 +196,9 @@ interface Options {
   readonly removalFailure?: Failure;
   /** Fails the request to add to the queue. */
   readonly enqueueFailure?: Failure;
+  /** What adding to a playlist answers, and making one. */
+  readonly added?: AddReply;
+  readonly created?: CreateReply;
   /** Fails the request to rate a track. */
   readonly rateFailure?: Failure;
   /** Fails the request to forget a past search. */
@@ -307,6 +312,20 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.rateFailure === undefined
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.rateFailure };
+        case 'playlist_add':
+          return (
+            options.added ??
+            ({
+              kind: 'added',
+              rows: [{ videoId: 'added', setVideoId: '56B44F6D10557CC6' }],
+            } satisfies AddReply)
+          );
+        case 'playlist_remove':
+          return { kind: 'done' };
+        case 'playlist_create':
+          return (
+            options.created ?? ({ kind: 'created', playlistId: 'PLnew' } satisfies CreateReply)
+          );
         case 'player_enqueue':
           return options.enqueueFailure === undefined
             ? { kind: 'done' }

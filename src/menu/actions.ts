@@ -21,6 +21,7 @@ export type MenuAction =
   | 'startRadio'
   | 'playNext'
   | 'addToQueue'
+  | 'addToPlaylist'
   | 'removeFromQueue'
   | 'removeFromHistory'
   | 'goToAlbum'
@@ -37,6 +38,7 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   startRadio: 'Увімкнути радіо',
   playNext: 'Відтворити наступним',
   addToQueue: 'Додати в чергу',
+  addToPlaylist: 'Додати в плейлист…',
   removeFromQueue: 'Прибрати з черги',
   removeFromHistory: 'Прибрати з історії',
   goToAlbum: 'Перейти до альбому',
@@ -70,17 +72,20 @@ function goingTo(item: Item): MenuAction[] {
 }
 
 function ofSong({ item, place, remove, playNext }: MenuSubject): MenuAction[] {
-  if (place === 'playerBar') return ['startRadio', ...goingTo(item)];
+  if (place === 'playerBar') return ['startRadio', 'addToPlaylist', ...goingTo(item)];
   if (place === 'queueRow') {
     return [
       ...(playNext !== undefined && item.available ? (['playNext'] as const) : []),
       ...(remove !== undefined ? (['removeFromQueue'] as const) : []),
+      ...(item.available ? (['addToPlaylist'] as const) : []),
       ...goingTo(item),
       'like',
     ];
   }
   return [
-    ...(item.available ? (['play', 'startRadio', 'playNext', 'addToQueue'] as const) : []),
+    ...(item.available
+      ? (['play', 'startRadio', 'playNext', 'addToQueue', 'addToPlaylist'] as const)
+      : []),
     ...(place === 'historyRow' && remove !== undefined ? (['removeFromHistory'] as const) : []),
     ...goingTo(item),
   ];

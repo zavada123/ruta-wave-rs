@@ -1638,9 +1638,26 @@ h2 {
 
 .queue-head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.queue-head:empty {
+  display: none;
+}
+
+.queue-source {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
   gap: 2px;
+}
+
+.queue-save {
+  flex: none;
+  margin-left: auto;
 }
 
 .queue-caption {
@@ -2040,4 +2057,163 @@ h2 {
 
 .card-item[data-artist='true'] .card-more {
   border-radius: 50%;
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 8px;
+  background: var(--theme-base);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.field:focus-visible,
+.field:focus {
+  border-color: var(--stroke-focus);
+  outline: none;
+}
+
+textarea.field {
+  resize: vertical;
+}
+
+.add-to {
+  box-sizing: border-box;
+  width: 276px;
+}
+
+.add-to:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.add-to-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-to-line:hover,
+.add-to-line:focus-visible {
+  background: var(--surface-fill);
+}
+
+.add-to-line svg {
+  width: 16px;
+  height: 16px;
+}
+
+.add-to-new {
+  font-weight: 500;
+}
+
+/* A fixed height: the popover does not move while the list is searched. */
+.add-to-list {
+  display: flex;
+  flex-direction: column;
+  height: 240px;
+  overflow-y: auto;
+}
+
+.add-to-list p {
+  padding: 8px;
+  color: var(--text-secondary);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  padding: 24px;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog h2 {
+  font-size: 20px;
+}
+
+.dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.dialog .field {
+  font-size: 14px;
+}
+
+.field-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-hint span:last-child {
+  margin-left: auto;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.new-card button {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  text-align: left;
+}
+
+.new-card-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--surface-fill);
+}
+
+.new-card button:hover .new-card-art,
+.new-card button:focus-visible .new-card-art {
+  background: var(--surface-raised);
+}
+
+.new-card-art svg {
+  width: 40px;
+  height: 40px;
 }

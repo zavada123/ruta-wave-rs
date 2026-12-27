@@ -24,8 +24,9 @@ function panel(page: Page) {
   return page.getByRole('tabpanel');
 }
 
+/** The titles of the site's cards: not of the one that makes a playlist. */
 function cards(page: Page) {
-  return panel(page).locator('.card-item .title');
+  return panel(page).locator('.card-item:not(.new-card) .title');
 }
 
 async function openLibrary(page: Page): Promise<void> {
@@ -74,6 +75,8 @@ test('the library has its parts, and remembers the one looked at', async ({ page
   await openLibrary(page);
   await expect(tab(page, 'Плейлисти')).toHaveAttribute('aria-selected', 'true');
   await expect(cards(page).first()).toHaveText('Вподобана музика');
+  // Before them stands the card that makes another.
+  await expect(panel(page).locator('.card-item').first()).toHaveText('Новий плейлист');
 
   await tab(page, 'Плейлисти').focus();
   await page.keyboard.press('ArrowRight');
