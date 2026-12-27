@@ -770,3 +770,129 @@ fn the_track_of_the_last_launch_is_not_news() {
     ));
     assert!(engine.announce().is_none());
 }
+
+fn report_playing(engine: &mut Engine, doc: &str) -> Vec<Effect> {
+    engine.report(from(
+        doc,
+        Report::Playback {
+            paused: false,
+            time: 1.0,
+        },
+    ))
+}
+
+fn report_paused(engine: &mut Engine, doc: &str) -> Vec<Effect> {
+    engine.report(from(
+        doc,
+        Report::Playback {
+            paused: true,
+            time: 1.0,
+        },
+    ))
+}
+
+#[test]
+fn a_call_pauses_and_its_end_plays_again() {
+    let mut engine = playing();
+    assert_eq!(
+        scripts(&engine.call_started()),
+        [r#"window.__rwBridge?.run("pause",null)"#]
+    );
+    report_paused(&mut engine, "a");
+    // Whatever the page starts by itself is stopped.
+    assert_eq!(
+        scripts(&report_playing(&mut engine, "a")),
+        [r#"window.__rwBridge?.run("pause",null)"#]
+    );
+    report_paused(&mut engine, "a");
+    assert!(!engine.view().held);
+    assert_eq!(
+        scripts(&engine.call_ended(true)),
+        [r#"window.__rwBridge?.run("play",null)"#]
+    );
+}
+
+#[test]
+fn without_resume_the_pause_stays() {
+    let mut engine = playing();
+    engine.call_started();
+    report_paused(&mut engine, "a");
+    assert!(scripts(&engine.call_ended(false)).is_empty());
+    assert!(scripts(&report_playing(&mut engine, "a")).is_empty());
+}
+
+#[test]
+fn the_person_takes_over_from_a_call() {
+    let mut engine = playing();
+    engine.call_started();
+    report_paused(&mut engine, "a");
+    assert_eq!(
+        scripts(&engine.command(Command::Toggle)),
+        [r#"window.__rwBridge?.run("play",null)"#]
+    );
+    assert!(scripts(&report_playing(&mut engine, "a")).is_empty());
+    assert!(scripts(&engine.call_ended(true)).is_empty());
+}
+
+#[test]
+fn a_pause_of_ones_own_outlasts_a_call() {
+    let mut engine = playing();
+    report_paused(&mut engine, "a");
+    assert!(scripts(&engine.call_started()).is_empty());
+    assert!(scripts(&engine.call_ended(true)).is_empty());
+}
+
+#[test]
+fn a_track_on_its_way_waits_for_the_end_of_the_call() {
+    let mut engine = Engine::default();
+    engine.play(video("one"), None, true, false);
+    engine.call_started();
+    assert!(engine.view().held);
+    engine.report(from("a", Report::Ready));
+    let loaded = engine.report(from("a", song("one")));
+    assert!(scripts(&loaded).is_empty());
+    assert_eq!(
+        scripts(&report_playing(&mut engine, "a")),
+        [r#"window.__rwBridge?.run("pause",null)"#]
+    );
+    report_paused(&mut engine, "a");
+    assert!(engine.view().held);
+    assert_eq!(
+        scripts(&engine.call_ended(true)),
+        [r#"window.__rwBridge?.run("play",null)"#]
+    );
+    assert!(!engine.view().held);
+    assert!(scripts(&report_playing(&mut engine, "a")).is_empty());
+}
+
+#[test]
+fn a_call_that_ends_before_the_track_comes_up_lets_it_start() {
+    let mut engine = Engine::default();
+    engine.play(video("one"), None, true, false);
+    engine.call_started();
+    assert!(scripts(&engine.call_ended(true)).is_empty());
+    engine.report(from("a", Report::Ready));
+    let loaded = engine.report(from("a", song("one")));
+    assert_eq!(scripts(&loaded), [r#"window.__rwBridge?.run("play",null)"#]);
+}
+
+#[test]
+fn a_pick_during_a_call_plays_at_once() {
+    let mut engine = playing();
+    engine.call_started();
+    engine.play(video("two"), None, true, false);
+    engine.report(from("b", Report::Ready));
+    let loaded = engine.report(from("b", song("two")));
+    assert_eq!(scripts(&loaded), [r#"window.__rwBridge?.run("play",null)"#]);
+    assert!(scripts(&report_playing(&mut engine, "b")).is_empty());
+}
+
+#[test]
+fn turning_the_pause_off_drops_the_way_back() {
+    let mut engine = playing();
+    engine.call_started();
+    report_paused(&mut engine, "a");
+    engine.forget_call(false);
+    assert!(scripts(&engine.call_ended(true)).is_empty());
+    assert!(scripts(&report_playing(&mut engine, "a")).is_empty());
+}

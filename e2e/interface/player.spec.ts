@@ -12,6 +12,7 @@ const idle: View = {
   shuffle: false,
   ad: false,
   buffering: false,
+  held: false,
 };
 
 const playing: View = {
@@ -82,6 +83,27 @@ test('plays a song from the list and shows it in the bar at once', async ({ page
   await expect(bar(page)).toContainText('Океан Ельзи');
   await expect(bar(page).getByRole('button', { name: 'Пауза' })).toBeVisible();
   await expect(bar(page)).toContainText('1:00 / 4:00');
+});
+
+test('a start that a call holds waits, and can be told not to follow it', async ({ page }) => {
+  const called = await mockApp(page);
+  await searched(page);
+  const { title, videoId } = firstSong();
+  await page
+    .getByRole('region', { name: 'Пісні' })
+    .getByRole('button', { name: `Відтворити: ${title}` })
+    .first()
+    .click();
+  await sendView(page, { ...idle, starting: videoId, held: true });
+
+  // Not loading: the button plays it in spite of the call.
+  await bar(page).getByRole('button', { name: 'Відтворити', exact: true }).click();
+  await expect.poll(() => commands(called).at(-1)).toContain('"toggle"');
+  await bar(page).getByRole('button', { name: 'Більше дій' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText(['Не вмикати після дзвінка']);
+  await menu.getByRole('menuitem', { name: 'Не вмикати після дзвінка' }).click();
+  await expect.poll(() => commands(called).at(-1)).toContain('"pause"');
 });
 
 test('every button and key of the bar asks the player for the right thing', async ({ page }) => {

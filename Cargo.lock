@@ -2846,6 +2846,7 @@ dependencies = [
  "tauri-specta",
  "tokio",
  "windows",
+ "windows-registry",
 ]
 
 [[package]]

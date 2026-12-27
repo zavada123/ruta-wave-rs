@@ -119,6 +119,8 @@ pub struct View {
     pub queue_change: Option<QueueChange>,
     /// What the account was last made to think of the current track, in any window.
     pub rated: Option<Rating>,
+    /// A track that was on its way waits for a call to end.
+    pub held: bool,
 }
 
 impl Default for View {
@@ -137,6 +139,7 @@ impl Default for View {
             problem: None,
             queue_change: None,
             rated: None,
+            held: false,
         }
     }
 }

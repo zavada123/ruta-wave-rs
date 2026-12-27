@@ -8,7 +8,9 @@ export type ItemPlace =
   | 'queueRow'
   | 'playerBar'
   | 'sidebarPlaylist'
-  | 'header';
+  | 'header'
+  /** The player bar while a start waits for a call to end. */
+  | 'heldStart';
 
 /** What a menu is about, with what only the list around it can do. */
 export interface MenuSubject {
@@ -22,6 +24,8 @@ export interface MenuSubject {
   readonly remove?: () => void;
   /** Moves a queue row to right after the playing one. */
   readonly playNext?: () => void;
+  /** Gives up starting the track when the call that holds it ends. */
+  readonly dontResume?: () => void;
 }
 
 export type MenuAction =
@@ -47,7 +51,8 @@ export type MenuAction =
   | 'dislikeAll'
   | 'copyLink'
   | 'share'
-  | 'openPlayer';
+  | 'openPlayer'
+  | 'dontResume';
 
 export const actionTitles: Readonly<Record<MenuAction, string>> = {
   play: 'Відтворити',
@@ -73,6 +78,7 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   copyLink: 'Скопіювати посилання',
   share: 'Поділитися',
   openPlayer: 'Відкрити сторінку програвача',
+  dontResume: 'Не вмикати після дзвінка',
 };
 
 /** Whether an action changes the queue, which needs one and no advertisement. */
@@ -170,6 +176,8 @@ export function actionsFor(
   kept: boolean | null = null,
   removal: Removal | null = null,
 ): MenuAction[] {
+  // The track is not up yet: there is nothing else to do with it.
+  if (subject.place === 'heldStart') return ['dontResume'];
   const result = ofKind(subject);
   if (kept !== null) result.push(kept ? 'removeFromLibrary' : 'saveToLibrary');
   if (link !== null) {
@@ -178,6 +186,7 @@ export function actionsFor(
     result.push('share');
   }
   if (subject.place === 'playerBar') result.push('openPlayer');
+  if (subject.dontResume !== undefined) result.push('dontResume');
   if (removal !== null) result.push(removalActions[removal]);
   return result;
 }

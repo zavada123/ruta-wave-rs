@@ -39,6 +39,8 @@ tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 thiserror = "2.0.24"
 tokio = { version = "1.55.0", features = ["time"] }
 url = "2.5"
+# Reading what Windows notes of the microphone, to tell that a call is on.
+windows-registry = "0.6.1"
 # Windows' notifications, which Tauri's own plugin cannot replace one with the next.
 windows = { version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 

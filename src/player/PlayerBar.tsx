@@ -19,10 +19,11 @@ import { Artwork } from '../catalog/Artwork';
 import { DRAG } from '../drag/payload';
 import { useDropTarget } from '../drag/useDropTarget';
 import { useContextMenu } from '../menu/context';
+import type { MenuSubject } from '../menu/actions';
 import { MoreButton } from '../menu/MoreButton';
 import type { PlayerTab } from '../navigation';
 import { usePlayer, usePlayerStore } from './context';
-import { formatTime, itemOfSong } from './items';
+import { formatTime, itemOfChosen, itemOfSong } from './items';
 import { ProgressLine } from './ProgressLine';
 import { RatingButtons } from './RatingButtons';
 import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
@@ -85,10 +86,14 @@ function Time(): ReactElement {
 }
 
 function PlayPause(): ReactElement {
+  // A start that a call holds is not loading: it waits, and the button plays it.
+  const held = usePlayer((snapshot) => snapshot.view?.held === true);
   const loading = usePlayer(
-    (snapshot) => snapshot.pending !== null || snapshot.view?.buffering === true,
+    (snapshot) =>
+      (snapshot.pending !== null && snapshot.view?.held !== true) ||
+      snapshot.view?.buffering === true,
   );
-  const paused = usePlayer((snapshot) => snapshot.view?.paused !== false);
+  const paused = usePlayer((snapshot) => snapshot.view?.paused !== false) || held;
   const label = loading ? 'Завантаження' : paused ? 'Відтворити' : 'Пауза';
   return (
     <BarButton label={label} command={{ kind: 'toggle' }}>
@@ -123,10 +128,23 @@ function NowPlaying({
       ) ?? null,
   );
   const openMenu = useContextMenu();
-  const subject =
-    pending === null && !ad && song !== null
-      ? ({ item: itemOfSong(song, row), place: 'playerBar' } as const)
-      : null;
+  const store = usePlayerStore();
+  const held = usePlayer((snapshot) => snapshot.view?.held === true);
+  const starting = usePlayer((snapshot) => snapshot.view?.starting ?? null);
+  const dontResume = (): void => {
+    store.command({ kind: 'pause' });
+  };
+  let subject: MenuSubject | null = null;
+  if (held && pending !== null && starting !== null) {
+    const item = itemOfChosen(starting, pending);
+    subject = { item, place: 'heldStart', dontResume };
+  } else if (pending === null && !ad && song !== null) {
+    subject = {
+      item: itemOfSong(song, row),
+      place: 'playerBar',
+      ...(held && { dontResume }),
+    };
+  }
   return (
     <div
       className="now"

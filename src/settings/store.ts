@@ -13,6 +13,9 @@ export const defaultSettings: Settings = {
   hideFromTaskbar: false,
   openAtLogin: false,
   notify: true,
+  pauseDuringCalls: true,
+  resumeAfterCall: true,
+  callExceptions: [],
 };
 
 /** The settings as the app keeps them, in whichever window asks. */

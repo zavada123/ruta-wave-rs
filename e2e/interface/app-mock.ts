@@ -304,6 +304,9 @@ const defaultSettings: Settings = {
   hideFromTaskbar: false,
   openAtLogin: false,
   notify: true,
+  pauseDuringCalls: true,
+  resumeAfterCall: true,
+  callExceptions: [],
 };
 
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {
@@ -453,6 +456,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return null;
         case 'settings_set':
           return true;
+        case 'call_apps':
+          return [
+            { id: 'Discord.exe', name: 'Discord' },
+            { id: 'zoom.exe', name: 'zoom' },
+          ];
         case 'open_settings':
         case 'open_mini_player':
           return true;

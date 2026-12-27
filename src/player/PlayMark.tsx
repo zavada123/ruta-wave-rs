@@ -11,7 +11,9 @@ export type Indicator = 'idle' | 'loading' | 'playing' | 'paused';
 
 function indicatorOf(snapshot: PlayerSnapshot, request: PlayRequest | null): Indicator {
   if (request === null) return 'idle';
-  if (snapshot.pending?.key === requestKey(request)) return 'loading';
+  if (snapshot.pending?.key === requestKey(request)) {
+    return snapshot.view?.held === true ? 'paused' : 'loading';
+  }
   const song = snapshot.view?.song ?? null;
   if (song === null) return 'idle';
   const current =

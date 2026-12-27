@@ -45,11 +45,31 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       hideFromTaskbar: false,
       openAtLogin: true,
       notify: false,
+      pauseDuringCalls: true,
+      resumeAfterCall: true,
+      callExceptions: [],
     },
   });
   // The arrows move between the tabs.
   await page.getByRole('tab', { name: 'Відтворення' }).press('ArrowRight');
   await expect(page.getByRole('table', { name: 'Клавіші' })).toContainText('Ctrl+Shift+F');
+});
+
+test('apps can be left out of what counts as a call', async ({ page }) => {
+  const called = await mockApp(page, { window: 'settings' });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Відтворення' }).click();
+  const add = page.getByRole('combobox', { name: 'Додати застосунок' });
+  await add.selectOption('Discord.exe');
+  const listed = page.getByRole('region', { name: 'Не ставити на паузу для цих застосунків' });
+  await expect(listed.getByRole('listitem')).toHaveText('Discord');
+  await expect(add.getByRole('option')).toHaveText(['Вибрати…', 'zoom']);
+  await listed.getByRole('button', { name: 'Прибрати Discord' }).click();
+  await expect(listed.getByRole('listitem')).toHaveCount(0);
+  expect(sent(called, 'settings_set').at(-1)).toMatchObject({ settings: { callExceptions: [] } });
+  // Without the pause there is nothing to resume.
+  await page.getByRole('switch', { name: 'Пауза під час дзвінків' }).uncheck();
+  await expect(page.getByRole('switch', { name: 'Продовжити після дзвінка' })).toBeDisabled();
 });
 
 test('the account menu and Ctrl+, open the settings', async ({ page }) => {

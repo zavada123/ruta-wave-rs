@@ -1,4 +1,4 @@
-import type { Item, PlayRequest, QueueEntry, Song, Watch } from '../bindings';
+import type { Item, PlayRequest, QueueEntry, Song, VideoId, Watch } from '../bindings';
 
 /** What choosing an item plays, or `null` when it only opens a page. */
 export function playRequestOf({ target }: Item): PlayRequest | null {
@@ -44,6 +44,22 @@ export function formatTime(ms: number): string {
   return hours === 0
     ? `${String(minutes)}:${seconds}`
     : `${String(hours)}:${String(minutes).padStart(2, '0')}:${seconds}`;
+}
+
+/** What was chosen and is not up yet, as an item for the menu. */
+export function itemOfChosen(
+  videoId: VideoId,
+  chosen: { readonly title: string; readonly artwork: string | null },
+): Item {
+  return {
+    target: { kind: 'song', videoId, playlistId: null, video: false },
+    title: chosen.title,
+    artists: [],
+    album: null,
+    thumbnail: chosen.artwork,
+    explicit: false,
+    available: true,
+  };
 }
 
 /** A queue row as an item, for its menu. */

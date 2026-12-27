@@ -2574,10 +2574,33 @@ textarea.field {
   border-collapse: collapse;
 }
 
-.settings caption {
+.settings caption,
+.settings h2 {
   padding: 0 16px 8px;
   text-align: left;
   color: var(--text-secondary);
+}
+
+.settings h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.settings .exceptions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings .exceptions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--stroke-subtle);
 }
 
 .settings th,

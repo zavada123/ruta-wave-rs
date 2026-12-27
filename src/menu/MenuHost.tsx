@@ -175,6 +175,9 @@ function ItemMenu({
       case 'openPlayer':
         acts.onOpenPlayer();
         break;
+      case 'dontResume':
+        subject.dontResume?.();
+        break;
     }
   }
 

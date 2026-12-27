@@ -197,7 +197,8 @@ export class PlayerStore {
   }
 
   command(command: Command): void {
-    // Pause while something is starting cancels the start.
+    // Pause while something is starting cancels the start. A start that a call holds is not
+    // on its way: the same button plays it.
     if (command.kind === 'pause' || (command.kind === 'toggle' && this.#isStarting())) {
       this.#clearPending();
     }
@@ -237,6 +238,7 @@ export class PlayerStore {
   }
 
   #isStarting(): boolean {
+    if (this.#snapshot.view?.held === true) return false;
     return this.#snapshot.pending !== null || (this.#snapshot.view?.starting ?? null) !== null;
   }
 
@@ -272,8 +274,8 @@ export class PlayerStore {
     window.clearTimeout(this.#startTimer);
     this.#startTimer = window.setTimeout(() => {
       if (this.#snapshot.pending === null) return;
-      // An advertisement before the track is not a failed start.
-      if (this.#snapshot.view?.ad === true) {
+      // An advertisement before the track is not a failed start, nor is waiting out a call.
+      if (this.#snapshot.view?.ad === true || this.#snapshot.view?.held === true) {
         this.#limitStart();
         return;
       }

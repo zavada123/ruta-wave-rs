@@ -14,7 +14,7 @@ use tauri::ipc::Channel;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::{MAIN_WINDOW, memory, tray};
+use crate::{MAIN_WINDOW, memory, player, tray};
 
 /// Label of the settings window, which has a capability of its own.
 const SETTINGS_WINDOW: &str = "settings";
@@ -58,6 +58,12 @@ pub(crate) struct Settings {
     pub(crate) open_at_login: bool,
     /// Whether a note tells of the next track while the app is not in front.
     pub(crate) notify: bool,
+    /// Whether another app's call pauses the music.
+    pub(crate) pause_during_calls: bool,
+    /// Whether it plays again after the call, if the pause was the app's own.
+    pub(crate) resume_after_call: bool,
+    /// Apps whose use of the microphone is no call, as Windows names them.
+    pub(crate) call_exceptions: Vec<String>,
 }
 
 impl Default for Settings {
@@ -72,6 +78,9 @@ impl Default for Settings {
             hide_from_taskbar: false,
             open_at_login: false,
             notify: true,
+            pause_during_calls: true,
+            resume_after_call: true,
+            call_exceptions: Vec::new(),
         }
     }
 }
@@ -133,6 +142,12 @@ pub(crate) async fn settings_set(app: AppHandle, mut settings: Settings) -> bool
     let registered = open_at_login(&app, &mut settings.open_at_login);
     // What cannot be done now, such as to a window that is closing, is done at the next start.
     let _gone = put_into_effect(&app, &settings);
+    let before = current(&app);
+    if before.pause_during_calls != settings.pause_during_calls
+        || before.call_exceptions != settings.call_exceptions
+    {
+        player::forget_call(&app, settings.pause_during_calls);
+    }
     let store = app.state::<Store>();
     let mut shared = store.0.lock().unwrap_or_else(PoisonError::into_inner);
     shared.settings.clone_from(&settings);

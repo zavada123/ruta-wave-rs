@@ -44,6 +44,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "settings_subscribe",
         "settings_set",
         "open_settings",
+        "call_apps",
         "open_mini_player",
         "close_mini_player",
         "show_main_window",

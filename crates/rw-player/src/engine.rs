@@ -1,9 +1,11 @@
 //! The state of the player and what each event asks the app to do.
 
+mod call;
 mod memory;
 
 use std::time::Duration;
 
+use call::Call;
 pub use memory::{Kept, Last};
 use memory::{Resume, Untold};
 use rw_domain::artwork::image_url;
@@ -83,6 +85,7 @@ pub struct Engine {
     resume: Resume,
     /// The last track the person was told about, or did not need to be.
     announced: Option<VideoId>,
+    call: Call,
     untold: Untold,
     problems: u32,
     changes: u32,
@@ -167,6 +170,7 @@ impl Engine {
         self.wants_play = true;
         self.holds_pause = false;
         self.resume = Resume::Over;
+        self.end_call();
         self.navigate()
     }
 
@@ -201,6 +205,16 @@ impl Engine {
             }
             other => other,
         };
+        if matches!(
+            command,
+            Command::Play
+                | Command::Pause
+                | Command::Next
+                | Command::Previous
+                | Command::Jump { .. }
+        ) {
+            self.end_call();
+        }
         match command {
             Command::Play => {
                 self.holds_pause = false;
@@ -425,6 +439,9 @@ impl Engine {
         self.clock(time);
         self.view.paused = paused;
         self.arrive();
+        if self.call.is_quiet() && !paused {
+            return vec![Effect::Run(call("pause", None))];
+        }
         if self.holds_pause {
             if !paused {
                 return vec![Effect::Run(call("pause", None))];
@@ -490,6 +507,10 @@ impl Engine {
     }
 
     fn fail(&mut self, kind: ProblemKind) {
+        // There is nothing left for the end of a call to start.
+        if self.view.held {
+            self.drop_held();
+        }
         self.problems = self.problems.wrapping_add(1);
         self.view.problem = Some(Problem {
             number: self.problems,

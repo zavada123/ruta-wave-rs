@@ -12,6 +12,7 @@ const playing: View = {
   shuffle: false,
   ad: false,
   buffering: false,
+  held: false,
   song: { videoId: 'abc', title: 'Обійми', artist: 'Океан Ельзи', durationMs: 240_000 },
 };
 

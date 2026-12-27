@@ -77,7 +77,9 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
   const paused = usePlayer((snapshot) => snapshot.view?.paused !== false);
   const loading = usePlayer(
-    (snapshot) => (snapshot.view?.starting ?? null) !== null || snapshot.view?.buffering === true,
+    (snapshot) =>
+      ((snapshot.view?.starting ?? null) !== null && snapshot.view?.held !== true) ||
+      snapshot.view?.buffering === true,
   );
   useNativeFeel();
   useEffect(() => {

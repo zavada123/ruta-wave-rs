@@ -1,12 +1,14 @@
 import {
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
+import { X } from 'lucide-react';
 
-import type { OpeningPage, Settings } from '../bindings';
+import { commands, type CallApp, type OpeningPage, type Settings } from '../bindings';
 import { sectionInfo, sections } from '../sections';
 import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
@@ -141,25 +143,108 @@ function General({ settings, onChange }: PanelProps): ReactElement {
   );
 }
 
+/** The apps whose use of the microphone pauses nothing. */
+function Exceptions({ settings, onChange }: PanelProps): ReactElement {
+  const [apps, setApps] = useState<readonly CallApp[]>([]);
+  useEffect(() => {
+    // Without the list there is nothing to add, and what was chosen can still be taken out.
+    void commands.callApps().then(setApps, () => undefined);
+  }, []);
+  const chosen = settings.callExceptions;
+  const nameOf = (id: string): string => apps.find((app) => app.id === id)?.name ?? id;
+  const others = apps.filter((app) => !chosen.includes(app.id));
+  return (
+    <section aria-labelledby="exceptions-title">
+      <h2 id="exceptions-title">Не ставити на паузу для цих застосунків</h2>
+      <div className="group">
+        {chosen.length > 0 && (
+          <ul className="exceptions">
+            {chosen.map((id) => (
+              <li key={id} title={id}>
+                <span>{nameOf(id)}</span>
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={`Прибрати ${nameOf(id)}`}
+                  onClick={() => {
+                    onChange({ callExceptions: chosen.filter((other) => other !== id) });
+                  }}
+                >
+                  <X aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className="setting">
+          <span>
+            Додати застосунок
+            <small>Тут ті, що вже користувалися мікрофоном. Їхні дзвінки буде проігноровано.</small>
+          </span>
+          <select
+            aria-label="Додати застосунок"
+            value=""
+            disabled={others.length === 0}
+            onChange={(event) => {
+              if (event.target.value !== '') {
+                onChange({ callExceptions: [...chosen, event.target.value] });
+              }
+            }}
+          >
+            <option value="">Вибрати…</option>
+            {others.map((app) => (
+              <option key={app.id} value={app.id}>
+                {app.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </section>
+  );
+}
+
 function Playback({ settings, onChange }: PanelProps): ReactElement {
   return (
-    <div className="group">
-      <Toggle
-        title="Відновлювати останній трек при запуску"
-        hint="Трек відкривається на паузі там, де ви зупинилися."
-        checked={settings.resumeOnStart}
-        onChange={(resumeOnStart) => {
-          onChange({ resumeOnStart });
-        }}
-      />
-      <Toggle
-        title="Показувати кнопку дизлайка"
-        checked={settings.showDislikeButton}
-        onChange={(showDislikeButton) => {
-          onChange({ showDislikeButton });
-        }}
-      />
-    </div>
+    <>
+      <div className="group">
+        <Toggle
+          title="Відновлювати останній трек при запуску"
+          hint="Трек відкривається на паузі там, де ви зупинилися."
+          checked={settings.resumeOnStart}
+          onChange={(resumeOnStart) => {
+            onChange({ resumeOnStart });
+          }}
+        />
+        <Toggle
+          title="Показувати кнопку дизлайка"
+          checked={settings.showDislikeButton}
+          onChange={(showDislikeButton) => {
+            onChange({ showDislikeButton });
+          }}
+        />
+      </div>
+      <div className="group">
+        <Toggle
+          title="Пауза під час дзвінків"
+          hint="Коли інший застосунок записує з мікрофона, наприклад під час дзвінка."
+          checked={settings.pauseDuringCalls}
+          onChange={(pauseDuringCalls) => {
+            onChange({ pauseDuringCalls });
+          }}
+        />
+        <Toggle
+          title="Продовжити після дзвінка"
+          hint="Лише якщо паузу поставив RutaWave і ви не керували відтворенням."
+          checked={settings.pauseDuringCalls && settings.resumeAfterCall}
+          disabled={!settings.pauseDuringCalls}
+          onChange={(resumeAfterCall) => {
+            onChange({ resumeAfterCall });
+          }}
+        />
+      </div>
+      <Exceptions settings={settings} onChange={onChange} />
+    </>
   );
 }
 

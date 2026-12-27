@@ -1,6 +1,7 @@
 //! The `RutaWave` desktop app: the Tauri shell and the commands the interface may call.
 
 mod auth;
+mod calls;
 mod catalog;
 mod ipc;
 mod memory;
@@ -36,6 +37,7 @@ pub fn run() -> tauri::Result<()> {
             )));
             tray::setup(app.handle());
             settings::restore(app.handle())?;
+            calls::watch(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {

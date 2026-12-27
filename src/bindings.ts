@@ -25,6 +25,8 @@ export const commands = {
 	searchMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search_more", { token }, options),
 	/** What surrounds a track of the queue it plays in. */
 	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
+	/** The apps that have ever used the microphone, by name. */
+	callApps: (options?: InvokeOptions) => __TAURI_INVOKE<CallApp[]>("call_apps", undefined, options),
 	/** The words behind a track's lyrics tab. */
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
@@ -156,6 +158,14 @@ export type BrowseTarget = {
 	browseId: BrowseId,
 	/**  Which variant: a filter, a mood, a sort order. */
 	params?: Token | null,
+};
+
+/**  An app that has used the microphone, to leave out of what counts as a call. */
+export type CallApp = {
+	/**  What the settings keep. */
+	id: string,
+	/**  What to call it. */
+	name: string,
 };
 
 /**  Whether something on the account was changed. */
@@ -1052,6 +1062,12 @@ export type Settings = {
 	openAtLogin: boolean,
 	/**  Whether a note tells of the next track while the app is not in front. */
 	notify: boolean,
+	/**  Whether another app's call pauses the music. */
+	pauseDuringCalls: boolean,
+	/**  Whether it plays again after the call, if the pause was the app's own. */
+	resumeAfterCall: boolean,
+	/**  Apps whose use of the microphone is no call, as Windows names them. */
+	callExceptions: string[],
 };
 
 /**  A titled group of items. */
@@ -1244,6 +1260,8 @@ export type View = {
 	queueChange?: QueueChange | null,
 	/**  What the account was last made to think of the current track, in any window. */
 	rated?: Rating | null,
+	/**  A track that was on its way waits for a call to end. */
+	held: boolean,
 };
 
 /**  What a play, shuffle or radio button plays. At least one of the two identifiers is there. */

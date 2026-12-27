@@ -24,6 +24,7 @@ const playing: View = {
   shuffle: false,
   ad: false,
   buffering: false,
+  held: false,
   song: {
     videoId: 'track0',
     title: 'Обійми',

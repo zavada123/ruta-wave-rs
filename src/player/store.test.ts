@@ -23,6 +23,7 @@ const idle: View = {
   shuffle: false,
   ad: false,
   buffering: false,
+  held: false,
 };
 
 /** The Rust side: what was called, and a way to send it the player's state. */

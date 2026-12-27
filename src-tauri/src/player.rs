@@ -303,6 +303,27 @@ pub(crate) fn rated(app: &AppHandle, video_id: &VideoId, rating: Rating) {
     });
 }
 
+/// A call began or ended.
+pub(crate) fn call_changed(app: &AppHandle, on_call: bool, resume_after: bool) {
+    // Without a player window there is nothing to pause or to play.
+    let _gone = apply(app, |engine| {
+        if on_call {
+            engine.call_started()
+        } else {
+            engine.call_ended(resume_after)
+        }
+    });
+}
+
+/// The settings for calls changed: what a call held back stays paused.
+pub(crate) fn forget_call(app: &AppHandle, still_pausing: bool) {
+    // Asks nothing of the player page, so there is nothing that can fail.
+    let _done = apply(app, |engine| {
+        engine.forget_call(still_pausing);
+        Vec::new()
+    });
+}
+
 /// Whether `video` can still be announced, some time after it was due.
 pub(crate) fn still_news(app: &AppHandle, video_id: &VideoId) -> bool {
     let player = app.state::<Player>();

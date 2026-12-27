@@ -12,6 +12,7 @@ const playing: View = {
   shuffle: false,
   ad: false,
   buffering: false,
+  held: false,
   song: {
     videoId: 'jNY_wLukVW0',
     playlistId: 'OLAK5uy_nc6afxSnmK8OFML8dF9q_0D1MBMXsGnL4',
