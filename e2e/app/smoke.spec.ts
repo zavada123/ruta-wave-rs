@@ -227,13 +227,11 @@ function startsAtSignIn(): boolean {
   return spawnSync('reg', ['query', key, '/v', 'RutaWave']).status === 0;
 }
 
-/** The real settings window, with its own permissions: what it sets is kept and told on. */
-async function opensSettings(browser: Browser, page: Page): Promise<void> {
-  const before = new Set(pages(browser));
+/** The real settings, with the app's permissions: what they set is kept and told on. */
+async function opensSettings(page: Page): Promise<void> {
   await page.keyboard.press('Control+Comma');
-  await expect.poll(() => pages(browser).some((open) => !before.has(open))).toBe(true);
-  const settings = pages(browser).find((open) => !before.has(open));
-  if (settings === undefined) throw new Error('the settings window is gone');
+  const settings = page.getByRole('dialog', { name: 'Налаштування' });
+  await expect(settings).toBeVisible();
   // The icon by the clock is made and taken away again.
   const tray = settings.getByRole('switch', { name: 'Значок у треї' });
   await tray.check();
@@ -254,6 +252,8 @@ async function opensSettings(browser: Browser, page: Page): Promise<void> {
   await dislike.uncheck();
   await expect(settings.getByRole('alert')).toHaveCount(0);
   await dislike.check();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
 }
 
 /** The mini player in its own window: it hears the player, and closes itself. */
@@ -344,7 +344,7 @@ test('the built app opens, shows music and its sign-in button works', async () =
     // "Share" is offered only where the web view can open the system's window.
     const shares = await page.evaluate(() => 'share' in navigator);
     process.stdout.write(`Web Share in this WebView2: ${String(shares)}\n`);
-    await opensSettings(browser, page);
+    await opensSettings(page);
     await opensMiniPlayer(browser, page);
     await page.bringToFront();
     try {

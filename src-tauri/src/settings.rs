@@ -1,4 +1,4 @@
-//! The choices of the settings window, and that window itself.
+//! The choices of the settings, and the way to them from outside the app's window.
 //!
 //! They are kept here and not by the interface: signing out clears everything the web view
 //! stores, and the choices have to outlive it.
@@ -11,14 +11,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use specta::Type;
 use tauri::ipc::Channel;
-use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::lang::{self, LanguageChoice};
-use crate::{MAIN_WINDOW, memory, player, tray};
-
-/// Label of the settings window, which has a capability of its own.
-const SETTINGS_WINDOW: &str = "settings";
+use crate::lang::LanguageChoice;
+use crate::{MAIN_WINDOW, memory, player, show_main, tray};
 
 const FILE: &str = "settings.json";
 
@@ -35,7 +31,7 @@ pub(crate) enum OpeningPage {
     Podcasts,
 }
 
-/// Everything the settings window sets.
+/// Everything the settings set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[expect(
@@ -217,52 +213,14 @@ fn open_at_login(app: &AppHandle, wanted: &mut bool) -> bool {
     done
 }
 
-/// Opens the settings window, or brings it to the front.
-#[tauri::command]
-pub(crate) async fn open_settings(app: AppHandle) -> bool {
-    show(&app, "").is_ok()
-}
-
-/// Opens the settings on the updates, which look for a new release at once.
+/// Brings the app's window up with the settings on the updates, which look for a new release
+/// at once.
 pub(crate) fn show_updates(app: &AppHandle) {
-    let app = app.clone();
-    // Not on the main thread, where making a window deadlocks on Windows.
-    tauri::async_runtime::spawn(async move {
-        // A window that is there is told; a new one reads it as it starts. Failing to make
-        // one leaves the menu to ask again.
-        let _gone = match app.get_webview_window(SETTINGS_WINDOW) {
-            Some(window) => window
-                .eval("window.dispatchEvent(new Event('rw-check-updates'))")
-                .and_then(|()| show(&app, "")),
-            None => show(&app, "window.__rwCheckUpdates = true;"),
-        };
-    });
-}
-
-fn show(app: &AppHandle, script: &str) -> tauri::Result<()> {
-    if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
-        window.unminimize()?;
-        return window.set_focus();
+    show_main(app);
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        // A window that cannot be told is closing; the menu can be asked again.
+        let _gone = window.eval("window.dispatchEvent(new Event('rw-check-updates'))");
     }
-    let mut builder =
-        WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("index.html".into()))
-            .title(lang::current(app).pick("Налаштування", "Settings"))
-            .initialization_script(lang::current(app).script())
-            .initialization_script(script)
-            .inner_size(480.0, 600.0)
-            .resizable(false)
-            .maximizable(false)
-            .center()
-            .browser_accelerator_keys(false)
-            .additional_browser_args(crate::window::BROWSER_ARGS)
-            .disable_drag_drop_handler()
-            .on_new_window(|_, _| NewWindowResponse::Deny);
-    // Owned by the main window, so that it does not slip behind one that is kept on top.
-    if let Some(main) = app.get_webview_window(MAIN_WINDOW) {
-        builder = builder.parent(&main)?;
-    }
-    builder.build()?;
-    Ok(())
 }
 
 /// Does what the settings ask of the app's window and of the tray.

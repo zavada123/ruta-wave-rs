@@ -47,7 +47,16 @@
     "allow-player-network",
     "allow-player-enqueue",
     "allow-settings-subscribe",
-    "allow-open-settings",
+    "allow-settings-set",
+    "allow-call-apps",
+    "allow-update-info",
+    "allow-check-updates",
+    "allow-open-update",
+    "allow-notifications-blocked",
+    "allow-open-notification-settings",
+    "allow-language-changes",
+    "allow-restart-app",
+    "allow-account-info",
     "allow-open-mini-player",
     "core:window:allow-set-fullscreen"
   ]

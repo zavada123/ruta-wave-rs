@@ -121,8 +121,6 @@ export const commands = {
 	settingsSubscribe: (settings: Channel<Settings>, options?: InvokeOptions) => __TAURI_INVOKE<void>("settings_subscribe", { settings }, options),
 	/** Replaces the settings. Answers whether they will still be there at the next launch. */
 	settingsSet: (settings: Settings, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("settings_set", { settings }, options),
-	/** Opens the settings window, or brings it to the front. */
-	openSettings: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("open_settings", undefined, options),
 	/** Opens the mini player, or brings it to the front. */
 	openMiniPlayer: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("open_mini_player", undefined, options),
 	/** Closes the mini player. */
@@ -1187,7 +1185,7 @@ export type Session =
 /**  What went wrong, without any cookie value. */
 message: string };
 
-/**  Everything the settings window sets. */
+/**  Everything the settings set. */
 export type Settings = {
 	/**  Takes effect at the next start. */
 	language: LanguageChoice,

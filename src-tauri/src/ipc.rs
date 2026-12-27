@@ -10,8 +10,8 @@ use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
 use crate::{
-    MAIN_WINDOW, account, auth, calls, catalog, closing, lang, links, mini, notify, player,
-    playlists, settings, theme, updates,
+    account, auth, calls, catalog, closing, lang, links, mini, notify, player, playlists, settings,
+    theme, updates,
 };
 
 /// Whether someone is signed in.
@@ -85,20 +85,12 @@ async fn sign_in(app: tauri::AppHandle) -> SignInReply {
 
 /// Signs out and reports the session that is left.
 #[tauri::command]
-async fn sign_out(window: tauri::WebviewWindow) -> Session {
-    let app = window.app_handle().clone();
+async fn sign_out(app: tauri::AppHandle) -> Session {
     // Before the cookies go, so that the page does not play on as nobody in particular.
     let _gone = player::reset(&app);
     account::forget(&app);
     let outcome = auth::sign_out(&app).await;
     app.state::<Client>().forget();
-    // Asked from the settings: the app's own window has to start over as a guest.
-    if window.label() != MAIN_WINDOW
-        && let Some(main) = app.get_webview_window(MAIN_WINDOW)
-    {
-        // A window that cannot be reached is closing, and needs no telling.
-        let _gone = main.eval("location.reload()");
-    }
     match outcome {
         Ok(true) => Session::SignedOut,
         Ok(false) => Session::Failed {
@@ -170,7 +162,6 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             player::player_report,
             settings::settings_subscribe,
             settings::settings_set,
-            settings::open_settings,
             mini::open_mini_player,
             mini::close_mini_player,
             mini::show_main_window

@@ -44,7 +44,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         "player_report",
         "settings_subscribe",
         "settings_set",
-        "open_settings",
         "call_apps",
         "expiry_subscribe",
         "update_info",

@@ -2,7 +2,6 @@
 export const english = {
   'Не вдалося оновити бібліотеку': "Couldn't update your library",
   'Не вдалося відкрити міні-плеєр': "Couldn't open the mini player",
-  'Не вдалося відкрити налаштування': "Couldn't open Settings",
   'Завантаження…': 'Loading…',
   'Немає з’єднання': "You're offline",
   'Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться мережа.':
@@ -384,8 +383,8 @@ export const english = {
   'Якщо вимкнено, показується власник каналу. Діє з наступного епізоду.':
     'Off shows the channel owner. Applies from the next episode.',
   Акаунт: 'Account',
-  'Ви не ввійшли. Увійдіть у головному вікні, щоб ставити вподобання й бачити свою бібліотеку.':
-    "You're not signed in. Sign in from the main window to like songs and see your library.",
+  'Ви не ввійшли. Увійдіть, щоб ставити вподобання й бачити свою бібліотеку.':
+    "You're not signed in. Sign in to like songs and see your library.",
   'Ви ввійшли як': 'Signed in as',
   Вийти: 'Sign out',
   'Не вдалося вийти з облікового запису': "Couldn't sign out",

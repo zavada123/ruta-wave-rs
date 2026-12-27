@@ -49,7 +49,6 @@ url = "2.5"
 windows-registry = "0.6.1"
 # Windows' notifications, which Tauri's own plugin cannot replace one with the next.
 windows = { version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
-windows-version = "0.1.7"
 
 # Lint set from the Microsoft Rust Guidelines (M-STATIC-VERIFICATION), tightened for this app.
 [workspace.lints.rust]

@@ -28,8 +28,9 @@ test('speaks English when the app says so', async ({ page }) => {
 });
 
 test('a change of language waits for a restart, which it offers', async ({ page }) => {
-  const called = await mockApp(page, { window: 'settings' });
+  const called = await mockApp(page);
   await page.goto('/');
+  await page.getByRole('button', { name: 'Налаштування' }).click();
 
   const language = page.getByRole('combobox', { name: 'Мова' });
   await expect(language).toHaveValue('system');

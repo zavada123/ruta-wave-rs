@@ -174,6 +174,8 @@ export function PlayerPage({
     }
     function onKey(event: globalThis.KeyboardEvent): void {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // A dialog over the page closes first.
+      if (document.querySelector('dialog[open]') !== null) return;
       // Esc belongs first to a text field.
       if (event.target instanceof HTMLInputElement && event.target.type !== 'range') return;
       event.preventDefault();

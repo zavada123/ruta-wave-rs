@@ -34,7 +34,6 @@ rw-mediacard.workspace = true
 rw-thumbbar.workspace = true
 windows.workspace = true
 windows-registry.workspace = true
-windows-version.workspace = true
 
 [dev-dependencies]
 specta-typescript.workspace = true

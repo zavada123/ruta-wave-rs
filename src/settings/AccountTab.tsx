@@ -1,16 +1,23 @@
 import { useEffect, useState, type ReactElement } from 'react';
 
+import { hasSession, noticeOf, type Account } from '../account';
 import { commands, type AccountInfo } from '../bindings';
 import { t } from '../i18n';
 
 /** Who is signed in, and the way out. */
-export function AccountTab(): ReactElement {
+export function AccountTab({
+  account,
+  onSignOut,
+}: {
+  readonly account: Account;
+  readonly onSignOut: () => void;
+}): ReactElement {
+  const signedIn = hasSession(account);
   // `null` while it is being read.
   const [info, setInfo] = useState<AccountInfo | null>(null);
-  const [signingOut, setSigningOut] = useState(false);
-  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
+    if (!signedIn) return;
     let wanted = true;
     commands.accountInfo().then(
       (answer) => {
@@ -23,34 +30,16 @@ export function AccountTab(): ReactElement {
     return () => {
       wanted = false;
     };
-  }, []);
+  }, [signedIn]);
 
-  function signOut(): void {
-    setSigningOut(true);
-    setRefused(false);
-    commands.signOut().then(
-      (session) => {
-        setSigningOut(false);
-        if (session.kind === 'signedOut') setInfo({ kind: 'signedOut' });
-        else setRefused(true);
-      },
-      () => {
-        setSigningOut(false);
-        setRefused(true);
-      },
-    );
-  }
-
-  if (info === null) return <p role="status">{t('Завантаження…')}</p>;
-  if (info.kind === 'signedOut') {
+  if (!signedIn || info?.kind === 'signedOut') {
     return (
       <p className="account-guest">
-        {t(
-          'Ви не ввійшли. Увійдіть у головному вікні, щоб ставити вподобання й бачити свою бібліотеку.',
-        )}
+        {t('Ви не ввійшли. Увійдіть, щоб ставити вподобання й бачити свою бібліотеку.')}
       </p>
     );
   }
+  if (info === null) return <p role="status">{t('Завантаження…')}</p>;
   return (
     <div className="group">
       {info.kind === 'loaded' ? (
@@ -64,10 +53,18 @@ export function AccountTab(): ReactElement {
       ) : (
         <p className="setting">{t('Не вдалося завантажити ваш обліковий запис')}</p>
       )}
-      <button type="button" className="pill" disabled={signingOut} onClick={signOut}>
+      <button
+        type="button"
+        className="pill"
+        disabled={account.status === 'signingOut'}
+        onClick={onSignOut}
+      >
         {t('Вийти')}
       </button>
-      {refused && <p role="alert">{t('Не вдалося вийти з облікового запису')}</p>}
+      {/* Signed in still, with something to say: the way out did not work. */}
+      {noticeOf(account) !== null && (
+        <p role="alert">{t('Не вдалося вийти з облікового запису')}</p>
+      )}
     </div>
   );
 }

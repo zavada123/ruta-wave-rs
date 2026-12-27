@@ -8,7 +8,6 @@ import { App } from './App';
 import { language } from './i18n';
 import { MiniPlayer } from './mini/MiniPlayer';
 import { PlayerStore } from './player/store';
-import { SettingsWindow } from './settings/SettingsWindow';
 import { SettingsStore } from './settings/store';
 import './styles.css';
 
@@ -36,6 +35,6 @@ else {
     settings.connect(),
     new Promise<void>((resolve) => window.setTimeout(resolve, SETTINGS_WAIT)),
   ]).then(() => {
-    show(label === 'settings' ? <SettingsWindow store={settings} /> : <App settings={settings} />);
+    show(<App settings={settings} />);
   });
 }

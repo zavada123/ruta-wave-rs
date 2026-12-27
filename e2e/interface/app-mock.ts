@@ -209,7 +209,7 @@ export interface Call {
 
 interface Options {
   /** Which of the app's windows the page is; the main one unless said. */
-  readonly window?: 'settings' | 'mini';
+  readonly window?: 'mini';
   /** What the app has kept, over the defaults. */
   readonly settings?: Partial<Settings>;
   /** Whether Windows has the app's notes turned off. */
@@ -531,7 +531,6 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             { id: 'Discord.exe', name: 'Discord' },
             { id: 'zoom.exe', name: 'zoom' },
           ];
-        case 'open_settings':
         case 'open_mini_player':
           return true;
         case 'close_mini_player':

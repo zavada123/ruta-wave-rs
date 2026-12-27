@@ -26,7 +26,10 @@ export function useNativeFeel(): void {
       // Held still here, a press could not start a drag: what can be dragged lets go on release.
       if (event.target.closest('[draggable="true"]') !== null) return;
       event.preventDefault();
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      // In a dialog the focus stays in it, or its keys would act on what is behind.
+      const dialog = event.target.closest('dialog[tabindex]');
+      if (dialog instanceof HTMLElement) dialog.focus();
+      else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
     // A range input has to take the click to be dragged, so it lets go when the button does.
     function onPointerUp(): void {

@@ -1,13 +1,23 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
-import { X } from 'lucide-react';
+import {
+  CirclePlay,
+  CircleUserRound,
+  Keyboard,
+  Puzzle,
+  RefreshCw,
+  Settings,
+  X,
+} from 'lucide-react';
 
+import type { Account } from '../account';
 import { commands, type CallApp, type LanguageChoice, type OpeningPage } from '../bindings';
 import { sectionInfo, sections } from '../sections';
 import { AccountTab } from './AccountTab';
@@ -18,20 +28,13 @@ import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
 import { t } from '../i18n';
 
-declare global {
-  interface Window {
-    /** Set by the Rust side on a window made to look for updates. */
-    readonly __rwCheckUpdates?: unknown;
-  }
-}
-
 const tabs = [
-  ['general', t('Загальні')],
-  ['playback', t('Відтворення')],
-  ['extras', t('Додатково')],
-  ['updates', t('Оновлення')],
-  ['shortcuts', t('Скорочення')],
-  ['account', t('Акаунт')],
+  ['general', t('Загальні'), Settings],
+  ['playback', t('Відтворення'), CirclePlay],
+  ['extras', t('Додатково'), Puzzle],
+  ['updates', t('Оновлення'), RefreshCw],
+  ['shortcuts', t('Скорочення'), Keyboard],
+  ['account', t('Акаунт'), CircleUserRound],
 ] as const;
 
 type Tab = (typeof tabs)[number][0];
@@ -315,16 +318,44 @@ function Lines({
   );
 }
 
-/** What the settings window shows. */
-export function SettingsWindow({ store }: { readonly store: SettingsStore }): ReactElement {
+/** The settings over the app, with the tabs of the original's settings window. */
+export function SettingsDialog({
+  store,
+  account,
+  asked,
+  onSignOut,
+  onClose,
+}: {
+  readonly store: SettingsStore;
+  readonly account: Account;
+  /** How many looks for updates have been asked for from outside since it opened. */
+  readonly asked: number;
+  readonly onSignOut: () => void;
+  readonly onClose: () => void;
+}): ReactElement {
   const settings = useSyncExternalStore(store.subscribe, store.snapshot);
-  const [tab, setTab] = useState<Tab>(() =>
-    window.__rwCheckUpdates === true ? 'updates' : 'general',
-  );
-  /** Counts the times a look for updates was asked for from outside the window. */
-  const [asked, setAsked] = useState(() => (window.__rwCheckUpdates === true ? 1 : 0));
+  const [tab, setTab] = useState<Tab>(() => (asked > 0 ? 'updates' : 'general'));
+  /** The look the updates make as they are shown; none when they are come back to. */
+  const [look, setLook] = useState(asked);
+  const [seen, setSeen] = useState(asked);
+  if (seen !== asked) {
+    setSeen(asked);
+    setLook(asked);
+    setTab('updates');
+  }
   const [lost, setLost] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    // On the dialog itself, so that no tab is ringed before a key asks for one.
+    element?.focus();
+    return () => {
+      element?.close();
+    };
+  }, []);
 
   const change: Change = (changed) => {
     void store.change(changed).then((kept) => {
@@ -332,16 +363,10 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
     });
   };
 
-  useEffect(() => {
-    function show(): void {
-      setTab('updates');
-      setAsked((count) => count + 1);
-    }
-    window.addEventListener('rw-check-updates', show);
-    return () => {
-      window.removeEventListener('rw-check-updates', show);
-    };
-  }, []);
+  function show(next: Tab): void {
+    setTab(next);
+    setLook(0);
+  }
 
   // Arrows move between the tabs, which the Tab key passes as one.
   function step(event: KeyboardEvent): void {
@@ -351,49 +376,75 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
     const at = tabs.findIndex(([each]) => each === tab);
     const next = tabs[(at + by + tabs.length) % tabs.length];
     if (next === undefined) return;
-    setTab(next[0]);
+    show(next[0]);
     list.current?.querySelector<HTMLElement>(`#tab-${next[0]}`)?.focus();
   }
 
   return (
-    <main className="settings">
-      <div role="tablist" aria-label={t('Налаштування')} ref={list} onKeyDown={step}>
-        {tabs.map(([each, title]) => (
-          <button
-            key={each}
-            id={`tab-${each}`}
-            type="button"
-            role="tab"
-            className="pill"
-            aria-selected={each === tab}
-            aria-controls="settings-panel"
-            tabIndex={each === tab ? 0 : -1}
-            onClick={() => {
-              setTab(each);
-              // A look asked for from outside is not made again on the way back.
-              setAsked(0);
-            }}
-          >
-            {title}
-          </button>
-        ))}
+    <dialog
+      className="settings"
+      ref={dialog}
+      tabIndex={-1}
+      aria-label={t('Налаштування')}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        // Only the dimmed app around it is the dialog itself.
+        if (event.target === event.currentTarget) onClose();
+      }}
+      // What is pressed here plays, skips and opens nothing behind.
+      onKeyDown={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      <div className="settings-body">
+        <h1>{tabs.find(([each]) => each === tab)?.[1]}</h1>
+        <div role="tablist" aria-label={t('Налаштування')} ref={list} onKeyDown={step}>
+          {tabs.map(([each, title, Icon]) => (
+            <button
+              key={each}
+              id={`tab-${each}`}
+              type="button"
+              role="tab"
+              aria-selected={each === tab}
+              aria-controls="settings-panel"
+              tabIndex={each === tab ? 0 : -1}
+              onClick={() => {
+                show(each);
+              }}
+            >
+              <Icon aria-hidden />
+              {title}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="icon settings-close"
+          aria-label={t('Закрити')}
+          onClick={onClose}
+        >
+          <X aria-hidden />
+        </button>
+        <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === 'general' && <General settings={settings} onChange={change} />}
+          {tab === 'playback' && <Playback settings={settings} onChange={change} />}
+          {tab === 'extras' && <ExtrasTab settings={settings} onChange={change} />}
+          {tab === 'updates' && (
+            <UpdatesTab key={look} settings={settings} onChange={change} checkNow={look > 0} />
+          )}
+          {tab === 'shortcuts' && (
+            <>
+              <Lines title={t('Клавіші')} lines={keys} />
+              <Lines title={t('Миша')} lines={mouse} />
+            </>
+          )}
+          {tab === 'account' && <AccountTab account={account} onSignOut={onSignOut} />}
+          {lost && <p role="alert">{t('Не вдалося зберегти налаштування')}</p>}
+        </div>
       </div>
-      <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'general' && <General settings={settings} onChange={change} />}
-        {tab === 'playback' && <Playback settings={settings} onChange={change} />}
-        {tab === 'extras' && <ExtrasTab settings={settings} onChange={change} />}
-        {tab === 'updates' && (
-          <UpdatesTab key={asked} settings={settings} onChange={change} checkNow={asked > 0} />
-        )}
-        {tab === 'shortcuts' && (
-          <>
-            <Lines title={t('Клавіші')} lines={keys} />
-            <Lines title={t('Миша')} lines={mouse} />
-          </>
-        )}
-        {tab === 'account' && <AccountTab />}
-        {lost && <p role="alert">{t('Не вдалося зберегти налаштування')}</p>}
-      </div>
-    </main>
+    </dialog>
   );
 }

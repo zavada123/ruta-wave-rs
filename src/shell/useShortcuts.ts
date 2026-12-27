@@ -6,10 +6,10 @@ import type { Notices } from './notices';
 import type { SearchHandle } from './SearchBox';
 
 /** What a key opens that is not a page. */
-type Opened = 'search' | 'find' | OwnWindow;
+type Opened = 'search' | 'find' | Panel;
 
-/** What opens in a window of its own. */
-export type OwnWindow = 'settings' | 'mini';
+/** The settings, over the app, and the mini player, in a window of its own. */
+export type Panel = 'settings' | 'mini';
 
 /** The action a key stands for. Uses physical keys, so it works with a Ukrainian layout too. */
 function keyAction(event: KeyboardEvent): NavigationAction | Opened | null {
@@ -48,7 +48,7 @@ export function useShortcuts(
   dispatch: (action: NavigationAction) => void,
   search: RefObject<SearchHandle | null>,
   notices: Notices,
-  onWindow: (window: OwnWindow) => void,
+  onPanel: (panel: Panel) => void,
 ): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
@@ -70,7 +70,7 @@ export function useShortcuts(
         filter.focus();
         filter.select();
       } else if (action === 'search' || action === 'find') search.current?.open();
-      else if (action === 'settings' || action === 'mini') onWindow(action);
+      else if (action === 'settings' || action === 'mini') onPanel(action);
       else dispatch(action);
     }
     // The side buttons of a mouse go back and forward.
@@ -85,5 +85,5 @@ export function useShortcuts(
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mouseup', onMouse);
     };
-  }, [dispatch, search, notices, onWindow]);
+  }, [dispatch, search, notices, onPanel]);
 }

@@ -21,18 +21,6 @@
   color: var(--text-primary);
 }
 
-/*
- * Windows 11 draws the colours of the desktop behind the window (Mica). Only a tint of them
- * shows: small light text must stay readable even if what is behind turns out light.
- */
-:root[data-backdrop='mica'] {
-  background: color-mix(in srgb, var(--theme-base) 90%, transparent);
-}
-
-:root[data-backdrop='mica'] .player-bar {
-  background: color-mix(in srgb, var(--theme-base) 90%, transparent);
-}
-
 body {
   margin: 0;
   overflow: hidden;
@@ -2583,25 +2571,76 @@ textarea.field {
   margin-top: -24px;
 }
 
-/* The settings window. */
+/* The settings, over the app, laid out as the settings window of the original. */
 .settings {
+  box-sizing: border-box;
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  height: 600px;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 12px;
+  background: var(--theme-base);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.settings::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.settings-body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  height: 100vh;
-  padding: 16px;
-  gap: 16px;
+  height: 100%;
+  padding: 12px 16px 16px;
+  gap: 12px;
+}
+
+.settings h1 {
+  font-size: 13px;
+  text-align: center;
+}
+
+.settings-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }
 
 .settings [role='tablist'] {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
+}
+
+.settings [role='tab'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.settings [role='tab']:hover {
+  background: var(--surface-fill);
+}
+
+.settings [role='tab'] svg {
+  width: 22px;
+  height: 22px;
 }
 
 .settings [role='tab'][aria-selected='true'] {
-  background: var(--surface-inverse);
-  color: var(--text-on-inverse);
+  background: var(--surface-fill);
+  color: var(--accent);
 }
 
 .settings [role='tabpanel'] {

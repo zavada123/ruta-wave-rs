@@ -39,6 +39,7 @@ import { PlaylistHost } from './playlists/PlaylistHost';
 import { PlayerBar } from './player/PlayerBar';
 import { PlayerPage } from './player/PlayerPage';
 import { PlayerStore } from './player/store';
+import { SettingsDialog } from './settings/SettingsDialog';
 import { SettingsStore } from './settings/store';
 import { trackStores } from './player/tracks';
 import { usePlayerShortcuts } from './player/usePlayerShortcuts';
@@ -49,7 +50,7 @@ import { Sidebar } from './shell/Sidebar';
 import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
 import { useNativeFeel } from './shell/useNativeFeel';
-import { useShortcuts, type OwnWindow } from './shell/useShortcuts';
+import { useShortcuts, type Panel } from './shell/useShortcuts';
 import { WindowShortcuts } from './shell/WindowShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
@@ -136,23 +137,34 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
         followingWords,
       ),
   );
-  const openWindow = useCallback(
-    (which: OwnWindow) => {
+  // `null` while the settings are closed; else the looks for updates asked for since they opened.
+  const [settingsAsked, setSettingsAsked] = useState<number | null>(null);
+  const openPanel = useCallback(
+    (which: Panel) => {
+      if (which === 'settings') {
+        setSettingsAsked((asked) => asked ?? 0);
+        return;
+      }
       const failed = (): void => {
-        player.notify(
-          which === 'mini'
-            ? t('Не вдалося відкрити міні-плеєр')
-            : t('Не вдалося відкрити налаштування'),
-        );
+        player.notify(t('Не вдалося відкрити міні-плеєр'));
       };
-      const open = which === 'mini' ? commands.openMiniPlayer : commands.openSettings;
-      open().then((opened) => {
+      commands.openMiniPlayer().then((opened) => {
         if (!opened) failed();
       }, failed);
     },
     [player],
   );
-  useShortcuts(dispatch, searchRef, player.notices, openWindow);
+  // The menu by the clock and the note of a new release ask for the updates.
+  useEffect(() => {
+    function look(): void {
+      setSettingsAsked((asked) => (asked ?? 0) + 1);
+    }
+    window.addEventListener('rw-check-updates', look);
+    return () => {
+      window.removeEventListener('rw-check-updates', look);
+    };
+  }, []);
+  useShortcuts(dispatch, searchRef, player.notices, openPanel);
   useClosing(player.notices);
   usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
@@ -353,7 +365,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
                   dispatch({ type: 'open', route: { kind: 'history' } });
                 }}
                 onSettings={() => {
-                  openWindow('settings');
+                  openPanel('settings');
                 }}
               />
               {sidebar.visible && (
@@ -444,6 +456,17 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
                 }}
               />
               <Toasts account={account} onDismiss={dismissNotice} />
+              {settingsAsked !== null && (
+                <SettingsDialog
+                  store={settings}
+                  account={account}
+                  asked={settingsAsked}
+                  onSignOut={signOut}
+                  onClose={() => {
+                    setSettingsAsked(null);
+                  }}
+                />
+              )}
             </div>
           </MenuHost>
         </PlaylistHost>
