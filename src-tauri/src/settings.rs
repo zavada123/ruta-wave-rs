@@ -13,7 +13,7 @@ use tauri::ipc::Channel;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::{MAIN_WINDOW, memory};
+use crate::{MAIN_WINDOW, memory, tray};
 
 /// Label of the settings window, which has a capability of its own.
 const SETTINGS_WINDOW: &str = "settings";
@@ -36,12 +36,22 @@ pub(crate) enum OpeningPage {
 /// Everything the settings window sets.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of its own in the window, and none depends on another's value"
+)]
 pub(crate) struct Settings {
     pub(crate) opening_page: OpeningPage,
     pub(crate) always_on_top: bool,
     /// Whether the last track comes back, paused, at launch.
     pub(crate) resume_on_start: bool,
     pub(crate) show_dislike_button: bool,
+    /// Whether there is an icon by the clock; with one, closing the window leaves music on.
+    pub(crate) tray: bool,
+    /// Whether a left click on that icon plays and pauses, instead of opening its menu.
+    pub(crate) tray_click_toggles: bool,
+    /// Whether the window has no button on the task bar. Only with the tray icon.
+    pub(crate) hide_from_taskbar: bool,
 }
 
 impl Default for Settings {
@@ -51,6 +61,9 @@ impl Default for Settings {
             always_on_top: false,
             resume_on_start: true,
             show_dislike_button: true,
+            tray: false,
+            tray_click_toggles: false,
+            hide_from_taskbar: false,
         }
     }
 }
@@ -76,12 +89,11 @@ fn saved(written: Map<String, Value>) -> Settings {
 /// Loads the settings and puts them into effect. For the start of the app.
 pub(crate) fn restore(app: &AppHandle) -> tauri::Result<()> {
     let settings = saved(memory::read(app, FILE));
-    let on_top = settings.always_on_top;
     app.manage(Store(Mutex::new(Shared {
-        settings,
+        settings: settings.clone(),
         listeners: HashMap::new(),
     })));
-    keep_on_top(app, on_top)
+    put_into_effect(app, &settings)
 }
 
 /// The settings as they are now.
@@ -108,8 +120,8 @@ pub(crate) fn settings_subscribe(window: WebviewWindow, settings: Channel<Settin
 /// Replaces the settings. Answers whether they will still be there at the next launch.
 #[tauri::command]
 pub(crate) async fn settings_set(app: AppHandle, settings: Settings) -> bool {
-    // A window that cannot be kept on top is missing only while the app is quitting.
-    let _gone = keep_on_top(&app, settings.always_on_top);
+    // What cannot be done now, such as to a window that is closing, is done at the next start.
+    let _gone = put_into_effect(&app, &settings);
     let store = app.state::<Store>();
     let mut shared = store.0.lock().unwrap_or_else(PoisonError::into_inner);
     shared.settings.clone_from(&settings);
@@ -148,11 +160,19 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn keep_on_top(app: &AppHandle, on_top: bool) -> tauri::Result<()> {
-    match app.get_webview_window(MAIN_WINDOW) {
-        Some(window) => window.set_always_on_top(on_top),
-        None => Ok(()),
+/// Does what the settings ask of the app's window and of the tray.
+fn put_into_effect(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
+    tray::set(app, settings.tray, settings.tray_click_toggles)?;
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return Ok(());
+    };
+    window.set_always_on_top(settings.always_on_top)?;
+    window.set_skip_taskbar(settings.tray && settings.hide_from_taskbar)?;
+    // Without the icon there is no way back to a window that was put away.
+    if !settings.tray && !window.is_visible()? {
+        window.show()?;
     }
+    Ok(())
 }
 
 #[cfg(test)]

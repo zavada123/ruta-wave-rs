@@ -23,16 +23,24 @@ test('the settings window sets what the app keeps', async ({ page }) => {
     'true',
   );
   await page.getByRole('combobox', { name: 'Відкривати на' }).selectOption('library');
+  // What hangs on the icon waits for the icon.
+  const click = page.getByRole('switch', { name: 'Клік по значку ставить паузу' });
+  await expect(click).toBeDisabled();
+  await page.getByRole('switch', { name: 'Значок у треї' }).check();
+  await click.check();
   await page.getByRole('switch', { name: 'Тримати вікно поверх інших' }).check();
   await page.getByRole('tab', { name: 'Відтворення' }).click();
   await page.getByRole('switch', { name: 'Показувати кнопку дизлайка' }).uncheck();
-  await expect.poll(() => count(called, 'settings_set')).toBe(3);
+  await expect.poll(() => count(called, 'settings_set')).toBe(5);
   expect(sent(called, 'settings_set').at(-1)).toEqual({
     settings: {
       openingPage: 'library',
       alwaysOnTop: true,
       resumeOnStart: true,
       showDislikeButton: false,
+      tray: true,
+      trayClickToggles: true,
+      hideFromTaskbar: false,
     },
   });
   // The arrows move between the tabs.

@@ -2555,6 +2555,11 @@ textarea.field {
   transition: translate 0.15s;
 }
 
+.settings input[role='switch']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .settings input[role='switch']:checked {
   background: var(--accent);
 }

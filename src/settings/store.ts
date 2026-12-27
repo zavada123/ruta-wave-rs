@@ -8,6 +8,9 @@ export const defaultSettings: Settings = {
   alwaysOnTop: false,
   resumeOnStart: true,
   showDislikeButton: true,
+  tray: false,
+  trayClickToggles: false,
+  hideFromTaskbar: false,
 };
 
 /** The settings as the app keeps them, in whichever window asks. */

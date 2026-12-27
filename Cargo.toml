@@ -28,7 +28,7 @@ sys-locale = "0.3.2"
 # The IPC type generator is a release candidate, so its three crates are pinned exactly.
 specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "=0.0.16"
-tauri = "2.13.1"
+tauri = { version = "2.13.1", features = ["tray-icon"] }
 tauri-build = "2.8.1"
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 thiserror = "2.0.24"

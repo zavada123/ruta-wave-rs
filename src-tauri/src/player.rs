@@ -18,7 +18,8 @@ use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::catalog::{ChangeReply, Failure};
-use crate::{auth, memory, settings};
+use crate::tray::Playing;
+use crate::{auth, memory, settings, tray};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
@@ -43,6 +44,8 @@ struct Shared {
     told: Option<View>,
     queue_listener: Option<Channel<Queue>>,
     told_queue: Option<u32>,
+    /// The track and whether it is paused, as the tray's menu was last told.
+    told_tray: (Option<VideoId>, bool),
     /// Which change of what is kept was last written, and whether a write is on its way.
     written: u32,
     writing: bool,
@@ -248,9 +251,32 @@ async fn enqueue(app: &AppHandle, request: EnqueueRequest, next: bool) -> Result
     apply(app, |engine| engine.enqueue(&videos, next)).map_err(|_cause| Failure::Unexpected)
 }
 
+/// What the tray's menu says of the player.
+pub(crate) fn playing(app: &AppHandle) -> Playing {
+    let player = app.state::<Player>();
+    let shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+    playing_of(shared.engine.view())
+}
+
+fn playing_of(view: &View) -> Playing {
+    Playing {
+        track: view
+            .song
+            .as_ref()
+            .map(|song| format!("{} — {}", song.title, song.artist)),
+        paused: view.paused,
+    }
+}
+
+/// What a button outside the app's window asks of the player.
+pub(crate) fn command(app: &AppHandle, command: Command) {
+    // As `player_command`: without a player window there is nothing to tell.
+    let _gone = apply(app, |engine| engine.command(command));
+}
+
 /// Changes the engine, tells the interface and does what the engine asks.
 fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> tauri::Result<()> {
-    let effects = {
+    let (effects, tray) = {
         let player = app.state::<Player>();
         let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
         let effects = change(&mut shared.engine);
@@ -259,8 +285,19 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
             shared.writing = true;
             tauri::async_runtime::spawn(write_later(app.clone()));
         }
-        effects
+        let view = shared.engine.view();
+        let now = (
+            view.song.as_ref().map(|song| song.video_id.clone()),
+            view.paused,
+        );
+        let tray = (now != shared.told_tray).then(|| playing_of(view));
+        shared.told_tray = now;
+        (effects, tray)
     };
+    // After the lock is given up: a menu call waits for the main thread.
+    if let Some(playing) = tray {
+        tray::tell(app, &playing);
+    }
     for effect in effects {
         match effect {
             Effect::Navigate(url) => open(app, url)?,

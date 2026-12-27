@@ -7,8 +7,9 @@ mod memory;
 mod player;
 mod playlists;
 mod settings;
+mod tray;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
 
 /// Label of the app's own window, as in `tauri.conf.json`.
 const MAIN_WINDOW: &str = "main";
@@ -27,16 +28,41 @@ pub fn run() -> tauri::Result<()> {
                 app.handle(),
                 player::KEPT_FILE,
             )));
+            tray::setup(app.handle());
             settings::restore(app.handle())?;
             Ok(())
         })
-        // Closing the app's own window quits, even with a sign-in window still open.
+        // Closing the app's own window quits, even with a sign-in window still open; with an
+        // icon in the tray the music plays on and the window is only put away.
         .on_window_event(|window, event| {
-            if window.label() == MAIN_WINDOW && matches!(event, WindowEvent::CloseRequested { .. })
+            if window.label() == MAIN_WINDOW
+                && let WindowEvent::CloseRequested { api, .. } = event
             {
-                player::keep(window.app_handle());
-                window.app_handle().exit(0);
+                if settings::current(window.app_handle()).tray {
+                    api.prevent_close();
+                    // Failing to hide leaves the window where it can be closed again.
+                    let _gone = window.hide();
+                } else {
+                    quit(window.app_handle());
+                }
             }
         })
         .run(tauri::generate_context!())
+}
+
+/// Brings the app's window back, from the tray.
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        // These fail only while the app is closing.
+        let _gone = window
+            .show()
+            .and_then(|()| window.unminimize())
+            .and_then(|()| window.set_focus());
+    }
+}
+
+/// Saves what is kept and ends the app.
+fn quit(app: &AppHandle) {
+    player::keep(app);
+    app.exit(0);
 }

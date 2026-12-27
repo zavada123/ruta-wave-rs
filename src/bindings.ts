@@ -1033,6 +1033,12 @@ export type Settings = {
 	/**  Whether the last track comes back, paused, at launch. */
 	resumeOnStart: boolean,
 	showDislikeButton: boolean,
+	/**  Whether there is an icon by the clock; with one, closing the window leaves music on. */
+	tray: boolean,
+	/**  Whether a left click on that icon plays and pauses, instead of opening its menu. */
+	trayClickToggles: boolean,
+	/**  Whether the window has no button on the task bar. Only with the tray icon. */
+	hideFromTaskbar: boolean,
 };
 
 /**  A titled group of items. */

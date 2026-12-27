@@ -299,6 +299,9 @@ const defaultSettings: Settings = {
   alwaysOnTop: false,
   resumeOnStart: true,
   showDislikeButton: true,
+  tray: false,
+  trayClickToggles: false,
+  hideFromTaskbar: false,
 };
 
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {

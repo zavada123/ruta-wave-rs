@@ -35,11 +35,13 @@ function Toggle({
   title,
   hint,
   checked,
+  disabled = false,
   onChange,
 }: {
   readonly title: string;
   readonly hint?: string;
   readonly checked: boolean;
+  readonly disabled?: boolean;
   readonly onChange: (checked: boolean) => void;
 }): ReactElement {
   return (
@@ -53,6 +55,7 @@ function Toggle({
         role="switch"
         aria-label={title}
         checked={checked}
+        disabled={disabled}
         onChange={(event) => {
           onChange(event.target.checked);
         }}
@@ -81,6 +84,34 @@ function General({ settings, onChange }: PanelProps): ReactElement {
             ))}
           </select>
         </label>
+      </div>
+      <div className="group">
+        <Toggle
+          title="Значок у треї"
+          hint="Закриття вікна залишає музику грати. Вийти можна з меню значка."
+          checked={settings.tray}
+          onChange={(tray) => {
+            onChange({ tray });
+          }}
+        />
+        <Toggle
+          title="Клік по значку ставить паузу"
+          hint="Меню відкривається правою кнопкою."
+          checked={settings.tray && settings.trayClickToggles}
+          disabled={!settings.tray}
+          onChange={(trayClickToggles) => {
+            onChange({ trayClickToggles });
+          }}
+        />
+        <Toggle
+          title="Прибрати з панелі задач"
+          hint="Вікно відкривається з меню значка."
+          checked={settings.tray && settings.hideFromTaskbar}
+          disabled={!settings.tray}
+          onChange={(hideFromTaskbar) => {
+            onChange({ hideFromTaskbar });
+          }}
+        />
       </div>
       <div className="group">
         <Toggle

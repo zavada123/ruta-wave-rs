@@ -228,6 +228,12 @@ async function opensSettings(browser: Browser, page: Page): Promise<void> {
   await expect.poll(() => pages(browser).some((open) => !before.has(open))).toBe(true);
   const settings = pages(browser).find((open) => !before.has(open));
   if (settings === undefined) throw new Error('the settings window is gone');
+  // The icon by the clock is made and taken away again.
+  const tray = settings.getByRole('switch', { name: 'Значок у треї' });
+  await tray.check();
+  await settings.getByRole('switch', { name: 'Клік по значку ставить паузу' }).check();
+  await tray.uncheck();
+  await expect(settings.getByRole('alert')).toHaveCount(0);
   await settings.getByRole('tab', { name: 'Відтворення' }).click();
   const dislike = settings.getByRole('switch', { name: 'Показувати кнопку дизлайка' });
   await expect(dislike).toBeChecked();
