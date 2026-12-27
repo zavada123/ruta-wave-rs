@@ -44,10 +44,13 @@ cargo deny check           # needs cargo-deny
 | `crates/rw-domain`    | Core types, no input or output                               |
 | `crates/rw-innertube` | The YouTube Music web API: pages and search                  |
 | `crates/rw-player`    | The rules of playback, no input or output                    |
-| `crates/rw-thumbbar`  | The buttons on the task bar, the one crate with `unsafe`     |
+| `crates/rw-mediacard` | The card in Windows' media controls and the media keys       |
+| `crates/rw-thumbbar`  | The buttons under the thumbnail on the task bar              |
 | `player`              | The script in the hidden player page, built into `src-tauri` |
 | `src-tauri`           | The Tauri app and the commands the interface may call        |
 | `src`                 | The interface: React and TypeScript                          |
+
+Only `rw-mediacard` and `rw-thumbbar` hold `unsafe` code, for calls Windows offers no other way.
 
 Sound comes from the music site itself, loaded in a window that stays hidden. That page may call
 one command, `player_report`, and every message it sends is checked before it is used.

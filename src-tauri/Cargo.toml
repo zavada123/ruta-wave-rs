@@ -30,6 +30,7 @@ tauri-specta.workspace = true
 tokio.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+rw-mediacard.workspace = true
 rw-thumbbar.workspace = true
 windows.workspace = true
 windows-registry.workspace = true

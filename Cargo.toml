@@ -19,6 +19,7 @@ auto-launch = "0.6.1"
 
 rw-domain = { path = "crates/rw-domain" }
 rw-innertube = { path = "crates/rw-innertube" }
+rw-mediacard = { path = "crates/rw-mediacard" }
 rw-player = { path = "crates/rw-player" }
 rw-thumbbar = { path = "crates/rw-thumbbar" }
 

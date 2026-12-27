@@ -301,6 +301,38 @@ async fn enqueue(app: &AppHandle, request: EnqueueRequest, next: bool) -> Result
     apply(app, |engine| engine.enqueue(&videos, next)).map_err(|_cause| Failure::Unexpected)
 }
 
+/// What Windows' media card shows.
+#[cfg(windows)]
+pub(crate) fn now(app: &AppHandle) -> rw_mediacard::Now {
+    let player = app.state::<Player>();
+    let shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+    card_of(shared.engine.view(), shared.engine.queue().0)
+}
+
+#[cfg(windows)]
+fn card_of(view: &View, queue: &Queue) -> rw_mediacard::Now {
+    let Some(song) = &view.song else {
+        return rw_mediacard::Now::default();
+    };
+    let album = queue
+        .entries
+        .iter()
+        .find(|entry| entry.video_id == song.video_id)
+        .and_then(|entry| entry.album.as_ref());
+    rw_mediacard::Now {
+        track: Some(rw_mediacard::Track {
+            title: song.title.clone(),
+            artist: song.artist.clone(),
+            album: album.map_or_else(String::new, |album| album.name.clone()),
+            artwork: song.artwork.clone(),
+        }),
+        playing: !view.paused,
+        position_ms: view.elapsed_ms,
+        // The clock is the advertisement's while one plays.
+        duration_ms: if view.ad { 0 } else { song.duration_ms },
+    }
+}
+
 /// What the tray's menu says of the player.
 pub(crate) fn playing(app: &AppHandle) -> Playing {
     let player = app.state::<Player>();
@@ -400,6 +432,8 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
         shared.told_tray = now;
         (effects, tray, shared.engine.announce())
     };
+    #[cfg(windows)]
+    crate::mediacard::tell(app);
     // After the lock is given up: a menu call waits for the main thread.
     if let Some(playing) = tray {
         tray::tell(app, &playing);
@@ -515,6 +549,7 @@ fn open(app: &AppHandle, url: Url) -> tauri::Result<()> {
         .visible(false)
         .focused(false)
         .skip_taskbar(true)
+        .additional_browser_args(crate::window::BROWSER_ARGS)
         .initialization_script(BRIDGE)
         .on_navigation(is_player_navigation)
         .on_new_window(|_, _| NewWindowResponse::Deny)

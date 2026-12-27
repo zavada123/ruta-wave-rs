@@ -53,6 +53,7 @@ pub(crate) async fn sign_in(app: &AppHandle) -> tauri::Result<SignIn> {
     .title(lang::current(app).pick("Вхід у Google", "Google sign-in"))
     .inner_size(520.0, 720.0)
     .center()
+    .additional_browser_args(crate::window::BROWSER_ARGS)
     .on_navigation(sign_in::is_allowed_navigation)
     .on_new_window(|_, _| NewWindowResponse::Deny)
     .build()?;

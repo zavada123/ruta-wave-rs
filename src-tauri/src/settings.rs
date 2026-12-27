@@ -254,6 +254,7 @@ fn show(app: &AppHandle, script: &str) -> tauri::Result<()> {
             .maximizable(false)
             .center()
             .browser_accelerator_keys(false)
+            .additional_browser_args(crate::window::BROWSER_ARGS)
             .disable_drag_drop_handler()
             .on_new_window(|_, _| NewWindowResponse::Deny);
     // Owned by the main window, so that it does not slip behind one that is kept on top.

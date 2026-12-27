@@ -8,6 +8,8 @@ mod closing;
 mod ipc;
 mod lang;
 mod links;
+#[cfg(windows)]
+mod mediacard;
 mod memory;
 mod mini;
 mod notify;
@@ -76,6 +78,8 @@ pub fn run() -> tauri::Result<()> {
             window::create(app)?;
             #[cfg(windows)]
             thumbbar::setup(app.handle());
+            #[cfg(windows)]
+            mediacard::setup(app.handle());
             settings::restore(app.handle())?;
             calls::watch(app.handle());
             updates::watch(app.handle());

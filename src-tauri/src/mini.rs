@@ -44,6 +44,7 @@ pub(crate) fn show(app: &AppHandle) -> tauri::Result<()> {
         .decorations(false)
         .always_on_top(true)
         .browser_accelerator_keys(false)
+        .additional_browser_args(crate::window::BROWSER_ARGS)
         .disable_drag_drop_handler()
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .build()?;
