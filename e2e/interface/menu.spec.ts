@@ -46,6 +46,14 @@ const queue: Queue = {
   })),
 };
 
+// Edge on Windows can share and Chrome elsewhere cannot. The lists here are of a web view that
+// cannot; the test of sharing gives it the means.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Navigator.prototype, 'share');
+  });
+});
+
 /** The first song of the search fixture. */
 function firstSong(): { title: string; videoId: string } {
   const { results } = searchFixture('search');
