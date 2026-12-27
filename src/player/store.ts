@@ -100,7 +100,8 @@ export class PlayerStore {
   readonly #listeners = new Set<() => void>();
   #startTimer: number | undefined;
   #connected = false;
-  /** The move that takes back the one just asked for. */
+  /** The move just asked for, and the one that takes it back. */
+  #moved: Command | null = null;
   #moveBack: Command | null = null;
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -208,7 +209,8 @@ export class PlayerStore {
   /** Takes a row of the queue to another place, with a way back once the page has done it. */
   move(from: number, videoId: VideoId, to: number): void {
     this.#moveBack = { kind: 'move', index: to, videoId, to: from };
-    this.command({ kind: 'move', index: from, videoId, to });
+    this.#moved = { kind: 'move', index: from, videoId, to };
+    this.command(this.#moved);
   }
 
   #tellQueue(event: QueueEvent): void {
@@ -220,10 +222,16 @@ export class PlayerStore {
     this.#moveBack = null;
     // A move that was taken back says nothing.
     if (back === null) return;
+    const again = this.#moved;
     this.notices.show(queueNotice(event), {
       undo: () => {
         this.command(back);
       },
+      ...(again && {
+        redo: () => {
+          this.command(again);
+        },
+      }),
       commit: () => undefined,
     });
   }

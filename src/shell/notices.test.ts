@@ -72,4 +72,37 @@ describe('the message over the bar', () => {
     expect(later.commit).not.toHaveBeenCalled();
     expect(later.undo).not.toHaveBeenCalled();
   });
+
+  it('keeps what can be taken back within reach after its message has gone', async () => {
+    const notices = new Notices();
+    const first = { ...deferred(), redo: vi.fn() };
+    const second = { ...deferred(), redo: vi.fn() };
+    notices.show('Перше', first);
+    notices.show('Друге', second);
+    notices.show('Інше повідомлення');
+    await vi.advanceTimersByTimeAsync(UNDO_TIME);
+
+    expect(notices.undo()).toBe(true);
+    expect(notices.undo()).toBe(true);
+    expect(notices.undo()).toBe(false);
+    expect(first.undo).toHaveBeenCalledOnce();
+    expect(second.undo).toHaveBeenCalledOnce();
+
+    expect(notices.redo()).toBe(true);
+    expect(first.redo).toHaveBeenCalledOnce();
+    expect(notices.snapshot()).toEqual({ text: 'Перше', undoable: true });
+    // Something new leaves nothing to redo.
+    notices.show('Третє', deferred());
+    expect(notices.redo()).toBe(false);
+  });
+
+  it('does not take back what was carried out for good', async () => {
+    const notices = new Notices();
+    const sent = { ...deferred(), redo: vi.fn(), final: true };
+    notices.show('Видалено з історії', sent);
+    await vi.advanceTimersByTimeAsync(UNDO_TIME);
+    expect(sent.commit).toHaveBeenCalledOnce();
+    expect(notices.undo()).toBe(false);
+    expect(sent.undo).not.toHaveBeenCalled();
+  });
 });

@@ -71,25 +71,32 @@ export class HistoryStore {
       (removal ?? null) === null || this.#hidden.has(removal ?? '') ? [] : [removal ?? ''],
     );
     if (tokens.length === 0) return;
-    for (const token of tokens) this.#hidden.add(token);
-    this.#waiting += 1;
-    this.#removals += 1;
-    this.#publish();
     const account = this.#account;
+    const hide = (): void => {
+      if (account !== this.#account) return;
+      for (const token of tokens) this.#hidden.add(token);
+      this.#waiting += 1;
+      this.#removals += 1;
+      this.#publish();
+    };
     const restore = (): void => {
       if (account !== this.#account) return;
       for (const token of tokens) this.#hidden.delete(token);
       this.#publish();
     };
+    hide();
     const count = String(tokens.length);
     this.#notices.show(tokens.length === 1 ? 'Видалено з історії' : `Видалено ${count} з історії`, {
       undo: () => {
         if (account === this.#account) this.#waiting -= 1;
         restore();
       },
+      redo: hide,
       commit: () => {
         this.#send(tokens, account, restore);
       },
+      // The site cannot be told to remember a listen again.
+      final: true,
     });
   }
 

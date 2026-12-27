@@ -83,14 +83,21 @@ function useRemoval(store: Store, target: BrowseTarget, rows: readonly Item[]) {
           : data,
       );
     };
+    // What the rows are called now: putting them back gives them new places.
+    let names: ReadonlyMap<string, string> = new Map();
+    const named = (setVideoId: string): string => names.get(setVideoId) ?? setVideoId;
     removeTracks(target.browseId.replace(/^VL/, ''), going, {
       hide: () => {
         change((tracks) =>
-          going.reduce<readonly Item[]>((left, { row }) => without(left, row.setVideoId), tracks),
+          going.reduce<readonly Item[]>(
+            (left, { row }) => without(left, named(row.setVideoId)),
+            tracks,
+          ),
         );
       },
       show: (places) => {
-        const placed = (setVideoId: string): string => places.get(setVideoId) ?? setVideoId;
+        names = places;
+        const placed = named;
         // From the last up, so that a row's successor is back before the row is.
         change((tracks) =>
           going.toReversed().reduce<readonly Item[]>((shown, { item, row, successor }) => {
@@ -134,9 +141,13 @@ function useLeftLiked(liked: boolean, gone: readonly Item[]): void {
     if (before === null) return;
     const left = [...now].find((videoId) => !before.has(videoId));
     if (left === undefined) return;
+    const rating = player.ratings.get(left) ?? 'indifferent';
     player.notices.show('Видалено з вподобаної музики', {
       undo: () => {
         player.ratings.rate(left, 'like');
+      },
+      redo: () => {
+        player.ratings.rate(left, rating);
       },
       commit: () => undefined,
     });

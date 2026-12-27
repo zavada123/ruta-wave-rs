@@ -16,6 +16,9 @@ import type { Details } from './PlaylistDialog';
 /** Most tracks one request takes; Rust has the same limit. */
 const MOST = 500;
 
+/** What a request that never answered is taken for. */
+const lost = { kind: 'failed', reason: 'unexpected' } as const;
+
 export type Creation =
   | { readonly kind: 'created'; readonly playlist: EditablePlaylist }
   /** It may be there: asking again could make a second one. */
@@ -141,9 +144,14 @@ export class PlaylistEdits {
           return;
         }
         this.#changed(playlistId);
+        // The places of the latest addition, once it has answered.
+        let made: Promise<PlaylistRow[]> = Promise.resolve(rows);
         this.#notices.show(`Додано до «${title}»`, {
           undo: () => {
-            this.#takeOut(playlistId, rows, account);
+            made = made.then((places) => this.#takeOut(playlistId, places, account));
+          },
+          redo: () => {
+            made = made.then(() => this.#addAgain(playlistId, videoIds, account));
           },
           // It is done already: closing the message only ends the chance to take it back.
           commit: () => undefined,
@@ -156,7 +164,7 @@ export class PlaylistEdits {
   }
 
   /** Whether it is saved now: the form stays open otherwise. */
-  async update(playlistId: string, before: Details, after: Details): Promise<boolean> {
+  async update(playlistId: string, before: Details, after: Details, said = true): Promise<boolean> {
     const account = this.#account;
     const changes = changesOf(before, after);
     if (Object.values(changes).every((change) => change === null)) return true;
@@ -169,10 +177,14 @@ export class PlaylistEdits {
       return false;
     }
     this.#changed(playlistId);
+    if (!said) return true;
+    const now = { ...after, title: after.title.trim() };
     this.#notices.show('Плейлист оновлено', {
       undo: () => {
-        const now = { ...after, title: after.title.trim() };
-        if (account === this.#account) void this.update(playlistId, now, before);
+        if (account === this.#account) void this.update(playlistId, now, before, false);
+      },
+      redo: () => {
+        if (account === this.#account) void this.update(playlistId, before, now, false);
       },
       commit: () => undefined,
     });
@@ -202,9 +214,16 @@ export class PlaylistEdits {
         }
         this.#changed(playlistId, true);
         const count = taken.length > 1 ? `${String(taken.length)} ` : '';
+        // Each taking back gives the rows new places, which doing it again has to name.
+        let places: Promise<ReadonlyMap<string, string>> = Promise.resolve(new Map());
         this.#notices.show(`Видалено ${count}з плейлиста`, {
           undo: () => {
-            void this.#putBack(playlistId, taken, view, account);
+            places = places.then(() => this.#putBack(playlistId, taken, view, account));
+          },
+          redo: () => {
+            places = places.then((named) =>
+              this.#takeAgain(playlistId, taken, named, view, account),
+            );
           },
           commit: () => undefined,
         });
@@ -269,7 +288,10 @@ export class PlaylistEdits {
           ? undefined
           : {
               undo: () => {
-                this.#moveBack(playlistId, moves, back, apply, account);
+                this.#moveAgain(playlistId, back, moves, apply, account);
+              },
+              redo: () => {
+                this.#moveAgain(playlistId, moves, back, apply, account);
               },
               commit: () => undefined,
             },
@@ -277,21 +299,22 @@ export class PlaylistEdits {
     }, refused);
   }
 
-  #moveBack(
+  /** Takes a change of order back, or makes it again; `revert` undoes `moves` on the page. */
+  #moveAgain(
     playlistId: string,
     moves: readonly PlaylistMove[],
-    back: PlaylistMove[],
+    revert: readonly PlaylistMove[],
     apply: (moves: readonly PlaylistMove[]) => void,
     account: number,
   ): void {
     if (account !== this.#account) return;
     const failed = (): void => {
       if (account !== this.#account) return;
-      apply(moves);
-      this.#notices.show('Не вдалося скасувати');
+      apply(revert);
+      this.#notices.show('Не вдалося оновити плейлист');
     };
-    apply(back);
-    commands.playlistMove(playlistId, back).then((reply) => {
+    apply(moves);
+    commands.playlistMove(playlistId, [...moves]).then((reply) => {
       if (account !== this.#account) return;
       if (reply.kind === 'failed') failed();
       else this.#changed(playlistId, true);
@@ -328,25 +351,66 @@ export class PlaylistEdits {
     this.#publish();
   }
 
-  #takeOut(playlistId: string, rows: PlaylistRow[], account: number): void {
-    if (account !== this.#account) return;
-    const failed = (): void => {
-      if (account === this.#account) this.#notices.show('Не вдалося скасувати');
-    };
-    commands.playlistRemove(playlistId, rows).then((reply) => {
-      if (reply.kind === 'failed') failed();
-      else if (account === this.#account) this.#changed(playlistId);
-    }, failed);
+  async #takeOut(playlistId: string, rows: PlaylistRow[], account: number): Promise<[]> {
+    if (account !== this.#account || rows.length === 0) return [];
+    const reply = await commands.playlistRemove(playlistId, rows).catch(() => lost);
+    if (account !== this.#account) return [];
+    if (reply.kind === 'failed') this.#notices.show('Не вдалося скасувати');
+    else this.#changed(playlistId);
+    return [];
   }
 
-  /** The site adds at the end only: the tracks go back in two steps. */
+  async #addAgain(
+    playlistId: string,
+    videoIds: readonly string[],
+    account: number,
+  ): Promise<PlaylistRow[]> {
+    if (account !== this.#account) return [];
+    const reply = await commands.playlistAdd(playlistId, videoIds.slice(0, MOST)).catch(() => lost);
+    if (account !== this.#account) return [];
+    if (reply.kind === 'failed') {
+      this.#notices.show('Не вдалося оновити плейлист');
+      return [];
+    }
+    this.#changed(playlistId);
+    return reply.rows;
+  }
+
+  /** Takes out the rows that were put back, under the names they have now. */
+  async #takeAgain(
+    playlistId: string,
+    taken: readonly Removal[],
+    places: ReadonlyMap<string, string>,
+    view: ListView,
+    account: number,
+  ): Promise<ReadonlyMap<string, string>> {
+    if (account !== this.#account) return places;
+    const rows = taken.map(({ row }) => ({
+      videoId: row.videoId,
+      setVideoId: places.get(row.setVideoId) ?? row.setVideoId,
+    }));
+    view.hide();
+    const reply = await commands.playlistRemove(playlistId, rows).catch(() => lost);
+    if (account !== this.#account) return places;
+    if (reply.kind === 'failed') {
+      view.show(places);
+      this.#notices.show('Не вдалося оновити плейлист');
+    } else this.#changed(playlistId, true);
+    return places;
+  }
+
+  /**
+   * The site adds at the end only: the tracks go back in two steps. Answers the places they have
+   * now, by the places they had at first.
+   */
   async #putBack(
     playlistId: string,
     taken: readonly Removal[],
     view: ListView,
     account: number,
-  ): Promise<void> {
-    if (account !== this.#account) return;
+  ): Promise<ReadonlyMap<string, string>> {
+    const none = new Map<string, string>();
+    if (account !== this.#account) return none;
     try {
       const added = await commands.playlistAdd(
         playlistId,
@@ -368,14 +432,16 @@ export class PlaylistEdits {
         const moved = await commands.playlistMove(playlistId, moves);
         if (moved.kind === 'failed') throw new Error('not moved');
       }
-      if (account !== this.#account) return;
+      if (account !== this.#account) return none;
       view.show(places);
       this.#changed(playlistId, true);
+      return places;
     } catch {
-      if (account !== this.#account) return;
+      if (account !== this.#account) return none;
       this.#notices.show('Не вдалося скасувати');
       // The page is asked for again, to show where the tracks ended up.
       this.#changed(playlistId);
+      return none;
     }
   }
 

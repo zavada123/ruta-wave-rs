@@ -71,6 +71,9 @@ export class Choices {
         undo: () => {
           if (account === this.#account) this.set(id, !value);
         },
+        redo: () => {
+          if (account === this.#account) this.set(id, value);
+        },
         commit: () => undefined,
       });
     }, refused);

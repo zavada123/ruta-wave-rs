@@ -98,3 +98,34 @@ test('Ctrl+Alt with an arrow moves the picked rows of one’s own playlist', asy
   await page.keyboard.press('Control+Alt+ArrowUp');
   await expect(rows.locator('.title')).toHaveText(titles);
 });
+
+test('Ctrl+Z takes a removal back and Ctrl+Shift+Z makes it again', async ({ page }) => {
+  const called = await mockApp(page, {
+    session: signedIn,
+    ownPlaylist: true,
+    added: { kind: 'added', rows: [{ videoId: 'eWiHX_xWa6Y', setVideoId: 'NEWPLACE' }] },
+  });
+  await opened(page, 'Placeholder own playlist');
+  const rows = page.getByRole('main').locator('.track');
+  const titles = await rows.locator('.title').allTextContents();
+  await rows
+    .first()
+    .locator('.play-cover')
+    .click({ position: { x: 300, y: 12 } });
+  await page.keyboard.press('Delete');
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator('.toasts')).toContainText('Видалено з плейлиста');
+
+  await page.keyboard.press('Control+z');
+  await expect(rows.locator('.title')).toHaveText(titles);
+  await expect.poll(() => count(called, 'playlist_move')).toBe(1);
+
+  await page.keyboard.press('Control+Shift+Z');
+  await expect(rows).toHaveCount(1);
+  await expect.poll(() => count(called, 'playlist_remove')).toBe(2);
+  // By the place the row got when it was put back.
+  expect(sent(called, 'playlist_remove')[1]).toMatchObject({ rows: [{ setVideoId: 'NEWPLACE' }] });
+
+  await page.keyboard.press('Control+z');
+  await expect(rows.locator('.title')).toHaveText(titles);
+});

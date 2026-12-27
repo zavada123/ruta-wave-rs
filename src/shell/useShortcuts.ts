@@ -43,11 +43,14 @@ export function useShortcuts(
 ): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
-      const undo = event.ctrlKey && !event.altKey && !event.shiftKey && event.code === 'KeyZ';
-      if (undo && !typing(event.target) && notices.snapshot()?.undoable === true) {
-        event.preventDefault();
-        notices.undo();
-        return;
+      // Ctrl+Z takes back, Ctrl+Shift+Z and Ctrl+Y do again. In a field they are the text's.
+      if (event.ctrlKey && !event.altKey && !typing(event.target)) {
+        const back = !event.shiftKey && event.code === 'KeyZ';
+        const again = event.shiftKey ? event.code === 'KeyZ' : event.code === 'KeyY';
+        if ((back && notices.undo()) || (again && notices.redo())) {
+          event.preventDefault();
+          return;
+        }
       }
       const action = keyAction(event);
       if (action === null) return;
