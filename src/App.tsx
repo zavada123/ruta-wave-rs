@@ -186,7 +186,9 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
   const online = useOnline();
   // What was playing when the network went is loaded again once it is back.
   useEffect(() => {
-    void commands.playerNetwork(online);
+    commands.playerNetwork(online).catch(() => {
+      // Only a page on its way out cannot tell.
+    });
   }, [online]);
   const [contentRef, rememberScroll, scrollToTop] = useScrollMemory(
     JSON.stringify([navigation.section, route, homeFilter, country]),

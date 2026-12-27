@@ -60,6 +60,10 @@ function mockApp(replies: Replies = {}): string[] {
         return { kind: 'loaded', page: nothingFound } satisfies SearchReply;
       case 'player_subscribe':
       case 'settings_subscribe':
+      case 'links_subscribe':
+      case 'closing_subscribe':
+      case 'expiry_subscribe':
+      case 'player_network':
         return undefined;
       case 'sidebar_playlists':
         return { kind: 'loaded', playlists: [] } satisfies PlaylistsReply;
