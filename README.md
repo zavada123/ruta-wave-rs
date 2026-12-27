@@ -44,6 +44,7 @@ cargo deny check           # needs cargo-deny
 | `crates/rw-domain`    | Core types, no input or output                               |
 | `crates/rw-innertube` | The YouTube Music web API: pages and search                  |
 | `crates/rw-player`    | The rules of playback, no input or output                    |
+| `crates/rw-thumbbar`  | The buttons on the task bar, the one crate with `unsafe`     |
 | `player`              | The script in the hidden player page, built into `src-tauri` |
 | `src-tauri`           | The Tauri app and the commands the interface may call        |
 | `src`                 | The interface: React and TypeScript                          |

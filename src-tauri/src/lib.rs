@@ -15,6 +15,8 @@ mod player;
 mod playlists;
 mod settings;
 mod theme;
+#[cfg(windows)]
+mod thumbbar;
 mod tray;
 mod updates;
 mod window;
@@ -72,6 +74,8 @@ pub fn run() -> tauri::Result<()> {
             account::restore(app.handle());
             // After what its page asks for is there, and before the settings, which shape it.
             window::create(app)?;
+            #[cfg(windows)]
+            thumbbar::setup(app.handle());
             settings::restore(app.handle())?;
             calls::watch(app.handle());
             updates::watch(app.handle());

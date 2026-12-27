@@ -20,6 +20,7 @@ auto-launch = "0.6.1"
 rw-domain = { path = "crates/rw-domain" }
 rw-innertube = { path = "crates/rw-innertube" }
 rw-player = { path = "crates/rw-player" }
+rw-thumbbar = { path = "crates/rw-thumbbar" }
 
 # Windows' own TLS (SChannel), so the trusted roots are the system's.
 reqwest = { version = "0.13.5", default-features = false, features = ["gzip", "http2", "native-tls"] }

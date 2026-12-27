@@ -2936,6 +2936,7 @@ dependencies = [
  "rw-domain",
  "rw-innertube",
  "rw-player",
+ "rw-thumbbar",
  "serde",
  "serde_json",
  "specta",
@@ -2987,6 +2988,13 @@ dependencies = [
  "serde_json",
  "specta",
  "url",
+]
+
+[[package]]
+name = "rw-thumbbar"
+version = "0.1.0"
+dependencies = [
+ "windows",
 ]
 
 [[package]]

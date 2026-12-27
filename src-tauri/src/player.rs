@@ -402,6 +402,8 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
     // After the lock is given up: a menu call waits for the main thread.
     if let Some(playing) = tray {
         tray::tell(app, &playing);
+        #[cfg(windows)]
+        crate::thumbbar::tell(app, &playing);
     }
     if let Some(song) = news {
         notify::track(app, song);
