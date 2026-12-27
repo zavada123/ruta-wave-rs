@@ -162,3 +162,16 @@ test('the page scrolls under a top bar that stays put', async ({ page }) => {
   await sections(page).getByRole('button', { name: 'Головна' }).click();
   await expect.poll(() => page.locator('main').evaluate((main) => main.scrollTop)).toBe(0);
 });
+
+test('keeps the settings button beside the sign-in button', async ({ page }) => {
+  await open(page, 720, 600);
+  const settings = await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Налаштування' })
+    .boundingBox();
+  const signIn = await topSignIn(page).boundingBox();
+  if (settings === null || signIn === null) throw new Error('the top bar has no buttons');
+  expect(settings.x + settings.width).toBeLessThanOrEqual(signIn.x);
+  expect(settings.y + settings.height / 2).toBeCloseTo(signIn.y + signIn.height / 2, 0);
+  expect(await overflow(page)).toEqual({ x: 0, y: 0 });
+});
