@@ -6,6 +6,7 @@ import { songsDrag, type Drag } from '../drag/payload';
 import { Row } from '../catalog/Row';
 import { Empty, LoadError, Skeleton } from '../catalog/states';
 import { SelectionBar } from '../selection/SelectionBar';
+import { SelectionTip } from '../selection/SelectionTip';
 import { songsOf } from '../selection/songs';
 import { useListSelection, type ListSelection } from '../selection/useListSelection';
 import type { HistoryStore } from './history';
@@ -135,6 +136,7 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
       {state.status === 'loaded' && state.days.length === 0 && (
         <Empty title="Тут з’являться пісні, які ви слухаєте" message={null} />
       )}
+      {rows.length > 1 && <SelectionTip />}
       <div className="track-list history" ref={list}>
         <SelectionBar
           tracks={picked.map(({ item }) => item)}

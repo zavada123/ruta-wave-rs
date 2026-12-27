@@ -15,6 +15,8 @@ interface Props {
   /** `false` for an album whose tracks have no pictures. */
   readonly art: boolean;
   readonly filter: string;
+  /** A button of the list's own on each row. */
+  readonly action?: ((item: Item) => ReactElement) | undefined;
   /** Present for one's own playlist, whose tracks can be taken out. */
   readonly onRemove?: ((items: readonly Item[]) => void) | undefined;
   /** Present where rows of one's own playlist can be dragged to other places. */
@@ -28,7 +30,15 @@ interface Props {
 }
 
 /** A list to pick from: one click selects a row, two play it. */
-export function TrackList({ items, density, art, filter, onRemove, reorder }: Props): ReactElement {
+export function TrackList({
+  items,
+  density,
+  art,
+  filter,
+  action,
+  onRemove,
+  reorder,
+}: Props): ReactElement {
   const shown = items
     .map((item, index) => ({ item, key: itemKey(item, index) }))
     .filter(({ item }) => matches(item, filter));
@@ -96,6 +106,7 @@ export function TrackList({ items, density, art, filter, onRemove, reorder }: Pr
               key={key}
               item={item}
               drag={() => dragging(item, key)}
+              {...(action && { action: action(item) })}
               onReorder={dropped(items.indexOf(item))}
               density={density}
               art={art}

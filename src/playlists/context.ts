@@ -30,6 +30,12 @@ export interface PlaylistPrompts {
   readonly editDetails: (playlistId: string, details: Details) => void;
   /** Takes rows out of one's own playlist, in the order they stand in it. */
   readonly removeTracks: (playlistId: string, going: readonly Removal[], view: ListView) => void;
+  /** Puts a suggested track at the end of one's own playlist. */
+  readonly append: (
+    playlistId: string,
+    videoId: VideoId,
+    added: (setVideoId: string | null) => void,
+  ) => void;
   /** Changes the order of rows of one's own playlist. */
   readonly moveTracks: (
     playlistId: string,

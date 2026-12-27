@@ -48,6 +48,7 @@ import { useNativeFeel } from './shell/useNativeFeel';
 import { useShortcuts } from './shell/useShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
+import { useOnline } from './shell/online';
 import { useScrollMemory } from './useScrollMemory';
 import { useStored } from './useStored';
 
@@ -134,6 +135,7 @@ export function App(): ReactElement {
       ? route.target.browseId
       : null;
   const signedIn = hasSession(account);
+  const online = useOnline();
   const [contentRef, rememberScroll, scrollToTop] = useScrollMemory(
     JSON.stringify([navigation.section, route, homeFilter, country]),
   );
@@ -274,6 +276,15 @@ export function App(): ReactElement {
                 className="content"
                 inert={navigation.playerPage.open}
               >
+                {!online && (
+                  <div className="offline" role="status">
+                    <p>Немає з’єднання</p>
+                    <p>
+                      Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться
+                      мережа.
+                    </p>
+                  </div>
+                )}
                 <div className="column">
                   <Page
                     section={navigation.section}

@@ -204,6 +204,8 @@ interface Options {
   readonly entityFailure?: Failure;
   /** The page for a browse request, in place of the fixtures. */
   readonly browse?: (args: string) => Catalogue | null;
+  /** What comes below a playlist. */
+  readonly moreShelves?: Catalogue['shelves'];
   /** What surrounds a track, its words and what is like it, in place of the fixtures. */
   readonly details?: TrackDetails;
   readonly lyrics?: Lyrics;
@@ -405,7 +407,8 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           };
         case 'browse_more': {
           const more = pageFixture('home-continuation');
-          return { kind: 'loaded', page: { ...more, continuation: null } };
+          const shelves = options.moreShelves ?? more.shelves;
+          return { kind: 'loaded', page: { ...more, shelves, continuation: null } };
         }
         case 'search': {
           const page = searchReply(args);

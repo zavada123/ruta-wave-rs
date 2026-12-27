@@ -20,6 +20,8 @@ import { shareUrl } from './links';
 import { everyTrack, recounted, unliked } from './rating';
 import { inFrontOf, moved, reorderOf, without } from './rows';
 import type { EntityData } from './source';
+import { SelectionTip } from '../selection/SelectionTip';
+import { Suggestions } from './Suggestions';
 import { TrackList } from './TrackList';
 
 const unavailable: Readonly<Record<EntityKind, string>> = {
@@ -233,6 +235,7 @@ function Tracks({
       >
         <FilterField value={filter} onChange={onFilter} />
       </Header>
+      {tracks.length > 1 && <SelectionTip />}
       <TrackList
         items={tracks}
         density={album ? 'numbered' : 'detailed'}
@@ -339,7 +342,18 @@ function Loaded({
       )}
       {entity.kind === 'album' && <Shelves shelves={entity.shelves} />}
       {entity.kind === 'podcast' && <Episodes target={target} entity={entity} />}
-      <Shelves shelves={related} />
+      {entity.kind === 'playlist' && entity.owned ? (
+        related.map((shelf, index) => {
+          const key = `${String(index)}-${shelf.title ?? ''}`;
+          return shelf.items.some((item) => item.target.kind === 'song') ? (
+            <Suggestions key={key} store={store} target={target} shelf={shelf} />
+          ) : (
+            <Shelves key={key} shelves={[shelf]} />
+          );
+        })
+      ) : (
+        <Shelves shelves={related} />
+      )}
       <MoreFooter
         next={next}
         state={more}

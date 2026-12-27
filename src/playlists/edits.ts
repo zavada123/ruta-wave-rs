@@ -211,6 +211,29 @@ export class PlaylistEdits {
       }, refused);
   }
 
+  /** Puts one suggested track at the end; `added` gets its place, `null` when it was there. */
+  append(playlistId: string, videoId: string, added: (setVideoId: string | null) => void): void {
+    const account = this.#account;
+    const failed = (): void => {
+      if (account === this.#account) this.#notices.show('Не вдалося додати до плейлиста');
+    };
+    commands.playlistAdd(playlistId, [videoId]).then((reply) => {
+      if (account !== this.#account) return;
+      if (reply.kind === 'failed') {
+        failed();
+        return;
+      }
+      const row = reply.rows.find((made) => made.videoId === videoId);
+      added(row?.setVideoId ?? null);
+      if (row === undefined) {
+        this.#notices.show('Вже в цьому плейлисті');
+        return;
+      }
+      this.#changed(playlistId, true);
+      this.#notices.show('Додано до плейлиста');
+    }, failed);
+  }
+
   /** Changes the order of rows, seen at once. `apply` shows moves on the page. */
   move(
     playlistId: string,

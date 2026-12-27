@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 
 import type { Failure } from '../bindings';
+import { useOnReconnect } from '../shell/online';
 
 const reasons: Readonly<Record<Failure, string>> = {
   network: 'Перевірте з’єднання та спробуйте ще раз.',
@@ -47,6 +48,7 @@ export function SectionSkeleton({ shape }: { readonly shape: 'cards' | 'rows' })
 
 /** A part that did not come, said where it would have been. */
 export function InlineError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
+  useOnReconnect(onRetry);
   return (
     <p className="more-footer">
       Не вдалося завантажити більше
@@ -66,6 +68,7 @@ export function LoadError({
   readonly reason: Failure;
   readonly onRetry: () => void;
 }): ReactElement {
+  useOnReconnect(onRetry);
   return (
     <div className="guest" role="alert">
       <h2>{title}</h2>

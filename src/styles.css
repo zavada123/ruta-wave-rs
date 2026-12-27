@@ -2415,3 +2415,53 @@ textarea.field {
   outline: 2px solid var(--text-primary);
   outline-offset: -2px;
 }
+
+.offline {
+  padding: 8px 32px;
+  background: var(--surface-fill);
+  text-align: center;
+}
+
+.offline p {
+  margin: 0;
+}
+
+.offline p + p {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.suggestions-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Adding a suggestion is what the row is there for: its button does not wait for the pointer. */
+.row-action.row-add {
+  width: auto;
+  visibility: visible;
+}
+
+.track:has(> .row-add) > .row-actions {
+  right: 104px;
+}
+
+.selection-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 16px;
+  border-radius: 8px;
+  background: var(--surface-fill);
+  color: var(--text-secondary);
+}
+
+.selection-tip p {
+  flex: 1;
+  margin: 0;
+}
+
+.column > h1:not(.hidden-title) + .selection-tip + .history {
+  margin-top: -24px;
+}

@@ -96,6 +96,9 @@ export function PlaylistHost({
       removeTracks(playlistId, going, view) {
         edits.remove(playlistId, going, view);
       },
+      append(playlistId, videoId, added) {
+        edits.append(playlistId, videoId, added);
+      },
       moveTracks(playlistId, reorder, apply) {
         edits.move(playlistId, reorder, apply);
       },

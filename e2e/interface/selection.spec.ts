@@ -182,3 +182,16 @@ test('several listens leave the history at once', async ({ page }) => {
   );
   await expect(page.locator('.toasts')).toContainText(/Видалено \d+ з історії/);
 });
+
+test('the tip about picking several is shown until closed', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await opened(page, /./);
+  const tip = page.getByRole('note');
+  await expect(tip).toContainText('Виберіть кілька треків');
+  await tip.getByRole('button', { name: 'Закрити підказку' }).click();
+  await expect(tip).toHaveCount(0);
+  await page.reload();
+  await opened(page, /./);
+  await expect(rows(page).first()).toBeVisible();
+  await expect(tip).toHaveCount(0);
+});
