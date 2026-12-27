@@ -514,7 +514,13 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             page: { ...more, results: { ...more.results, continuation: null } },
           };
         }
+        case 'plugin:window|is_maximized':
+          return false;
         case 'plugin:window|set_fullscreen':
+        case 'plugin:window|minimize':
+        case 'plugin:window|toggle_maximize':
+        case 'plugin:window|close':
+        case 'plugin:window|start_dragging':
           return null;
         case 'settings_subscribe':
           await page.evaluate(

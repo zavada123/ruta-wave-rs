@@ -46,15 +46,42 @@ test('back and forward walk the pages', () => {
   expect(currentRoute(navigate(back, { type: 'forward' }))).toEqual(chartsRoute);
 });
 
-test('choosing the current section returns to its first page', () => {
+test('choosing the current section returns to its first page, and back returns', () => {
   const root = run(charts, { type: 'select', section: 'home' });
+  expect(currentRoute(root)).toBeNull();
+  // The visit before it left was the first page itself: there is nothing behind.
   expect(canGoBack(root)).toBe(false);
-  expect(canGoForward(root)).toBe(false);
+  expect(currentRoute(navigate(root, { type: 'forward' }))).toEqual(chartsRoute);
+});
+
+function to(section: 'home' | 'explore' | 'library' | 'podcasts'): NavigationAction {
+  return { type: 'select', section };
+}
+
+test('back and forward cross the sections', () => {
+  let state = run(to('library'), to('explore'), to('podcasts'));
+  state = navigate(state, { type: 'back' });
+  expect(state.section).toBe('explore');
+  state = navigate(state, { type: 'back' });
+  expect(state.section).toBe('library');
+  state = navigate(navigate(state, { type: 'forward' }), { type: 'forward' });
+  expect(state.section).toBe('podcasts');
+  expect(canGoForward(state)).toBe(false);
+});
+
+test('back returns to the place visited, not down the pages a section remembers', () => {
+  let state = run(charts, to('explore'), to('home'));
+  state = navigate(state, { type: 'back' });
+  expect(state.section).toBe('explore');
+  state = navigate(state, { type: 'back' });
+  expect(state.section).toBe('home');
+  expect(currentRoute(state)).toEqual(chartsRoute);
 });
 
 test('history is bounded', () => {
   const deep = run(...Array.from({ length: historyLimit + 5 }, () => charts));
-  expect(deep.histories.home.pages).toHaveLength(historyLimit);
+  expect(deep.paths.home).toHaveLength(historyLimit);
+  expect(deep.behind).toHaveLength(historyLimit);
 });
 
 test('a search query is cleaned and bounded', () => {
@@ -69,7 +96,7 @@ test('a filter replaces the search instead of adding to the history', () => {
     route: { kind: 'search', query: 'a', filter: null },
   };
   const filtered = run(opened, search('songs'), search('albums'));
-  expect(filtered.histories.home.pages).toHaveLength(1);
+  expect(filtered.paths.home).toHaveLength(1);
   expect(currentRoute(filtered)).toEqual({ kind: 'search', query: 'a', filter: 'albums' });
 });
 
@@ -83,7 +110,8 @@ test('taking a filter off after "Show all" goes back', () => {
     route: { kind: 'search', query: 'a', filter: 'songs' },
   };
   const state = run(all, more, search(null));
-  expect(state.histories.home.pages).toHaveLength(1);
+  expect(state.paths.home).toHaveLength(1);
+  expect(canGoForward(state)).toBe(true);
 });
 
 test('the player page opens on a tab and the same button closes it', () => {
@@ -115,7 +143,7 @@ test('the section and its pages come back, the history does not', () => {
   });
   const back = startingNavigation('lastPage', storable(left));
   expect(back.section).toBe('library');
-  expect(back.histories.library.pages).toEqual([
+  expect(back.paths.library).toEqual([
     { ...chartsRoute, target: { browseId: 'FEmusic_charts', params: null } },
   ]);
   // A chosen section starts at its first page.
@@ -125,14 +153,32 @@ test('the section and its pages come back, the history does not', () => {
   });
 });
 
+test('only the section on screen comes back with its pages', () => {
+  const left = run(charts, to('explore'));
+  const back = startingNavigation('lastPage', storable(left));
+  expect(back.section).toBe('explore');
+  expect(back.paths.home).toEqual([]);
+  expect(canGoBack(back)).toBe(false);
+});
+
+test('pages brought back at launch are walked down', () => {
+  const back = startingNavigation('lastPage', storable(run(charts)));
+  expect(canGoBack(back)).toBe(true);
+  const under = navigate(back, { type: 'back' });
+  expect(currentRoute(under)).toBeNull();
+  expect(currentRoute(navigate(under, { type: 'forward' }))).toMatchObject({ title: 'Чарти' });
+});
+
 test('what was stored is believed only when it makes sense', () => {
   for (const stored of [null, 'no', '1', '{"section":"elsewhere","pages":{"home":[{}]}}']) {
     expect(startingNavigation('lastPage', stored)).toEqual(initialNavigation);
   }
 });
 
-test('forgetting drops the opened pages and keeps the section', () => {
-  const state = run({ type: 'select', section: 'explore' }, charts, { type: 'forget' });
+test('forgetting drops the opened pages and keeps a section a guest has', () => {
+  const state = run(to('explore'), charts, { type: 'forget' });
   expect(state.section).toBe('explore');
   expect(currentRoute(state)).toBeNull();
+  expect(canGoBack(state)).toBe(false);
+  expect(run(to('library'), { type: 'forget' }).section).toBe('home');
 });

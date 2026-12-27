@@ -143,7 +143,8 @@ test('signing out drops a removal that has not been sent', async ({ page }) => {
   await expect(toast(page)).toBeHidden();
   await page.clock.runFor(10_000);
   expect(count(called, 'remove_from_history')).toBe(0);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Насолоджуйтеся улюбленою музикою',
-  );
+  // As in the original, an account that leaves takes one home from what only it has.
+  await expect(
+    page.getByRole('navigation', { name: 'Розділи' }).getByRole('button', { name: 'Головна' }),
+  ).toHaveAttribute('aria-current', 'page');
 });

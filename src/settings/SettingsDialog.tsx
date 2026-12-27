@@ -20,6 +20,7 @@ import {
 import type { Account } from '../account';
 import { commands, type CallApp, type LanguageChoice, type OpeningPage } from '../bindings';
 import { sectionInfo, sections } from '../sections';
+import { WindowButtons } from '../shell/WindowButtons';
 import { AccountTab } from './AccountTab';
 import { ExtrasTab } from './ExtrasTab';
 import { Toggle, type Change, type PanelProps } from './Toggle';
@@ -399,6 +400,8 @@ export function SettingsDialog({
         event.stopPropagation();
       }}
     >
+      {/* A dialog leaves the rest of the page dead, and the window still has to be had. */}
+      <WindowButtons />
       <div className="settings-body">
         <h1>{tabs.find(([each]) => each === tab)?.[1]}</h1>
         <div role="tablist" aria-label={t('Налаштування')} ref={list} onKeyDown={step}>

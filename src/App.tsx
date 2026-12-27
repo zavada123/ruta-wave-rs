@@ -191,9 +191,8 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
   const [seen, setSeen] = useState<boolean | null>(null);
   if (known && seen !== signedIn) {
     setSeen(signedIn);
-    if (seen === true) dispatch({ type: 'forget' });
     const ofAccount = navigation.section === 'library' || navigation.section === 'podcasts';
-    if (seen === null && !signedIn && ofAccount) dispatch({ type: 'select', section: 'home' });
+    if (seen === true || (seen === null && !signedIn && ofAccount)) dispatch({ type: 'forget' });
   }
   const online = useOnline();
   // What was playing when the network went is loaded again once it is back.

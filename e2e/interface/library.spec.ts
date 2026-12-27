@@ -183,7 +183,8 @@ test('signing out leaves nothing of the library behind', async ({ page }) => {
 
   await expect(side(page)).toBeHidden();
   await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Насолоджуйтеся улюбленою музикою',
-  );
+  // As in the original, an account that leaves takes one home from what only it has.
+  await expect(
+    page.getByRole('navigation', { name: 'Розділи' }).getByRole('button', { name: 'Головна' }),
+  ).toHaveAttribute('aria-current', 'page');
 });

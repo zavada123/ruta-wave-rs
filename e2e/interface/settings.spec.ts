@@ -157,7 +157,7 @@ test('the account menu and Ctrl+, open the settings', async ({ page }) => {
   await expect(settings).toBeHidden();
   await page.getByRole('button', { name: 'Обліковий запис' }).click();
   await page.getByRole('button', { name: 'Налаштування…' }).click();
-  await settings.getByRole('button', { name: 'Закрити' }).click();
+  await settings.getByRole('button', { name: 'Закрити', exact: true }).click();
   await expect(settings).toBeHidden();
   await page.getByRole('button', { name: 'Обліковий запис' }).click();
   await page.getByRole('button', { name: 'Історія' }).click();

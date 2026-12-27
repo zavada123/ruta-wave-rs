@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
-import { expect, mockApp, test, topSignIn } from './app-mock';
+import { count, expect, mockApp, test, topSignIn } from './app-mock';
 
 function sections(page: Page) {
   return page.getByRole('navigation', { name: 'Розділи' });
@@ -73,7 +73,15 @@ test('walks back and forward through pages with buttons and keys', async ({ page
   // Choosing the section again returns to its first page.
   await sections(page).getByRole('button', { name: 'Огляд' }).click();
   await expect(heading(page)).toHaveText('Огляд');
+  // Back and forward walk what was on screen, from one section to another.
+  await back.click();
+  await expect(sections(page).getByRole('button', { name: 'Головна' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(back).toBeDisabled();
+  await forward.click();
+  await expect(heading(page)).toHaveText('Огляд');
 
   await page.keyboard.press('Control+Digit3');
   await expect(heading(page)).toHaveText('Насолоджуйтеся улюбленою музикою');
@@ -174,4 +182,23 @@ test('keeps the settings button beside the sign-in button', async ({ page }) => 
   expect(settings.x + settings.width).toBeLessThanOrEqual(signIn.x);
   expect(settings.y + settings.height / 2).toBeCloseTo(signIn.y + signIn.height / 2, 0);
   expect(await overflow(page)).toEqual({ x: 0, y: 0 });
+});
+
+test('has the buttons of the window, also while the settings are open', async ({ page }) => {
+  const called = await mockApp(page);
+  await page.goto('/');
+  const button = (name: string): Locator => page.getByRole('button', { name, exact: true });
+
+  await button('Згорнути').click();
+  await button('Розгорнути').click();
+  await button('Закрити вікно').click();
+  await expect.poll(() => count(called, 'plugin:window|minimize')).toBe(1);
+  await expect.poll(() => count(called, 'plugin:window|toggle_maximize')).toBe(1);
+  await expect.poll(() => count(called, 'plugin:window|close')).toBe(1);
+
+  await button('Налаштування').click();
+  const settings = page.getByRole('dialog', { name: 'Налаштування' });
+  await settings.getByRole('button', { name: 'Згорнути', exact: true }).click();
+  await expect.poll(() => count(called, 'plugin:window|minimize')).toBe(2);
+  await expect(settings).toBeVisible();
 });

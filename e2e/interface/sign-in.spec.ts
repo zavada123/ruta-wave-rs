@@ -26,7 +26,7 @@ test('shows why Google refused and lets the person try again', async ({ page }) 
   await topSignIn(page).click();
 
   await expect(page.getByRole('alert')).toContainText('Google відхилив вхід');
-  await page.getByRole('button', { name: 'Закрити' }).click();
+  await page.getByRole('button', { name: 'Закрити', exact: true }).click();
   await expect(page.getByRole('alert')).toBeHidden();
   await expect(topSignIn(page)).toBeEnabled();
 });

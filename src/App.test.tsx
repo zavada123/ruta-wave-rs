@@ -1,4 +1,4 @@
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 
@@ -42,6 +42,7 @@ interface Replies {
 /** Answers the app's commands and records which ones were called. */
 function mockApp(replies: Replies = {}): string[] {
   const called: string[] = [];
+  mockWindows('main');
   mockIPC((command, args) => {
     called.push(command);
     switch (command) {
@@ -65,6 +66,8 @@ function mockApp(replies: Replies = {}): string[] {
       case 'expiry_subscribe':
       case 'player_network':
         return undefined;
+      case 'plugin:window|is_maximized':
+        return false;
       case 'sidebar_playlists':
         return { kind: 'loaded', playlists: [] } satisfies PlaylistsReply;
       default:
@@ -180,6 +183,7 @@ test('stays signed in when signing out fails', async () => {
 });
 
 test('says so when the app does not answer', async () => {
+  mockWindows('main');
   mockIPC(() => {
     throw new Error('refused');
   });

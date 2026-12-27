@@ -386,6 +386,10 @@ export const english = {
   'Ви не ввійшли. Увійдіть, щоб ставити вподобання й бачити свою бібліотеку.':
     "You're not signed in. Sign in to like songs and see your library.",
   'Ви ввійшли як': 'Signed in as',
+  Згорнути: 'Minimize',
+  Розгорнути: 'Maximize',
+  Відновити: 'Restore',
+  'Закрити вікно': 'Close window',
   Вийти: 'Sign out',
   'Не вдалося вийти з облікового запису': "Couldn't sign out",
   Додатково: 'Extras',

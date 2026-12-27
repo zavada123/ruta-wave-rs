@@ -5,6 +5,7 @@ import { hasSession, type Account } from '../account';
 import { sectionInfo, sections, type Section } from '../sections';
 import { AccountPopover } from './AccountPopover';
 import { SearchBox, type SearchHandle } from './SearchBox';
+import { WindowButtons } from './WindowButtons';
 import { t } from '../i18n';
 
 interface Props {
@@ -122,7 +123,8 @@ export function TopBar({
   onSettings,
 }: Props): ReactElement {
   return (
-    <header className="topbar">
+    // Its empty parts move the window, and a double click on them maximizes it.
+    <header className="topbar" data-tauri-drag-region>
       <div className="group">
         <button
           type="button"
@@ -160,7 +162,7 @@ export function TopBar({
         signedIn={hasSession(account)}
         onSearch={onSearch}
       />
-      <div className="trailing">
+      <div className="trailing" data-tauri-drag-region>
         <AccountButton
           account={account}
           onSignIn={onSignIn}
@@ -169,6 +171,7 @@ export function TopBar({
           onSettings={onSettings}
         />
       </div>
+      <WindowButtons />
     </header>
   );
 }

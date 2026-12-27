@@ -33,6 +33,23 @@ p {
   margin: 0;
 }
 
+/* Thin bars without arrows, as the original's: the thumb alone, with room beside it. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: rgb(255 255 255 / 18%);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 255 255 / 40%);
+}
+
 button,
 input {
   font: inherit;
@@ -82,7 +99,10 @@ svg {
 .topbar {
   grid-area: top;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(160px, 720px) minmax(max-content, 1fr);
+  /* The sides stay alike, and the search in the middle of the window, for as long as they fit. */
+  grid-template-columns:
+    minmax(max-content, 1fr) minmax(160px, clamp(160px, 100vw - 620px, 720px))
+    minmax(max-content, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 16px;
@@ -102,6 +122,39 @@ svg {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Room for the buttons of the window. */
+  margin-right: 138px;
+}
+
+/* The buttons of the window, which has no title bar of Windows. */
+.window-buttons {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+}
+
+.window-buttons button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 32px;
+  padding: 0;
+}
+
+.window-buttons button:hover {
+  background: var(--surface-fill);
+}
+
+.window-buttons .window-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.window-buttons svg {
+  width: 14px;
+  height: 14px;
 }
 
 .icon {
@@ -2671,6 +2724,12 @@ textarea.field {
 
 .settings .setting + .setting {
   border-top: 1px solid var(--stroke-subtle);
+}
+
+.settings .setting:empty {
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 
 .settings .setting small {

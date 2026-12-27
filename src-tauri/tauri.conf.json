@@ -16,6 +16,7 @@
         "create": false,
         "theme": "Dark",
         "backgroundColor": "#313131",
+        "decorations": false,
         "title": "RutaWave",
         "width": 1280,
         "height": 800,
