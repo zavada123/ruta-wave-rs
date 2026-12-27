@@ -1957,12 +1957,87 @@ h2 {
   font-weight: 600;
 }
 
-.column > h1 + .history-day {
+.column > h1:not(.hidden-title) + .history {
   margin-top: -24px;
 }
 
-.history-day + .history-day {
-  margin-top: -24px;
+/* The bar over a pick stays at the top of the list as it scrolls, as in the original. */
+.selection-anchor {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  margin-bottom: 8px;
+}
+
+.selection-anchor[data-idle='true'] {
+  visibility: hidden;
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  container-type: inline-size;
+}
+
+.selection-bar strong {
+  margin-right: auto;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.selection-bar button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.selection-bar button:hover:not(:disabled) {
+  background: var(--surface-fill);
+}
+
+.selection-bar button:disabled {
+  opacity: 0.4;
+}
+
+.selection-bar svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* In a narrow list the buttons keep their pictures only. */
+@container (width < 560px) {
+  .selection-bar button span {
+    display: none;
+  }
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.history > .selection-anchor {
+  margin-bottom: -16px;
+}
+
+.track[data-selected='true'] {
+  background: var(--surface-raised);
 }
 
 /* Like, dislike and "⋯" lie over the end of a row while it is pointed at, as in the original. */

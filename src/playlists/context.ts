@@ -1,9 +1,8 @@
 import { createContext, useContext } from 'react';
 
-import type { PlaylistRow } from '../bindings';
 import type { Choices } from '../library/choices';
 import type { MenuAnchor } from '../menu/context';
-import type { ListView } from './edits';
+import type { ListView, Removal } from './edits';
 import type { Ownership } from './ownership';
 import type { Details } from './PlaylistDialog';
 
@@ -27,13 +26,8 @@ export interface PlaylistPrompts {
   readonly ownership: Ownership;
   /** Asks what one's own playlist is to be called instead. */
   readonly editDetails: (playlistId: string, details: Details) => void;
-  /** Takes a row out of one's own playlist; `successor` is the place that follows it. */
-  readonly removeTrack: (
-    playlistId: string,
-    row: PlaylistRow,
-    successor: string | null,
-    view: ListView,
-  ) => void;
+  /** Takes rows out of one's own playlist, in the order they stand in it. */
+  readonly removeTracks: (playlistId: string, going: readonly Removal[], view: ListView) => void;
   /** Asks what a new playlist is to be called; it starts with these tracks. */
   readonly create: (videoIds: readonly string[]) => void;
   /** Keeps a list in the library or gives it up, with `said` to be told and able to undo. */

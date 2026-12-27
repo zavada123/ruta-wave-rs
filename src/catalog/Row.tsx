@@ -1,3 +1,4 @@
+import { Square, SquareCheck } from 'lucide-react';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
@@ -8,6 +9,7 @@ import { playRequestOf } from '../player/items';
 import { usePlayerStore } from '../player/context';
 import { PlayButton, PlayMark, useIndicator, type Indicator } from '../player/PlayMark';
 import { LikedMark, RowRating } from '../player/RowRating';
+import { clickOf, type Click } from '../selection/selection';
 import { usePickedKey } from '../usePickedKey';
 import { Artwork, Explicit } from './Artwork';
 import { CreditLink, CreditList } from './Credits';
@@ -50,8 +52,12 @@ function RankColumn({
 
 /** A row's part in a list that is picked from: one click selects, two play. */
 export interface RowSelection {
+  /** Which row of the list it is. */
+  readonly key: string;
   readonly selected: boolean;
-  readonly onSelect: () => void;
+  /** The one of the picked rows that Enter acts on. */
+  readonly current: boolean;
+  readonly onSelect: (click: Click) => void;
   /** The Delete key, where the list lets a row be taken out. */
   readonly onDelete?: () => void;
 }
@@ -79,11 +85,7 @@ function SelectButton({
   function play(): void {
     if (item.available) store.play(item);
   }
-  usePickedKey('Enter', selection.selected && item.available, play);
-  const { onDelete } = selection;
-  usePickedKey('Delete', selection.selected && onDelete !== undefined, () => {
-    onDelete?.();
-  });
+  usePickedKey('Enter', selection.current && item.available, play);
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
     if (event.key === 'Delete' && selection.onDelete !== undefined) {
       event.preventDefault();
@@ -100,10 +102,39 @@ function SelectButton({
       className="play-cover"
       aria-label={item.title}
       aria-pressed={selection.selected}
-      onClick={selection.onSelect}
-      onDoubleClick={play}
+      onClick={(event) => {
+        selection.onSelect(clickOf(event));
+      }}
+      onDoubleClick={(event) => {
+        if (clickOf(event) === 'only') play();
+      }}
       onKeyDown={onKeyDown}
     />
+  );
+}
+
+/** Picks a row with the mouse alone, without Ctrl. */
+function PickButton({
+  title,
+  selection,
+}: {
+  readonly title: string;
+  readonly selection: RowSelection;
+}): ReactElement {
+  const Icon = selection.selected ? SquareCheck : Square;
+  return (
+    <button
+      type="button"
+      className="icon row-rate"
+      aria-label={`Вибрати: ${title}`}
+      title="Вибрати"
+      aria-pressed={selection.selected}
+      onClick={() => {
+        selection.onSelect('toggle');
+      }}
+    >
+      <Icon aria-hidden />
+    </button>
   );
 }
 
@@ -139,6 +170,7 @@ export function Row({
   return (
     <li
       className="track"
+      data-key={selection?.key}
       data-density={rank === null ? density : 'numbered'}
       data-unavailable={!item.available}
       data-selected={selection?.selected === true}
@@ -185,6 +217,7 @@ export function Row({
         playable && <PlayButton item={item} place="cover" state={state} />
       )}
       <span className="row-actions">
+        {selection !== undefined && <PickButton title={item.title} selection={selection} />}
         {item.target.kind === 'song' && (
           <RowRating title={item.title} videoId={item.target.videoId} told={item.rating ?? null} />
         )}

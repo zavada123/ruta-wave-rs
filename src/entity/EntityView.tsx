@@ -62,34 +62,42 @@ function Shelves({ shelves }: { readonly shelves: readonly Shelf[] }): ReactElem
   );
 }
 
-/** How a row of one's own playlist is taken out, on the page and on the site. */
+/** How rows of one's own playlist are taken out, on the page and on the site. */
 function useRemoval(store: Store, target: BrowseTarget, rows: readonly Item[]) {
-  const { removeTrack } = usePlaylistPrompts();
-  return (item: Item): void => {
-    const setVideoId = item.setVideoId ?? null;
-    if (setVideoId === null || item.target.kind !== 'song') return;
-    const at = rows.findIndex((row) => row.setVideoId === setVideoId);
-    const successor = rows[at + 1]?.setVideoId ?? null;
-    const change = (next: (tracks: readonly Item[]) => Item[]): void => {
+  const { removeTracks } = usePlaylistPrompts();
+  return (items: readonly Item[]): void => {
+    const going = items.flatMap((item) => {
+      const setVideoId = item.setVideoId ?? null;
+      if (setVideoId === null || item.target.kind !== 'song') return [];
+      const at = rows.findIndex((row) => row.setVideoId === setVideoId);
+      const successor = rows[at + 1]?.setVideoId ?? null;
+      return [{ item, row: { videoId: item.target.videoId, setVideoId }, successor }];
+    });
+    if (going.length === 0) return;
+    const change = (next: (tracks: readonly Item[]) => readonly Item[]): void => {
       store.update(target, (data) =>
         data.entity.kind === 'playlist'
-          ? { ...data, entity: { ...data.entity, tracks: next(data.entity.tracks) } }
+          ? { ...data, entity: { ...data.entity, tracks: [...next(data.entity.tracks)] } }
           : data,
       );
     };
-    removeTrack(
-      target.browseId.replace(/^VL/, ''),
-      { videoId: item.target.videoId, setVideoId },
-      successor,
-      {
-        hide: () => {
-          change((tracks) => without(tracks, setVideoId));
-        },
-        show: (place) => {
-          change((tracks) => inFrontOf(tracks, { ...item, setVideoId: place }, successor));
-        },
+    removeTracks(target.browseId.replace(/^VL/, ''), going, {
+      hide: () => {
+        change((tracks) =>
+          going.reduce<readonly Item[]>((left, { row }) => without(left, row.setVideoId), tracks),
+        );
       },
-    );
+      show: (places) => {
+        const placed = (setVideoId: string): string => places.get(setVideoId) ?? setVideoId;
+        // From the last up, so that a row's successor is back before the row is.
+        change((tracks) =>
+          going.toReversed().reduce<readonly Item[]>((shown, { item, row, successor }) => {
+            const back = { ...item, setVideoId: placed(row.setVideoId) };
+            return inFrontOf(shown, back, successor === null ? null : placed(successor));
+          }, tracks),
+        );
+      },
+    });
   };
 }
 

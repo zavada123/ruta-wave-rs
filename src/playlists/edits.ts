@@ -31,11 +31,36 @@ export function changesOf(before: Details, after: Details): PlaylistChanges {
   };
 }
 
+/** A row on its way out, and the place of the row that followed it. */
+export interface Removal {
+  readonly row: PlaylistRow;
+  readonly successor: string | null;
+}
+
+/**
+ * The place made for each old one. The site answers in the order asked; when it left some out,
+ * they are told apart by their tracks, and one missing is a failure.
+ */
+function placesMade(
+  old: readonly PlaylistRow[],
+  made: readonly PlaylistRow[],
+): ReadonlyMap<string, string> {
+  const left = [...made];
+  return new Map(
+    old.map(({ setVideoId, videoId }) => {
+      const at = made.length === old.length ? 0 : left.findIndex((row) => row.videoId === videoId);
+      const [place] = at === -1 ? [] : left.splice(at, 1);
+      if (place === undefined) throw new Error('not added');
+      return [setVideoId, place.setVideoId];
+    }),
+  );
+}
+
 /** What a page shows of a playlist, so that a change is seen at once. */
 export interface ListView {
   readonly hide: () => void;
-  /** Puts the row back, under the name the site now has for its place. */
-  readonly show: (setVideoId: string) => void;
+  /** Puts the rows back; `places` names each old place as the site names it now. */
+  readonly show: (places: ReadonlyMap<string, string>) => void;
 }
 
 /** A card for a playlist just made, until the site's own lists have it. */
@@ -151,29 +176,36 @@ export class PlaylistEdits {
     return true;
   }
 
-  /** Takes a row out, seen at once; `successor` is the place that follows it. */
-  remove(playlistId: string, row: PlaylistRow, successor: string | null, view: ListView): void {
+  /** Takes rows out, seen at once. */
+  remove(playlistId: string, going: readonly Removal[], view: ListView): void {
     const account = this.#account;
+    const taken = going.slice(0, MOST);
     const refused = (): void => {
       if (account !== this.#account) return;
-      view.show(row.setVideoId);
+      view.show(new Map());
       this.#notices.show('Не вдалося оновити плейлист');
     };
     view.hide();
-    commands.playlistRemove(playlistId, [row]).then((reply) => {
-      if (account !== this.#account) return;
-      if (reply.kind === 'failed') {
-        refused();
-        return;
-      }
-      this.#changed(playlistId, true);
-      this.#notices.show('Видалено з плейлиста', {
-        undo: () => {
-          void this.#putBack(playlistId, row, successor, view, account);
-        },
-        commit: () => undefined,
-      });
-    }, refused);
+    commands
+      .playlistRemove(
+        playlistId,
+        taken.map(({ row }) => row),
+      )
+      .then((reply) => {
+        if (account !== this.#account) return;
+        if (reply.kind === 'failed') {
+          refused();
+          return;
+        }
+        this.#changed(playlistId, true);
+        const count = taken.length > 1 ? `${String(taken.length)} ` : '';
+        this.#notices.show(`Видалено ${count}з плейлиста`, {
+          undo: () => {
+            void this.#putBack(playlistId, taken, view, account);
+          },
+          commit: () => undefined,
+        });
+      }, refused);
   }
 
   async create(draft: PlaylistDraft): Promise<Creation> {
@@ -217,30 +249,41 @@ export class PlaylistEdits {
     }, failed);
   }
 
-  /** The site adds at the end only: the track goes back in two steps. */
+  /** The site adds at the end only: the tracks go back in two steps. */
   async #putBack(
     playlistId: string,
-    row: PlaylistRow,
-    successor: string | null,
+    taken: readonly Removal[],
     view: ListView,
     account: number,
   ): Promise<void> {
     if (account !== this.#account) return;
     try {
-      const added = await commands.playlistAdd(playlistId, [row.videoId]);
-      const place = added.kind === 'added' ? added.rows[0]?.setVideoId : undefined;
-      if (place === undefined) throw new Error('not added');
-      if (successor !== null) {
-        const moved = await commands.playlistMove(playlistId, [{ setVideoId: place, successor }]);
+      const added = await commands.playlistAdd(
+        playlistId,
+        taken.map(({ row }) => row.videoId),
+      );
+      if (added.kind !== 'added') throw new Error('not added');
+      const places = placesMade(
+        taken.map(({ row }) => row),
+        added.rows,
+      );
+      // From the last up: a row is moved in front of one that stands where it should.
+      const moves = taken.toReversed().flatMap(({ row, successor }) => {
+        const setVideoId = places.get(row.setVideoId);
+        if (successor === null || setVideoId === undefined) return [];
+        return [{ setVideoId, successor: places.get(successor) ?? successor }];
+      });
+      if (moves.length > 0) {
+        const moved = await commands.playlistMove(playlistId, moves);
         if (moved.kind === 'failed') throw new Error('not moved');
       }
       if (account !== this.#account) return;
-      view.show(place);
+      view.show(places);
       this.#changed(playlistId, true);
     } catch {
       if (account !== this.#account) return;
       this.#notices.show('Не вдалося скасувати');
-      // The page is asked for again, to show where the track ended up.
+      // The page is asked for again, to show where the tracks ended up.
       this.#changed(playlistId);
     }
   }

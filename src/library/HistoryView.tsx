@@ -1,32 +1,33 @@
 import { X } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react';
 
 import type { HistoryDay, HistoryEntry } from '../bindings';
 import { Row } from '../catalog/Row';
 import { Empty, LoadError, Skeleton } from '../catalog/states';
+import { SelectionBar } from '../selection/SelectionBar';
+import { useListSelection, type ListSelection } from '../selection/useListSelection';
 import type { HistoryStore } from './history';
 
-function entryKey(entry: HistoryEntry, index: number): string {
-  return entry.removal ?? `${String(index)}-${entry.item.title}`;
+/** One day's rows share the pick of the whole page: a place in it says which day and row. */
+function entryKey(entry: HistoryEntry, day: string, index: number): string {
+  return entry.removal ?? `${day}-${String(index)}-${entry.item.title}`;
 }
 
 function Day({
   day,
-  selected,
-  onSelect,
+  selection,
   onRemove,
 }: {
   readonly day: HistoryDay;
-  readonly selected: string | null;
-  readonly onSelect: (key: string) => void;
-  readonly onRemove: (entry: HistoryEntry) => void;
+  readonly selection: ListSelection;
+  readonly onRemove: (entries: readonly HistoryEntry[]) => void;
 }): ReactElement {
   return (
     <section className="history-day" aria-label={day.title}>
       <h2>{day.title}</h2>
       <ul className="rows">
         {day.entries.map((entry, index) => {
-          const key = entryKey(entry, index);
+          const key = entryKey(entry, day.title, index);
           const removable = (entry.removal ?? null) !== null;
           return (
             <Row
@@ -37,18 +38,20 @@ function Day({
                 place: 'historyRow',
                 ...(removable && {
                   remove: () => {
-                    onRemove(entry);
+                    onRemove([entry]);
                   },
                 }),
               }}
               selection={{
-                selected: selected === key,
-                onSelect: () => {
-                  onSelect(key);
+                key,
+                selected: selection.isPicked(key),
+                current: selection.cursor === key,
+                onSelect: (click) => {
+                  selection.click(key, click);
                 },
                 ...(removable && {
                   onDelete: () => {
-                    onRemove(entry);
+                    onRemove([entry]);
                   },
                 }),
               }}
@@ -60,7 +63,7 @@ function Day({
                     aria-label="Прибрати з історії"
                     title="Прибрати з історії"
                     onClick={() => {
-                      onRemove(entry);
+                      onRemove([entry]);
                     }}
                   >
                     <X aria-hidden />
@@ -80,7 +83,28 @@ function Day({
 /** The songs listened to, by day. */
 export function HistoryView({ store }: { readonly store: HistoryStore }): ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.snapshot);
-  const [selected, setSelected] = useState<string | null>(null);
+  const days = state.status === 'loaded' ? state.days : [];
+  const rows = days.flatMap((day) =>
+    day.entries.map((entry, index) => ({ entry, key: entryKey(entry, day.title, index) })),
+  );
+  /** The picked listens that can be taken out. */
+  function taken(keys: readonly string[]): HistoryEntry[] {
+    return rows.filter(({ key }) => keys.includes(key)).map(({ entry }) => entry);
+  }
+  function remove(entries: readonly HistoryEntry[]): void {
+    store.remove(entries);
+  }
+  const list = useRef<HTMLDivElement>(null);
+  const selection = useListSelection(
+    list,
+    rows.map(({ key }) => key),
+    {
+      remove: (keys) => {
+        remove(taken(keys));
+      },
+    },
+  );
+  const picked = taken(selection.picked);
   // Every visit shows what was played since the last one.
   useEffect(() => {
     store.refresh();
@@ -98,22 +122,29 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
           }}
         />
       )}
-      {state.status === 'loaded' &&
-        (state.days.length === 0 ? (
-          <Empty title="Тут з’являться пісні, які ви слухаєте" message={null} />
-        ) : (
-          state.days.map((day) => (
-            <Day
-              key={day.title}
-              day={day}
-              selected={selected}
-              onSelect={setSelected}
-              onRemove={(entry) => {
-                store.remove([entry]);
-              }}
-            />
-          ))
+      {state.status === 'loaded' && state.days.length === 0 && (
+        <Empty title="Тут з’являться пісні, які ви слухаєте" message={null} />
+      )}
+      <div className="track-list history" ref={list}>
+        <SelectionBar
+          tracks={picked.map(({ item }) => item)}
+          remove={
+            picked.some(({ removal }) => (removal ?? null) !== null)
+              ? {
+                  help: 'Прибрати з історії',
+                  run: () => {
+                    remove(picked);
+                    selection.clear();
+                  },
+                }
+              : undefined
+          }
+          onClear={selection.clear}
+        />
+        {days.map((day) => (
+          <Day key={day.title} day={day} selection={selection} onRemove={remove} />
         ))}
+      </div>
     </>
   );
 }

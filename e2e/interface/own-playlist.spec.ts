@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { count, expect, mockApp, test, type Call } from './app-mock';
 
 const signedIn = { kind: 'signedIn' } as const;
-const first = { videoId: 'jRhQRmYfYs4', setVideoId: '289F4A46DF0A30D2' };
+const first = { videoId: 'eWiHX_xWa6Y', setVideoId: '289F4A46DF0A30D2' };
 
 /** Opens a playlist the account made, from the list at the side. */
 async function opened(page: Page): Promise<void> {

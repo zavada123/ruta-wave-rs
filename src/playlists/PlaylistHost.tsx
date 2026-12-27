@@ -92,8 +92,8 @@ export function PlaylistHost({
       editDetails(playlistId, details) {
         show({ kind: 'edit', playlistId, details });
       },
-      removeTrack(playlistId, row, successor, view) {
-        edits.remove(playlistId, row, successor, view);
+      removeTracks(playlistId, going, view) {
+        edits.remove(playlistId, going, view);
       },
       create(videoIds) {
         show(signedIn ? { kind: 'create', videoIds } : { kind: 'prompt', reason: signInToCreate });
