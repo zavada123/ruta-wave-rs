@@ -3,7 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
-    # A tag such as v0.1.0 also publishes what was built and checked.
+    # A tag such as v0.1.0, pushed or made with a release on the site, also publishes what was
+    # built and checked.
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -134,5 +135,11 @@ jobs:
           Не пов'язаний з автором оригіналу, Google чи YouTube.
           EOF
           printf '\nSHA-256: `%s`\n' "$(sha256sum "$setup" | cut -d' ' -f1)" >> notes.md
-          gh release create "$GITHUB_REF_NAME" "$setup" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --prerelease --title "RutaWave $version" --notes-file notes.md
+          # A release made on the site brought its tag with it; it gets the installer and the notes.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$setup" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" "$setup" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --prerelease --title "RutaWave $version" --notes-file notes.md
+          fi
