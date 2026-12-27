@@ -50,7 +50,7 @@ pub(crate) struct Settings {
     pub(crate) podcast_host_as_artist: bool,
     /// Whether there is an icon by the clock; with one, closing the window leaves music on.
     pub(crate) tray: bool,
-    /// Whether a left click on that icon plays and pauses, instead of opening its menu.
+    /// Whether a left click on that icon plays and pauses, instead of opening the window.
     pub(crate) tray_click_toggles: bool,
     /// Whether the window has no button on the task bar. Only with the tray icon.
     pub(crate) hide_from_taskbar: bool,
@@ -86,7 +86,7 @@ impl Default for Settings {
             resume_on_start: true,
             show_dislike_button: true,
             podcast_host_as_artist: false,
-            tray: false,
+            tray: true,
             tray_click_toggles: false,
             hide_from_taskbar: false,
             open_at_login: false,
@@ -226,7 +226,7 @@ pub(crate) fn show_updates(app: &AppHandle) {
 /// Does what the settings ask of the app's window and of the tray.
 fn put_into_effect(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
     player::show_host(app, settings.podcast_host_as_artist);
-    tray::set(app, settings.tray, settings.tray_click_toggles)?;
+    tray::set(app, settings.tray)?;
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return Ok(());
     };

@@ -1,4 +1,4 @@
-//! The icon by the clock, its menu and what a click on it does.
+//! The icon by the clock: a left click on it brings the window up, a right one opens its menu.
 //!
 //! Menu calls wait for the main thread, so no lock that the main thread takes may be held
 //! while one is made.
@@ -41,15 +41,15 @@ pub(crate) fn setup(app: &AppHandle) {
     app.manage(Tray::default());
 }
 
-/// Puts the icon there or takes it away, and sets what a left click does.
-pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::Result<()> {
+/// Puts the icon there or takes it away.
+pub(crate) fn set(app: &AppHandle, shown: bool) -> tauri::Result<()> {
     if !shown {
         app.remove_tray_by_id(ID);
         *items(app) = None;
         return Ok(());
     }
-    if let Some(icon) = app.tray_by_id(ID) {
-        return icon.set_show_menu_on_left_click(!click_toggles);
+    if app.tray_by_id(ID).is_some() {
+        return Ok(());
     }
     let language = lang::current(app);
     let words = |ukrainian, english| language.pick(ukrainian, english);
@@ -82,7 +82,7 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
     let mut builder = TrayIconBuilder::with_id(ID)
         .tooltip("RutaWave")
         .menu(&menu)
-        .show_menu_on_left_click(!click_toggles)
+        .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "toggle" => player::command(app, Command::Toggle),
             "previous" => player::command(app, Command::Previous),
@@ -106,9 +106,13 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
                 button_state: MouseButtonState::Up,
                 ..
             } = event
-                && settings::current(icon.app_handle()).tray_click_toggles
             {
-                player::command(icon.app_handle(), Command::Toggle);
+                let app = icon.app_handle();
+                if settings::current(app).tray_click_toggles {
+                    player::command(app, Command::Toggle);
+                } else {
+                    show_main(app);
+                }
             }
         });
     if let Some(icon) = app.default_window_icon() {

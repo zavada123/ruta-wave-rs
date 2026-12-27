@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 
 import { chromium, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
@@ -232,11 +232,15 @@ async function opensSettings(page: Page): Promise<void> {
   await page.keyboard.press('Control+Comma');
   const settings = page.getByRole('dialog', { name: 'Налаштування' });
   await expect(settings).toBeVisible();
-  // The icon by the clock is made and taken away again.
+  // The icon by the clock, there from the start, is taken away and made again.
   const tray = settings.getByRole('switch', { name: 'Значок у треї' });
-  await tray.check();
-  await settings.getByRole('switch', { name: 'Клік по значку ставить паузу' }).check();
+  await expect(tray).toBeChecked();
   await tray.uncheck();
+  await expect(settings.getByRole('alert')).toHaveCount(0);
+  await tray.check();
+  const click = settings.getByRole('switch', { name: 'Клік по значку ставить паузу' });
+  await click.check();
+  await click.uncheck();
   await expect(settings.getByRole('alert')).toHaveCount(0);
   // Windows itself holds this one: the entry appears there and goes again.
   const login = settings.getByRole('switch', { name: 'Відкривати під час входу в систему' });
@@ -277,6 +281,17 @@ async function followsLinks(page: Page): Promise<void> {
   });
   await page.keyboard.press('Control+Digit1');
   await page.keyboard.press('Control+Digit1');
+}
+
+/** Closing the window leaves the app by the clock, and a second start brings the window back. */
+async function staysByTheClock(app: ChildProcess, page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Закрити вікно' }).click();
+  // Long enough for a quit, which first sends what waits.
+  await page.waitForTimeout(3000);
+  expect(app.exitCode).toBeNull();
+  const second = spawn(exe, [], { stdio: 'ignore' });
+  await expect.poll(() => second.exitCode, { timeout: 30_000 }).toBe(0);
+  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
 }
 
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
@@ -356,6 +371,7 @@ test('the built app opens, shows music and its sign-in button works', async () =
       throw error;
     }
     await followsLinks(page);
+    await staysByTheClock(app, page);
     // Above all, the player page must not ask to be kept when the app changes the track.
     expect(asked).toEqual([]);
 

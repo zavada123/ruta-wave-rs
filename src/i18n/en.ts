@@ -285,7 +285,8 @@ export const english = {
   'Закриття вікна залишає музику грати. Вийти можна з меню значка.':
     "Closing the window leaves the music playing. Quit from the icon's menu.",
   'Клік по значку ставить паузу': 'Clicking the icon pauses',
-  'Меню відкривається правою кнопкою.': 'The menu opens with a right click.',
+  'Без цього клік відкриває вікно. Меню відкривається правою кнопкою.':
+    'Without this a click opens the window. A right click opens the menu.',
   'Прибрати з панелі задач': 'Hide from the taskbar',
   'Вікно відкривається з меню значка.': "The window opens from the icon's menu.",
   'Тримати вікно поверх інших': 'Keep the window on top',

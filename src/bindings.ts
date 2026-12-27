@@ -1198,7 +1198,7 @@ export type Settings = {
 	podcastHostAsArtist: boolean,
 	/**  Whether there is an icon by the clock; with one, closing the window leaves music on. */
 	tray: boolean,
-	/**  Whether a left click on that icon plays and pauses, instead of opening its menu. */
+	/**  Whether a left click on that icon plays and pauses, instead of opening the window. */
 	trayClickToggles: boolean,
 	/**  Whether the window has no button on the task bar. Only with the tray icon. */
 	hideFromTaskbar: boolean,

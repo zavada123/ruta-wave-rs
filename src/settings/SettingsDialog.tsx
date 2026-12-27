@@ -145,7 +145,7 @@ function General({ settings, onChange }: PanelProps): ReactElement {
         />
         <Toggle
           title={t('Клік по значку ставить паузу')}
-          hint={t('Меню відкривається правою кнопкою.')}
+          hint={t('Без цього клік відкриває вікно. Меню відкривається правою кнопкою.')}
           checked={settings.tray && settings.trayClickToggles}
           disabled={!settings.tray}
           onChange={(trayClickToggles) => {

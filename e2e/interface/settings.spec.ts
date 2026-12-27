@@ -33,10 +33,13 @@ test('the settings set what the app keeps', async ({ page }) => {
   );
   await page.getByRole('combobox', { name: 'Відкривати на' }).selectOption('library');
   await page.getByRole('switch', { name: 'Відкривати під час входу в систему' }).check();
-  // What hangs on the icon waits for the icon.
+  // The icon is there unless turned off, and what hangs on it waits for it.
+  const icon = page.getByRole('switch', { name: 'Значок у треї' });
   const click = page.getByRole('switch', { name: 'Клік по значку ставить паузу' });
+  await expect(icon).toBeChecked();
+  await icon.uncheck();
   await expect(click).toBeDisabled();
-  await page.getByRole('switch', { name: 'Значок у треї' }).check();
+  await icon.check();
   await click.check();
   await page.getByRole('switch', { name: 'Тримати вікно поверх інших' }).check();
   await page.getByRole('tab', { name: 'Додатково' }).click();
@@ -47,7 +50,7 @@ test('the settings set what the app keeps', async ({ page }) => {
   );
   await page.getByRole('tab', { name: 'Відтворення' }).click();
   await page.getByRole('switch', { name: 'Показувати кнопку дизлайка' }).uncheck();
-  await expect.poll(() => count(called, 'settings_set')).toBe(8);
+  await expect.poll(() => count(called, 'settings_set')).toBe(9);
   expect(sent(called, 'settings_set').at(-1)).toEqual({
     settings: {
       language: 'system',
