@@ -1,4 +1,4 @@
-import { expect, mockApp, test, topSignIn } from './app-mock';
+import { count, expect, mockApp, test, topSignIn } from './app-mock';
 
 test('waits for the Google window, signs in and signs out', async ({ page }) => {
   const gate = Promise.withResolvers<undefined>();
@@ -42,4 +42,19 @@ test('the account menu closes with Escape', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await expect(signOut).toBeHidden();
+});
+
+test('a session found at start gets its home page, and signing out gets the guest one', async ({
+  page,
+}) => {
+  const called = await mockApp(page, { session: { kind: 'signedIn' } });
+  await page.goto('/');
+  // What was asked for while the session was still being checked is asked for again.
+  await expect(page.getByRole('main').getByRole('region').first()).toBeVisible();
+
+  const before = count(called, 'browse');
+  await page.getByRole('button', { name: 'Обліковий запис' }).click();
+  await page.getByRole('button', { name: 'Вийти з облікового запису' }).click();
+  await expect.poll(() => count(called, 'browse')).toBeGreaterThan(before);
+  await expect(page.getByRole('main').getByRole('region').first()).toBeVisible();
 });

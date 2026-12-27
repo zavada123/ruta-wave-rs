@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
 
 import { hasSession } from './account';
 import type { BrowseTarget } from './bindings';
@@ -62,8 +70,10 @@ export function App(): ReactElement {
     JSON.stringify([navigation.section, route, homeFilter, country]),
   );
 
-  // What a guest saw is not what the account sees, and the other way round.
-  useEffect(() => {
+  // What a guest saw is not what the account sees, and the other way round. A layout effect,
+  // because the views ask for their pages in ordinary effects: clearing has to come first, or
+  // it throws away what was just asked for and nothing asks again.
+  useLayoutEffect(() => {
     pages.clear();
     searches.clear();
     entities.clear();
