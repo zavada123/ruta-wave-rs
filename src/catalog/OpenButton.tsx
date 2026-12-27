@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { BrowseTarget } from '../bindings';
 import { useOpen } from './open';
+import { t } from '../i18n';
 
 /** Covers a card or a row whose click opens a page. */
 export function OpenButton({
@@ -16,7 +17,7 @@ export function OpenButton({
     <button
       type="button"
       className="play-cover"
-      aria-label={`Відкрити: ${title}`}
+      aria-label={t('Відкрити: {title}', { title })}
       onClick={() => {
         open(page, title);
       }}

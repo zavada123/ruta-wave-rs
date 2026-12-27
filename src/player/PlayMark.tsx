@@ -5,6 +5,7 @@ import type { Item, PlayRequest } from '../bindings';
 import { usePlayer, usePlayerStore } from './context';
 import { playRequestOf, requestKey } from './items';
 import type { PlayerSnapshot } from './store';
+import { t } from '../i18n';
 
 /** How an item stands with the player. */
 export type Indicator = 'idle' | 'loading' | 'playing' | 'paused';
@@ -64,7 +65,7 @@ export function PlayButton({
     <button
       type="button"
       className={`play-${place}`}
-      aria-label={`Відтворити: ${item.title}`}
+      aria-label={t('Відтворити: {title}', { title: item.title })}
       aria-busy={state === 'loading'}
       onClick={() => {
         store.play(item);

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { t } from '../i18n';
 
 /** Longer texts are cut to three lines, with a button for the rest. */
 const short = 150;
@@ -17,7 +18,7 @@ export function ExpandableText({ text }: { readonly text: string }): ReactElemen
             setExpanded(!expanded);
           }}
         >
-          {expanded ? 'Менше' : 'Більше'}
+          {expanded ? t('Менше') : t('Більше')}
         </button>
       )}
     </div>

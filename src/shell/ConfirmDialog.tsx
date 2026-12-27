@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
+import { t } from '../i18n';
 
 /** Asks before something that takes work to get back, or cannot be got back at all. */
 export function ConfirmDialog({
@@ -44,7 +45,7 @@ export function ConfirmDialog({
       <p id="confirm-message">{message}</p>
       <div className="dialog-actions">
         <button type="button" className="pill" ref={cancel} onClick={onClose}>
-          Скасувати
+          {t('Скасувати')}
         </button>
         <button type="button" className="pill danger" onClick={onConfirm}>
           {confirm}

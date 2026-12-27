@@ -5,14 +5,15 @@ import type { Rating } from '../bindings';
 import { usePlayerStore } from './context';
 import { signInToRate, toggled, useCurrentRating } from './rating';
 import type { TrackStores } from './tracks';
+import { t } from '../i18n';
 
 const buttons: readonly {
   readonly rating: Rating;
   readonly label: string;
   readonly Icon: LucideIcon;
 }[] = [
-  { rating: 'like', label: 'Подобається', Icon: ThumbsUp },
-  { rating: 'dislike', label: 'Не подобається', Icon: ThumbsDown },
+  { rating: 'like', label: t('Подобається'), Icon: ThumbsUp },
+  { rating: 'dislike', label: t('Не подобається'), Icon: ThumbsDown },
 ];
 
 interface Props {
@@ -57,7 +58,7 @@ export function RatingButtons({ stores, signedIn, showDislike, onSignIn }: Props
             popoverTargetAction="hide"
             onClick={onSignIn}
           >
-            Увійти
+            {t('Увійти')}
           </button>
         </div>
       )}

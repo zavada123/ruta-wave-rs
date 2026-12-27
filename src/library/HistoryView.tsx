@@ -10,6 +10,7 @@ import { SelectionTip } from '../selection/SelectionTip';
 import { songsOf } from '../selection/songs';
 import { useListSelection, type ListSelection } from '../selection/useListSelection';
 import type { HistoryStore } from './history';
+import { t } from '../i18n';
 
 /** One day's rows share the pick of the whole page: a place in it says which day and row. */
 function entryKey(entry: HistoryEntry, day: string, index: number): string {
@@ -66,8 +67,8 @@ function Day({
                   <button
                     type="button"
                     className="icon row-action"
-                    aria-label="Прибрати з історії"
-                    title="Прибрати з історії"
+                    aria-label={t('Прибрати з історії')}
+                    title={t('Прибрати з історії')}
                     onClick={() => {
                       onRemove([entry]);
                     }}
@@ -122,11 +123,11 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
   }, [store]);
   return (
     <>
-      <h1>Історія</h1>
+      <h1>{t('Історія')}</h1>
       {state.status === 'loading' && <Skeleton />}
       {state.status === 'failed' && (
         <LoadError
-          title="Не вдалося завантажити історію"
+          title={t('Не вдалося завантажити історію')}
           reason={state.reason}
           onRetry={() => {
             store.refresh();
@@ -134,7 +135,7 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
         />
       )}
       {state.status === 'loaded' && state.days.length === 0 && (
-        <Empty title="Тут з’являться пісні, які ви слухаєте" message={null} />
+        <Empty title={t('Тут з’являться пісні, які ви слухаєте')} message={null} />
       )}
       {rows.length > 1 && <SelectionTip />}
       <div className="track-list history" ref={list}>
@@ -143,7 +144,7 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
           remove={
             picked.some(({ removal }) => (removal ?? null) !== null)
               ? {
-                  help: 'Прибрати з історії',
+                  help: t('Прибрати з історії'),
                   run: () => {
                     remove(picked);
                     selection.clear();

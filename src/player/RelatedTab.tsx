@@ -8,6 +8,7 @@ import { usePage } from '../catalog/usePage';
 import { ExpandableText } from '../entity/ExpandableText';
 import { PanelSkeleton } from './Panel';
 import type { TrackStores } from './tracks';
+import { t } from '../i18n';
 
 export function RelatedTab({
   target,
@@ -23,7 +24,9 @@ export function RelatedTab({
   };
   if (state.status === 'loading') return <PanelSkeleton />;
   if (state.status === 'failed') {
-    return <LoadError title="Не вдалося завантажити схоже" reason={state.reason} onRetry={retry} />;
+    return (
+      <LoadError title={t('Не вдалося завантажити схоже')} reason={state.reason} onRetry={retry} />
+    );
   }
   const { shelves } = state.data;
   const about = state.data.about ?? null;
@@ -31,9 +34,9 @@ export function RelatedTab({
   if (shelves.length === 0 && about === null) {
     return (
       <div className="guest">
-        <h2>Для цього треку немає схожого</h2>
+        <h2>{t('Для цього треку немає схожого')}</h2>
         <button type="button" className="pill prominent" onClick={retry}>
-          Повторити
+          {t('Повторити')}
         </button>
       </div>
     );
@@ -57,9 +60,9 @@ export function RelatedTab({
         );
       })}
       {about !== null && (
-        <section className="shelf" aria-label={about.title ?? 'Про виконавця'}>
+        <section className="shelf" aria-label={about.title ?? t('Про виконавця')}>
           <div className="shelf-header">
-            <h2>{about.title ?? 'Про виконавця'}</h2>
+            <h2>{about.title ?? t('Про виконавця')}</h2>
           </div>
           <ExpandableText text={about.text} />
         </section>

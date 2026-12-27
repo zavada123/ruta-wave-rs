@@ -5,6 +5,7 @@ import { hasSession, type Account } from '../account';
 import { sectionInfo, sections, type Section } from '../sections';
 import { AccountPopover } from './AccountPopover';
 import { SearchBox, type SearchHandle } from './SearchBox';
+import { t } from '../i18n';
 
 interface Props {
   readonly account: Account;
@@ -34,7 +35,7 @@ function GoMenu({
   const Current = sectionInfo[section].icon;
   return (
     <>
-      <button type="button" className="icon" aria-label="Перейти" popoverTarget="go-menu">
+      <button type="button" className="icon" aria-label={t('Перейти')} popoverTarget="go-menu">
         <Current aria-hidden />
       </button>
       <div id="go-menu" className="menu menu-go" popover="auto">
@@ -74,8 +75,8 @@ function AccountButton({
         <button
           type="button"
           className="icon"
-          aria-label="Налаштування"
-          title="Налаштування (Ctrl+,)"
+          aria-label={t('Налаштування')}
+          title={t('Налаштування (Ctrl+,)')}
           onClick={onSettings}
         >
           <Settings aria-hidden />
@@ -86,7 +87,7 @@ function AccountButton({
           disabled={account.status !== 'signedOut'}
           onClick={onSignIn}
         >
-          {account.status === 'signingIn' ? 'Вхід…' : 'Увійти'}
+          {account.status === 'signingIn' ? t('Вхід…') : t('Увійти')}
         </button>
       </>
     );
@@ -126,7 +127,7 @@ export function TopBar({
         <button
           type="button"
           className="icon"
-          aria-label="Показати або сховати бічну панель"
+          aria-label={t('Показати або сховати бічну панель')}
           aria-pressed={sidebarVisible}
           onClick={onToggleSidebar}
         >
@@ -136,7 +137,7 @@ export function TopBar({
         <button
           type="button"
           className="icon"
-          aria-label="Назад"
+          aria-label={t('Назад')}
           disabled={!canGoBack}
           onClick={onBack}
         >
@@ -145,7 +146,7 @@ export function TopBar({
         <button
           type="button"
           className="icon"
-          aria-label="Вперед"
+          aria-label={t('Вперед')}
           disabled={!canGoForward}
           onClick={onForward}
         >

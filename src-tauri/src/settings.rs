@@ -14,6 +14,7 @@ use tauri::ipc::Channel;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::lang::{self, LanguageChoice};
 use crate::{MAIN_WINDOW, memory, player, tray};
 
 /// Label of the settings window, which has a capability of its own.
@@ -42,6 +43,8 @@ pub(crate) enum OpeningPage {
     reason = "each is a switch of its own in the window, and none depends on another's value"
 )]
 pub(crate) struct Settings {
+    /// Takes effect at the next start.
+    pub(crate) language: LanguageChoice,
     pub(crate) opening_page: OpeningPage,
     pub(crate) always_on_top: bool,
     /// Whether the last track comes back, paused, at launch.
@@ -71,6 +74,7 @@ pub(crate) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: LanguageChoice::System,
             opening_page: OpeningPage::LastPage,
             always_on_top: false,
             resume_on_start: true,
@@ -104,6 +108,11 @@ fn saved(written: Map<String, Value>) -> Settings {
     };
     all.extend(written);
     serde_json::from_value(Value::Object(all)).unwrap_or_default()
+}
+
+/// The language the settings ask for, read before they are loaded.
+pub(crate) fn saved_language(app: &AppHandle) -> LanguageChoice {
+    saved(memory::read(app, FILE)).language
 }
 
 /// Loads the settings and puts them into effect. For the start of the app.
@@ -206,7 +215,8 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     let mut builder =
         WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("index.html".into()))
-            .title("Налаштування")
+            .title(lang::current(app).pick("Налаштування", "Settings"))
+            .initialization_script(lang::current(app).script())
             .inner_size(480.0, 600.0)
             .resizable(false)
             .maximizable(false)

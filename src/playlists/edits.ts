@@ -8,10 +8,10 @@ import {
   type PlaylistRow,
 } from '../bindings';
 import type { Reorder } from '../entity/rows';
-import { plural } from '../plural';
 import type { Notices } from '../shell/notices';
 import type { EditablePlaylist } from './editable';
 import type { Details } from './PlaylistDialog';
+import { plural, t } from '../i18n';
 
 /** Most tracks one request takes; Rust has the same limit. */
 const MOST = 500;
@@ -127,8 +127,8 @@ export class PlaylistEdits {
     const refused = (reason: Failure): void => {
       this.#notices.show(
         reason === 'sessionEnded'
-          ? 'Ваш сеанс завершився. Увійдіть знову.'
-          : `Не вдалося додати до «${title}»`,
+          ? t('Ваш сеанс завершився. Увійдіть знову.')
+          : t('Не вдалося додати до «{title}»', { title }),
       );
     };
     commands.playlistAdd(playlistId, videoIds.slice(0, MOST)).then(
@@ -140,13 +140,13 @@ export class PlaylistEdits {
         }
         const { rows } = reply;
         if (rows.length === 0) {
-          this.#notices.show(`Вже в «${title}»`);
+          this.#notices.show(t('Вже в «{title}»', { title }));
           return;
         }
         this.#changed(playlistId);
         // The places of the latest addition, once it has answered.
         let made: Promise<PlaylistRow[]> = Promise.resolve(rows);
-        this.#notices.show(`Додано до «${title}»`, {
+        this.#notices.show(t('Додано до «{title}»', { title }), {
           undo: () => {
             made = made.then((places) => this.#takeOut(playlistId, places, account));
           },
@@ -173,13 +173,13 @@ export class PlaylistEdits {
       .catch(() => ({ kind: 'failed' }) as const);
     if (account !== this.#account) return false;
     if (reply.kind === 'failed') {
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
       return false;
     }
     this.#changed(playlistId);
     if (!said) return true;
     const now = { ...after, title: after.title.trim() };
-    this.#notices.show('Плейлист оновлено', {
+    this.#notices.show(t('Плейлист оновлено'), {
       undo: () => {
         if (account === this.#account) void this.update(playlistId, now, before, false);
       },
@@ -198,7 +198,7 @@ export class PlaylistEdits {
     const refused = (): void => {
       if (account !== this.#account) return;
       view.show(new Map());
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
     };
     view.hide();
     commands
@@ -213,10 +213,13 @@ export class PlaylistEdits {
           return;
         }
         this.#changed(playlistId, true);
-        const count = taken.length > 1 ? `${String(taken.length)} ` : '';
+        const said =
+          taken.length > 1
+            ? t('Видалено {count} з плейлиста', { count: taken.length })
+            : t('Видалено з плейлиста');
         // Each taking back gives the rows new places, which doing it again has to name.
         let places: Promise<ReadonlyMap<string, string>> = Promise.resolve(new Map());
-        this.#notices.show(`Видалено ${count}з плейлиста`, {
+        this.#notices.show(said, {
           undo: () => {
             places = places.then(() => this.#putBack(playlistId, taken, view, account));
           },
@@ -234,7 +237,7 @@ export class PlaylistEdits {
   append(playlistId: string, videoId: string, added: (setVideoId: string | null) => void): void {
     const account = this.#account;
     const failed = (): void => {
-      if (account === this.#account) this.#notices.show('Не вдалося додати до плейлиста');
+      if (account === this.#account) this.#notices.show(t('Не вдалося додати до плейлиста'));
     };
     commands.playlistAdd(playlistId, [videoId]).then((reply) => {
       if (account !== this.#account) return;
@@ -245,11 +248,11 @@ export class PlaylistEdits {
       const row = reply.rows.find((made) => made.videoId === videoId);
       added(row?.setVideoId ?? null);
       if (row === undefined) {
-        this.#notices.show('Вже в цьому плейлисті');
+        this.#notices.show(t('Вже в цьому плейлисті'));
         return;
       }
       this.#changed(playlistId, true);
-      this.#notices.show('Додано до плейлиста');
+      this.#notices.show(t('Додано до плейлиста'));
     }, failed);
   }
 
@@ -268,7 +271,7 @@ export class PlaylistEdits {
     const refused = (): void => {
       if (account !== this.#account) return;
       revert();
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
     };
     apply(moves);
     commands.playlistMove(playlistId, moves).then((reply) => {
@@ -280,8 +283,16 @@ export class PlaylistEdits {
       this.#changed(playlistId, true);
       const said =
         moves.length === 1
-          ? 'Переміщено в плейлисті'
-          : `Переміщено ${String(moves.length)} ${plural(moves.length, 'пісню', 'пісні', 'пісень')}`;
+          ? t('Переміщено в плейлисті')
+          : plural(
+              moves.length,
+              [
+                `Переміщено ${String(moves.length)} пісню`,
+                `Переміщено ${String(moves.length)} пісні`,
+                `Переміщено ${String(moves.length)} пісень`,
+              ],
+              [`Moved ${String(moves.length)} song`, `Moved ${String(moves.length)} songs`],
+            );
       this.#notices.show(
         said,
         back === null
@@ -311,7 +322,7 @@ export class PlaylistEdits {
     const failed = (): void => {
       if (account !== this.#account) return;
       apply(revert);
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
     };
     apply(moves);
     commands.playlistMove(playlistId, [...moves]).then((reply) => {
@@ -330,11 +341,11 @@ export class PlaylistEdits {
     if (account !== this.#account) return { kind: 'discarded' };
     if (reply.kind === 'failed') {
       if (!reply.mayExist) {
-        this.#notices.show('Не вдалося створити плейлист');
+        this.#notices.show(t('Не вдалося створити плейлист'));
         return { kind: 'failed' };
       }
       this.#changed('');
-      this.#notices.show('Плейлист, імовірно, створено');
+      this.#notices.show(t('Плейлист, імовірно, створено'));
       return { kind: 'mayExist' };
     }
     const { playlistId } = reply;
@@ -355,7 +366,7 @@ export class PlaylistEdits {
     if (account !== this.#account || rows.length === 0) return [];
     const reply = await commands.playlistRemove(playlistId, rows).catch(() => lost);
     if (account !== this.#account) return [];
-    if (reply.kind === 'failed') this.#notices.show('Не вдалося скасувати');
+    if (reply.kind === 'failed') this.#notices.show(t('Не вдалося скасувати'));
     else this.#changed(playlistId);
     return [];
   }
@@ -369,7 +380,7 @@ export class PlaylistEdits {
     const reply = await commands.playlistAdd(playlistId, videoIds.slice(0, MOST)).catch(() => lost);
     if (account !== this.#account) return [];
     if (reply.kind === 'failed') {
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
       return [];
     }
     this.#changed(playlistId);
@@ -394,7 +405,7 @@ export class PlaylistEdits {
     if (account !== this.#account) return places;
     if (reply.kind === 'failed') {
       view.show(places);
-      this.#notices.show('Не вдалося оновити плейлист');
+      this.#notices.show(t('Не вдалося оновити плейлист'));
     } else this.#changed(playlistId, true);
     return places;
   }
@@ -438,7 +449,7 @@ export class PlaylistEdits {
       return places;
     } catch {
       if (account !== this.#account) return none;
-      this.#notices.show('Не вдалося скасувати');
+      this.#notices.show(t('Не вдалося скасувати'));
       // The page is asked for again, to show where the tracks ended up.
       this.#changed(playlistId);
       return none;

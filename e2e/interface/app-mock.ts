@@ -312,6 +312,7 @@ export const signedInUser: AccountMenu = {
 
 /** Plays the Rust side: answers the app's commands and records which ones were called. */
 const defaultSettings: Settings = {
+  language: 'system',
   openingPage: 'lastPage',
   alwaysOnTop: false,
   resumeOnStart: true,
@@ -352,6 +353,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         }
         case 'account_switch':
           return true;
+        case 'language_changes':
+          return args.includes('"en"');
+        case 'restart_app':
+          return null;
         case 'links_subscribe':
           return null;
         case 'artwork_tint':

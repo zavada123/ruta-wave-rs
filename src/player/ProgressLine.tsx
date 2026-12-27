@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type PointerEvent, type ReactElement } fr
 
 import { usePlayer, usePlayerStore } from './context';
 import { formatTime } from './items';
+import { t } from '../i18n';
 
 /** How far an arrow key jumps. */
 const STEP = 10_000;
@@ -42,12 +43,15 @@ export function ProgressLine(): ReactElement {
       className="progress"
       role="slider"
       tabIndex={enabled ? 0 : -1}
-      aria-label="Позиція відтворення"
+      aria-label={t('Позиція відтворення')}
       aria-disabled={!enabled}
       aria-valuemin={0}
       aria-valuemax={Math.round(duration / 1000)}
       aria-valuenow={Math.round(Math.min(elapsed, duration) / 1000)}
-      aria-valuetext={`${formatTime(elapsed)} з ${formatTime(duration)}`}
+      aria-valuetext={t('{elapsed} з {duration}', {
+        elapsed: formatTime(elapsed),
+        duration: formatTime(duration),
+      })}
       data-dragging={drag !== null}
       onKeyDown={onKey}
       onPointerDown={(event) => {

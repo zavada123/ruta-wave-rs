@@ -2,6 +2,7 @@ import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
 
 import { usePlayer, usePlayerStore } from './context';
+import { t } from '../i18n';
 
 /** One notch of the wheel, in percent. */
 export const VOLUME_STEP = 5;
@@ -46,7 +47,7 @@ export function VolumeControl(): ReactElement {
       <input
         type="range"
         className="volume-slider"
-        aria-label="Гучність"
+        aria-label={t('Гучність')}
         min={0}
         max={100}
         value={level}
@@ -58,8 +59,8 @@ export function VolumeControl(): ReactElement {
       <button
         type="button"
         className="icon"
-        aria-label={muted ? 'Увімкнути звук' : 'Вимкнути звук'}
-        title={muted ? 'Увімкнути звук' : 'Вимкнути звук'}
+        aria-label={muted ? t('Увімкнути звук') : t('Вимкнути звук')}
+        title={muted ? t('Увімкнути звук') : t('Вимкнути звук')}
         onClick={() => {
           store.command({ kind: 'toggleMute' });
         }}

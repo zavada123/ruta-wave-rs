@@ -2,7 +2,7 @@
 
 use tauri::{App, WebviewWindowBuilder};
 
-use crate::MAIN_WINDOW;
+use crate::{MAIN_WINDOW, lang};
 
 /// Makes the window as `tauri.conf.json` describes it.
 pub(crate) fn create(app: &App) -> tauri::Result<()> {
@@ -13,7 +13,8 @@ pub(crate) fn create(app: &App) -> tauri::Result<()> {
         .iter()
         .find(|window| window.label == MAIN_WINDOW)
         .ok_or(tauri::Error::WindowNotFound)?;
-    let builder = WebviewWindowBuilder::from_config(app, config)?;
+    let builder = WebviewWindowBuilder::from_config(app, config)?
+        .initialization_script(lang::current(app.handle()).script());
     #[cfg(windows)]
     let builder = translucent(builder);
     builder.build()?;

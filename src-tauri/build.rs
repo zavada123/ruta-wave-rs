@@ -49,6 +49,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "account_switch",
         "links_subscribe",
         "artwork_tint",
+        "language_changes",
+        "restart_app",
         "open_mini_player",
         "close_mini_player",
         "show_main_window",

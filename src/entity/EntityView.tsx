@@ -23,19 +23,20 @@ import type { EntityData } from './source';
 import { SelectionTip } from '../selection/SelectionTip';
 import { Suggestions } from './Suggestions';
 import { TrackList } from './TrackList';
+import { t } from '../i18n';
 
 const unavailable: Readonly<Record<EntityKind, string>> = {
-  album: 'Цей альбом недоступний',
-  artist: 'Цей виконавець недоступний',
-  playlist: 'Цей плейлист недоступний',
-  podcast: 'Цей подкаст недоступний',
+  album: t('Цей альбом недоступний'),
+  artist: t('Цей виконавець недоступний'),
+  playlist: t('Цей плейлист недоступний'),
+  podcast: t('Цей подкаст недоступний'),
 };
 
 const failed: Readonly<Record<EntityKind, string>> = {
-  album: 'Не вдалося завантажити альбом',
-  artist: 'Не вдалося завантажити виконавця',
-  playlist: 'Не вдалося завантажити плейлист',
-  podcast: 'Не вдалося завантажити подкаст',
+  album: t('Не вдалося завантажити альбом'),
+  artist: t('Не вдалося завантажити виконавця'),
+  playlist: t('Не вдалося завантажити плейлист'),
+  podcast: t('Не вдалося завантажити подкаст'),
 };
 
 type Store = PageStore<BrowseTarget, EntityData>;
@@ -142,7 +143,7 @@ function useLeftLiked(liked: boolean, gone: readonly Item[]): void {
     const left = [...now].find((videoId) => !before.has(videoId));
     if (left === undefined) return;
     const rating = player.ratings.get(left) ?? 'indifferent';
-    player.notices.show('Видалено з вподобаної музики', {
+    player.notices.show(t('Видалено з вподобаної музики'), {
       undo: () => {
         player.ratings.rate(left, 'like');
       },
@@ -262,9 +263,9 @@ function Tracks({
       />
       {confirming && (
         <ConfirmDialog
-          title="Поставити «Не подобається» всім пісням?"
-          message="Ваші вподобання цих пісень буде замінено. Це не можна скасувати."
-          confirm="Не подобається все"
+          title={t('Поставити «Не подобається» всім пісням?')}
+          message={t('Ваші вподобання цих пісень буде замінено. Це не можна скасувати.')}
+          confirm={t('Не подобається все')}
           onConfirm={() => {
             setConfirming(false);
             rateAll('dislike');
@@ -276,7 +277,7 @@ function Tracks({
       )}
       {tracks.length === 0 && (
         <p className="empty-note">
-          {album ? 'У цьому альбомі немає доступних пісень' : 'Цей плейлист порожній'}
+          {album ? t('У цьому альбомі немає доступних пісень') : t('Цей плейлист порожній')}
         </p>
       )}
     </>
@@ -309,7 +310,9 @@ function Episodes({
           <EpisodeRow key={itemKey(episode, index)} item={episode} />
         ))}
       </ul>
-      {episodes.length === 0 && <p className="empty-note">У цьому подкасті немає епізодів</p>}
+      {episodes.length === 0 && (
+        <p className="empty-note">{t('У цьому подкасті немає епізодів')}</p>
+      )}
     </>
   );
 }
@@ -392,7 +395,7 @@ export function EntityView({ store, target, kind, onBack }: Props): ReactElement
       <div className="guest" role="alert">
         <h2>{unavailable[kind]}</h2>
         <button type="button" className="pill prominent" onClick={onBack}>
-          Назад
+          {t('Назад')}
         </button>
       </div>
     ) : (

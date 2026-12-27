@@ -3,12 +3,13 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { commands, type BrowseId, type MusicLink } from './bindings';
 import { chartsPage, moodsPage, newReleasesPage } from './catalog/items';
+import { t } from './i18n';
 
 /** How a page a link opens is named, where the page does not name itself. */
 export function linkedTitle(browseId: BrowseId): string {
-  if (browseId === newReleasesPage) return 'Нові релізи';
-  if (browseId === chartsPage) return 'Чарти';
-  return browseId === moodsPage ? 'Настрої та жанри' : '';
+  if (browseId === newReleasesPage) return t('Нові релізи');
+  if (browseId === chartsPage) return t('Чарти');
+  return browseId === moodsPage ? t('Настрої та жанри') : '';
 }
 
 /**

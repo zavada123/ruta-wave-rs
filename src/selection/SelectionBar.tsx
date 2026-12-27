@@ -5,8 +5,8 @@ import type { Item } from '../bindings';
 import { anchorUnder } from '../menu/place';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { usePlaylistPrompts } from '../playlists/context';
-import { plural } from '../plural';
 import { songsOf } from './songs';
+import { plural, t } from '../i18n';
 
 const DOUBLE_CLICK_MS = 500;
 
@@ -76,11 +76,21 @@ export function SelectionBar({
   const count = tracks.length;
   return (
     <div className="selection-anchor" data-idle={!several} inert={!several}>
-      <div className="selection-bar" role="toolbar" aria-label="Вибрані пісні">
-        <strong>{`Вибрано ${String(count)} ${plural(count, 'пісню', 'пісні', 'пісень')}`}</strong>
+      <div className="selection-bar" role="toolbar" aria-label={t('Вибрані пісні')}>
+        <strong>
+          {plural(
+            count,
+            [
+              `Вибрано ${String(count)} пісню`,
+              `Вибрано ${String(count)} пісні`,
+              `Вибрано ${String(count)} пісень`,
+            ],
+            [`${String(count)} song selected`, `${String(count)} songs selected`],
+          )}
+        </strong>
         <BarButton
-          label="Далі"
-          help="Грати наступною"
+          label={t('Далі')}
+          help={t('Грати наступною')}
           Icon={ListStart}
           disabled={none || locked}
           onPress={() => {
@@ -88,8 +98,8 @@ export function SelectionBar({
           }}
         />
         <BarButton
-          label="Черга"
-          help="Додати до черги"
+          label={t('Черга')}
+          help={t('Додати до черги')}
           Icon={ListEnd}
           disabled={none || locked}
           onPress={() => {
@@ -97,8 +107,8 @@ export function SelectionBar({
           }}
         />
         <BarButton
-          label="Плейлист"
-          help="Додати до плейлиста…"
+          label={t('Плейлист')}
+          help={t('Додати до плейлиста…')}
           Icon={ListPlus}
           disabled={none}
           onPress={(button, byKeyboard) => {
@@ -106,9 +116,14 @@ export function SelectionBar({
           }}
         />
         {remove && (
-          <BarButton label="Прибрати" help={remove.help} Icon={CircleMinus} onPress={remove.run} />
+          <BarButton
+            label={t('Прибрати')}
+            help={remove.help}
+            Icon={CircleMinus}
+            onPress={remove.run}
+          />
         )}
-        <BarButton label="Очистити" help="Очистити" Icon={X} onPress={onClear} />
+        <BarButton label={t('Очистити')} help={t('Очистити')} Icon={X} onPress={onClear} />
       </div>
     </div>
   );

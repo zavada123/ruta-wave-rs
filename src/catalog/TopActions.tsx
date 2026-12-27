@@ -6,6 +6,7 @@ import { playOf, radioOf, shuffleOf } from '../menu/requests';
 import { useStartFound } from '../player/useStartFound';
 import { pageOf } from './items';
 import { useOpen } from './open';
+import { t } from '../i18n';
 
 function Pill({
   label,
@@ -39,7 +40,7 @@ export function TopActions({
 
   const play = (
     <Pill
-      label="Відтворити"
+      label={t('Відтворити')}
       main
       onClick={() => {
         start(item, playOf(item));
@@ -48,7 +49,7 @@ export function TopActions({
   );
   const shuffle = (main: boolean): ReactElement => (
     <Pill
-      label="Перемішати"
+      label={t('Перемішати')}
       main={main}
       onClick={() => {
         start(item, shuffleOf(item));
@@ -57,7 +58,7 @@ export function TopActions({
   );
   const radio = (
     <Pill
-      label="Радіо"
+      label={t('Радіо')}
       onClick={() => {
         start(item, radioOf(item));
       }}
@@ -90,7 +91,7 @@ export function TopActions({
           {play}
           {page !== null && (
             <Pill
-              label="Відкрити"
+              label={t('Відкрити')}
               onClick={() => {
                 open(page, item.title);
               }}

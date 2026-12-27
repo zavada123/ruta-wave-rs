@@ -4,6 +4,7 @@ import { commands, type Settings } from '../bindings';
 
 /** What holds until the app has said otherwise; Rust has the same. */
 export const defaultSettings: Settings = {
+  language: 'system',
   openingPage: 'lastPage',
   alwaysOnTop: false,
   resumeOnStart: true,

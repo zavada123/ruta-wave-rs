@@ -13,15 +13,14 @@ use tauri::{AppHandle, Manager};
 
 use crate::{auth, player};
 
-/// The language of titles and of the site's own texts; the interface is Ukrainian.
-const LANGUAGE: &str = "uk";
 /// Used when Windows names no region.
 const DEFAULT_REGION: &str = "UA";
 
-/// The client the app uses for as long as it runs.
-pub(crate) fn client() -> Result<Client, Error> {
+/// The client the app uses for as long as it runs. Titles and the site's own texts come in
+/// `language`, that of the interface.
+pub(crate) fn client(language: &str) -> Result<Client, Error> {
     let region = sys_locale::get_locale().and_then(|locale| region_of(&locale));
-    Client::new(LANGUAGE, region.as_deref().unwrap_or(DEFAULT_REGION))
+    Client::new(language, region.as_deref().unwrap_or(DEFAULT_REGION))
 }
 
 /// "UA" out of "uk-UA".

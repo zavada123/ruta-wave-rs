@@ -1,5 +1,6 @@
 import { commands, type Failure, type HistoryDay, type HistoryEntry } from '../bindings';
 import type { Notices } from '../shell/notices';
+import { t } from '../i18n';
 
 export type HistoryState =
   | { readonly status: 'loading' }
@@ -86,18 +87,21 @@ export class HistoryStore {
     };
     hide();
     const count = String(tokens.length);
-    this.#notices.show(tokens.length === 1 ? 'Видалено з історії' : `Видалено ${count} з історії`, {
-      undo: () => {
-        if (account === this.#account) this.#waiting -= 1;
-        restore();
+    this.#notices.show(
+      tokens.length === 1 ? t('Видалено з історії') : t('Видалено {count} з історії', { count }),
+      {
+        undo: () => {
+          if (account === this.#account) this.#waiting -= 1;
+          restore();
+        },
+        redo: hide,
+        commit: () => {
+          this.#send(tokens, account, restore);
+        },
+        // The site cannot be told to remember a listen again.
+        final: true,
       },
-      redo: hide,
-      commit: () => {
-        this.#send(tokens, account, restore);
-      },
-      // The site cannot be told to remember a listen again.
-      final: true,
-    });
+    );
   }
 
   clear(): void {
@@ -116,7 +120,7 @@ export class HistoryStore {
       this.#waiting -= 1;
       if (!failed) return;
       restore();
-      this.#notices.show('Не вдалося прибрати з історії');
+      this.#notices.show(t('Не вдалося прибрати з історії'));
     };
     commands.removeFromHistory(tokens).then(
       (reply) => {

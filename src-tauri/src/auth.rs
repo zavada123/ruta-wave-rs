@@ -14,7 +14,7 @@ use rw_innertube::Credentials;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::{MAIN_WINDOW, account};
+use crate::{MAIN_WINDOW, account, lang};
 
 /// Label of the sign-in window. No capability names it, so its pages cannot call the app.
 const SIGN_IN_WINDOW: &str = "sign-in";
@@ -50,7 +50,7 @@ pub(crate) async fn sign_in(app: &AppHandle) -> tauri::Result<SignIn> {
         SIGN_IN_WINDOW,
         WebviewUrl::External(url(sign_in::SIGN_IN_URL)?),
     )
-    .title("Вхід у Google")
+    .title(lang::current(app).pick("Вхід у Google", "Google sign-in"))
     .inner_size(520.0, 720.0)
     .center()
     .on_navigation(sign_in::is_allowed_navigation)

@@ -5,6 +5,7 @@ mod auth;
 mod calls;
 mod catalog;
 mod ipc;
+mod lang;
 mod links;
 mod memory;
 mod mini;
@@ -49,7 +50,10 @@ pub fn run() -> tauri::Result<()> {
         )
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
-            app.manage(catalog::client()?);
+            // Settled before anything that shows or asks for words.
+            let language = lang::resolve(settings::saved_language(app.handle()));
+            app.manage(language);
+            app.manage(catalog::client(language.code())?);
             app.manage(player::Player::restored(memory::read(
                 app.handle(),
                 player::KEPT_FILE,

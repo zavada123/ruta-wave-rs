@@ -20,6 +20,7 @@ import { itemOfEntry } from './items';
 import { PanelSkeleton } from './Panel';
 import { RowRating } from './RowRating';
 import { PlayMark } from './PlayMark';
+import { t } from '../i18n';
 
 /** Keeps the queue: in a new playlist, or in one there is. */
 function SaveQueue(): ReactElement {
@@ -32,19 +33,19 @@ function SaveQueue(): ReactElement {
       <button
         type="button"
         className="pill queue-save"
-        aria-label="Зберегти чергу як плейлист"
-        title="Зберегти чергу як плейлист"
+        aria-label={t('Зберегти чергу як плейлист')}
+        title={t('Зберегти чергу як плейлист')}
         aria-haspopup="menu"
         onClick={(event) => {
           const anchor = anchorUnder(event.currentTarget, event.detail === 0);
           setAt((current) => (current === null ? anchor : null));
         }}
       >
-        Зберегти
+        {t('Зберегти')}
       </button>
       {at !== null && (
         <Popup
-          label="Зберегти чергу"
+          label={t('Зберегти чергу')}
           at={at}
           onClose={() => {
             setAt(null);
@@ -52,14 +53,14 @@ function SaveQueue(): ReactElement {
           choices={[
             {
               key: 'new',
-              label: 'Новий плейлист…',
+              label: t('Новий плейлист…'),
               run: () => {
                 playlists.create(videoIds);
               },
             },
             {
               key: 'add',
-              label: 'Додати до плейлиста…',
+              label: t('Додати до плейлиста…'),
               run: () => {
                 playlists.addTo(videoIds, at);
               },
@@ -87,7 +88,7 @@ function Source({
   const source = details?.source ?? null;
   return (
     <div className="queue-source">
-      <p className="queue-caption">Грає з</p>
+      <p className="queue-caption">{t('Грає з')}</p>
       {source === null ? (
         <p className="queue-name">{name}</p>
       ) : (
@@ -204,7 +205,7 @@ function QueueRow({
       },
     }),
   } as const;
-  const action = current ? (paused ? 'Відтворити' : 'Пауза') : 'Відтворити';
+  const action = current ? (paused ? t('Відтворити') : t('Пауза')) : t('Відтворити');
   return (
     <li
       className="track"
@@ -310,7 +311,7 @@ function QueueList(): ReactElement {
 
   return (
     <div className="queue-scroll" ref={list} data-over={drop.over || undefined} {...drop.handlers}>
-      <ol className="rows" aria-label="Черга">
+      <ol className="rows" aria-label={t('Черга')}>
         {queue.entries.map((entry, position) => {
           const index = queue.offset + position;
           const key = `${String(index)}-${entry.videoId}`;
@@ -351,8 +352,8 @@ export function UpNext({
         <PanelSkeleton />
       ) : (
         <Empty
-          title="Ваша черга порожня"
-          message="Увімкніть пісню або скористайтеся «Грати наступним» чи «Додати до черги»."
+          title={t('Ваша черга порожня')}
+          message={t('Увімкніть пісню або скористайтеся «Грати наступним» чи «Додати до черги».')}
         />
       )}
     </>

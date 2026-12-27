@@ -7,6 +7,7 @@ import { useOpen } from './open';
 import { Row } from './Row';
 import { ScrollArrows } from './ScrollArrows';
 import { useScroller } from './useScroller';
+import { t } from '../i18n';
 
 /** Narrowest a mood button may be, and the gap between two. */
 const linkWidth = 180;
@@ -104,7 +105,7 @@ function ShelfHeader({
       </div>
       {onMore !== null && (
         <button type="button" className="pill more" onClick={onMore}>
-          Показати всі
+          {t('Показати всі')}
         </button>
       )}
       {children}

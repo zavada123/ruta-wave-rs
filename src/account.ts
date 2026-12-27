@@ -1,4 +1,5 @@
 import type { Session, SignInReply } from './bindings';
+import { t } from './i18n';
 
 /** What the interface knows about the Google session, one state at a time. */
 export type Account =
@@ -8,7 +9,7 @@ export type Account =
   | { readonly status: 'signedIn'; readonly notice: string | null }
   | { readonly status: 'signingOut' };
 
-export const unreachable = 'Інтерфейс не може зв’язатися з програмою.';
+export const unreachable = t('Інтерфейс не може зв’язатися з програмою.');
 
 export function hasSession(account: Account): boolean {
   return account.status === 'signedIn' || account.status === 'signingOut';
@@ -42,9 +43,9 @@ export function afterSignIn(reply: SignInReply): Account {
     case 'cancelled':
       return { status: 'signedOut', notice: null };
     case 'rejected':
-      return { status: 'signedOut', notice: 'Google відхилив вхід у вікні програми.' };
+      return { status: 'signedOut', notice: t('Google відхилив вхід у вікні програми.') };
     case 'alreadyOpen':
-      return { status: 'signedOut', notice: 'Вікно входу вже відкрите.' };
+      return { status: 'signedOut', notice: t('Вікно входу вже відкрите.') };
     case 'failed':
       return { status: 'signedOut', notice: reply.message };
   }

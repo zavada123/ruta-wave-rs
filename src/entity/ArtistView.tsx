@@ -10,6 +10,7 @@ import { CopyLink } from './actions';
 import { ExpandableText } from './ExpandableText';
 import { FollowButton } from './FollowButton';
 import { shareUrl } from './links';
+import { t } from '../i18n';
 
 interface Props {
   readonly artist: ArtistPage;
@@ -56,14 +57,14 @@ export function ArtistView({ artist, target }: Props): ReactElement {
         <h1>{artist.name}</h1>
       </div>
       <div className="entity-actions">
-        {button('Перемішати', artist.shuffle, <Shuffle aria-hidden />, true)}
-        {button('Радіо', artist.radio, <Radio aria-hidden />, false)}
+        {button(t('Перемішати'), artist.shuffle, <Shuffle aria-hidden />, true)}
+        {button(t('Радіо'), artist.radio, <Radio aria-hidden />, false)}
         {artist.subscription && <FollowButton subscription={artist.subscription} />}
         {subscribers !== null && <span className="entity-line">{subscribers}</span>}
         {share !== null && <CopyLink url={share} />}
       </div>
       {artist.shelves.length === 0 && (
-        <p className="empty-note">Від цього виконавця поки нічого немає</p>
+        <p className="empty-note">{t('Від цього виконавця поки нічого немає')}</p>
       )}
       {artist.shelves.map((shelf, index) => {
         const more = shelf.more ?? null;
@@ -82,9 +83,9 @@ export function ArtistView({ artist, target }: Props): ReactElement {
         );
       })}
       {(description !== null || views !== null) && (
-        <section className="shelf" aria-label="Про виконавця">
+        <section className="shelf" aria-label={t('Про виконавця')}>
           <div className="shelf-header">
-            <h2>Про виконавця</h2>
+            <h2>{t('Про виконавця')}</h2>
           </div>
           {description !== null && <ExpandableText text={description} />}
           {views !== null && <p className="entity-line">{views}</p>}

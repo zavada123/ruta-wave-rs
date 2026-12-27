@@ -3,6 +3,7 @@ import { useSyncExternalStore, type ReactElement } from 'react';
 
 import { noticeOf, type Account } from '../account';
 import { usePlayerStore } from '../player/context';
+import { t } from '../i18n';
 
 export function Toasts({
   account,
@@ -42,14 +43,14 @@ export function Toasts({
                 notices.undo();
               }}
             >
-              Скасувати
+              {t('Скасувати')}
             </button>
           )}
         </div>
       )}
       {account.status === 'signingIn' && (
         <p role="status" className="toast">
-          Увійдіть у вікні Google, що відкрилося.
+          {t('Увійдіть у вікні Google, що відкрилося.')}
         </p>
       )}
       {notice !== null && (
@@ -57,7 +58,7 @@ export function Toasts({
           <p role="alert" className="error">
             {notice}
           </p>
-          <button type="button" className="icon" aria-label="Закрити" onClick={onDismiss}>
+          <button type="button" className="icon" aria-label={t('Закрити')} onClick={onDismiss}>
             <X aria-hidden />
           </button>
         </div>

@@ -3,5 +3,5 @@
   "identifier": "settings",
   "description": "The settings window reads and changes the settings and nothing else.",
   "windows": ["settings"],
-  "permissions": ["allow-settings-subscribe", "allow-settings-set", "allow-call-apps"]
+  "permissions": ["allow-settings-subscribe", "allow-settings-set", "allow-call-apps", "allow-language-changes", "allow-restart-app"]
 }

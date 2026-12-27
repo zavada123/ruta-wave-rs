@@ -1,4 +1,5 @@
 import type { LibrarySection } from '../bindings';
+import { t } from '../i18n';
 
 export const librarySections = [
   'playlists',
@@ -11,13 +12,13 @@ export const librarySections = [
 export const librarySectionInfo: Readonly<
   Record<LibrarySection, { readonly title: string; readonly empty: string }>
 > = {
-  playlists: { title: 'Плейлисти', empty: 'Тут з’являтимуться ваші плейлисти.' },
-  songs: { title: 'Пісні', empty: 'Тут з’являться пісні, які вам подобаються.' },
-  albums: { title: 'Альбоми', empty: 'Тут з’являться збережені альбоми.' },
-  artists: { title: 'Виконавці', empty: 'Тут з’являться виконавці, яких ви слухаєте.' },
+  playlists: { title: t('Плейлисти'), empty: t('Тут з’являтимуться ваші плейлисти.') },
+  songs: { title: t('Пісні'), empty: t('Тут з’являться пісні, які вам подобаються.') },
+  albums: { title: t('Альбоми'), empty: t('Тут з’являться збережені альбоми.') },
+  artists: { title: t('Виконавці'), empty: t('Тут з’являться виконавці, яких ви слухаєте.') },
   subscriptions: {
-    title: 'Підписки',
-    empty: 'Тут з’являться виконавці, на яких ви підписані.',
+    title: t('Підписки'),
+    empty: t('Тут з’являться виконавці, на яких ви підписані.'),
   },
 };
 

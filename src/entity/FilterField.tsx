@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { t } from '../i18n';
 
 /** Narrows the list on the page to what answers the text. */
 export function FilterField({
@@ -12,8 +13,8 @@ export function FilterField({
     <input
       type="search"
       className="filter"
-      placeholder="Фільтр"
-      aria-label="Фільтр"
+      placeholder={t('Фільтр')}
+      aria-label={t('Фільтр')}
       autoComplete="off"
       spellCheck={false}
       value={value}

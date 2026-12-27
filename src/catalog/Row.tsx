@@ -17,11 +17,12 @@ import { Artwork, Explicit } from './Artwork';
 import { CreditLink, CreditList } from './Credits';
 import { byline, pageOf, type RowDensity } from './items';
 import { OpenButton } from './OpenButton';
+import { t } from '../i18n';
 
 const trends: Readonly<Record<Trend, { readonly mark: string; readonly label: string }>> = {
-  up: { mark: '▲', label: 'Піднялася' },
-  down: { mark: '▼', label: 'Опустилася' },
-  same: { mark: '–', label: 'Без змін' },
+  up: { mark: '▲', label: t('Піднялася') },
+  down: { mark: '▼', label: t('Опустилася') },
+  same: { mark: '–', label: t('Без змін') },
 };
 
 /** A place in a chart or a number on an album; the play button sits here without a picture. */
@@ -132,8 +133,8 @@ function PickButton({
     <button
       type="button"
       className="icon row-rate"
-      aria-label={`Вибрати: ${title}`}
-      title="Вибрати"
+      aria-label={t('Вибрати: {title}', { title })}
+      title={t('Вибрати')}
       aria-pressed={selection.selected}
       onClick={() => {
         selection.onSelect('toggle');

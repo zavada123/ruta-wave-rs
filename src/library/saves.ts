@@ -2,6 +2,7 @@ import type { Item } from '../bindings';
 import { pageOf } from '../catalog/items';
 import type { Words } from './choices';
 import { likedBrowseId } from './liked';
+import { t } from '../i18n';
 
 /** What the library keeps something as, and whether it does; `null` where it cannot. */
 export interface Keeping {
@@ -50,10 +51,10 @@ export function keepingOf(
 }
 
 export const keepingWords: Words = {
-  taken: (saved) => (saved ? 'Збережено в бібліотеці' : 'Видалено з бібліотеки'),
-  refused: 'Не вдалося оновити бібліотеку',
+  taken: (saved) => (saved ? t('Збережено в бібліотеці') : t('Видалено з бібліотеки')),
+  refused: t('Не вдалося оновити бібліотеку'),
 };
 
 export const followingWords: Words = {
-  refused: 'Не вдалося оновити підписку',
+  refused: t('Не вдалося оновити підписку'),
 };

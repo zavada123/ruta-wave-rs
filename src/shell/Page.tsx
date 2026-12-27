@@ -23,6 +23,7 @@ import { PodcastsView } from '../library/PodcastsView';
 import type { LibraryRequest } from '../library/source';
 import type { Route } from '../navigation';
 import { sectionInfo, type Section } from '../sections';
+import { t } from '../i18n';
 
 interface Props extends BrowseActions {
   readonly section: Section;
@@ -54,10 +55,10 @@ function GuestScreen({
 }): ReactElement {
   return (
     <div className="guest">
-      <h1>Насолоджуйтеся улюбленою музикою</h1>
+      <h1>{t('Насолоджуйтеся улюбленою музикою')}</h1>
       <p>{message}</p>
       <button type="button" className="pill" onClick={onSignIn}>
-        Увійти
+        {t('Увійти')}
       </button>
     </div>
   );
@@ -104,7 +105,10 @@ export function Page(props: Props): ReactElement {
       return signedIn ? (
         <HistoryView store={props.history} />
       ) : (
-        <GuestScreen message="Увійдіть, щоб бачити історію прослуховування." onSignIn={onSignIn} />
+        <GuestScreen
+          message={t('Увійдіть, щоб бачити історію прослуховування.')}
+          onSignIn={onSignIn}
+        />
       );
     }
     return route.kind === 'search' ? (
@@ -141,8 +145,8 @@ export function Page(props: Props): ReactElement {
           <GuestScreen
             message={
               section === 'library'
-                ? 'Увійдіть, щоб бачити плейлисти, пісні, альбоми та виконавців в одному місці.'
-                : 'Увійдіть, щоб бачити збережені подкасти та епізоди на потім.'
+                ? t('Увійдіть, щоб бачити плейлисти, пісні, альбоми та виконавців в одному місці.')
+                : t('Увійдіть, щоб бачити збережені подкасти та епізоди на потім.')
             }
             onSignIn={onSignIn}
           />

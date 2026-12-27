@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type SyntheticEvent } from 'react';
 
 import type { Privacy } from '../bindings';
+import { t } from '../i18n';
 
 /** Longest title; Rust has the same limit. */
 const MOST = 150;
@@ -8,9 +9,9 @@ const MOST = 150;
 const COUNTED = MOST - 20;
 
 const privacies: readonly { readonly value: Privacy; readonly label: string }[] = [
-  { value: 'public', label: 'Відкритий' },
-  { value: 'unlisted', label: 'За посиланням' },
-  { value: 'private', label: 'Приватний' },
+  { value: 'public', label: t('Відкритий') },
+  { value: 'unlisted', label: t('За посиланням') },
+  { value: 'private', label: t('Приватний') },
 ];
 
 /** What a playlist is called, says and who sees it; `null` where the site does not tell. */
@@ -76,7 +77,7 @@ export function PlaylistDialog({
       <form onSubmit={submit}>
         <h2 id="playlist-heading">{heading}</h2>
         <label>
-          Назва
+          {t('Назва')}
           <input
             className="field"
             value={title}
@@ -89,7 +90,7 @@ export function PlaylistDialog({
         {length >= COUNTED && (
           <p className="field-hint">
             <span role="status">
-              {length > MOST ? `Назва може містити до ${String(MOST)} символів.` : ''}
+              {length > MOST ? t('Назва може містити до {most} символів.', { most: MOST }) : ''}
             </span>
             <span>
               {length}/{MOST}
@@ -97,7 +98,7 @@ export function PlaylistDialog({
           </p>
         )}
         <label>
-          Опис
+          {t('Опис')}
           <textarea
             className="field"
             rows={3}
@@ -110,7 +111,7 @@ export function PlaylistDialog({
         </label>
         {privacy !== null && (
           <label>
-            Доступ
+            {t('Доступ')}
             <select
               className="field"
               value={privacy}
@@ -129,7 +130,7 @@ export function PlaylistDialog({
         )}
         <div className="dialog-actions">
           <button type="button" className="pill" onClick={onClose}>
-            Скасувати
+            {t('Скасувати')}
           </button>
           <button type="submit" className="pill prominent" disabled={!valid || busy}>
             {confirm}

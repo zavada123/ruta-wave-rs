@@ -7,6 +7,7 @@ import { sidebar } from '../library/source';
 import { editableOf, type EditablePlaylist } from './editable';
 import type { PlaylistEdits } from './edits';
 import { useSidebarPlaylists, type SidebarStore } from './useSidebarPlaylists';
+import { t, language } from '../i18n';
 
 /** The account's playlists with a search field, where a menu was. */
 export function AddToPlaylist({
@@ -59,10 +60,12 @@ export function AddToPlaylist({
     };
   }, [at, onClose]);
 
-  const wanted = query.trim().toLocaleLowerCase('uk');
+  const wanted = query.trim().toLocaleLowerCase(language);
   const shown =
     state.status === 'loaded'
-      ? editableOf(state.data).filter((one) => one.title.toLocaleLowerCase('uk').includes(wanted))
+      ? editableOf(state.data).filter((one) =>
+          one.title.toLocaleLowerCase(language).includes(wanted),
+        )
       : [];
 
   return (
@@ -70,7 +73,7 @@ export function AddToPlaylist({
       className="menu add-to"
       popover="manual"
       role="dialog"
-      aria-label="Додати до плейлиста"
+      aria-label={t('Додати до плейлиста')}
       ref={box}
       onKeyDown={(event) => {
         // These keys are for what is in here, not for the player or the page behind.
@@ -85,8 +88,8 @@ export function AddToPlaylist({
       <input
         type="search"
         className="field"
-        aria-label="Пошук плейлистів"
-        placeholder="Пошук плейлистів"
+        aria-label={t('Пошук плейлистів')}
+        placeholder={t('Пошук плейлистів')}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -94,13 +97,13 @@ export function AddToPlaylist({
       />
       <button type="button" className="add-to-line add-to-new" onClick={onNew}>
         <Plus aria-hidden />
-        Новий плейлист…
+        {t('Новий плейлист…')}
       </button>
       <div className="add-to-list">
-        {state.status === 'loading' && <p role="status">Завантаження…</p>}
+        {state.status === 'loading' && <p role="status">{t('Завантаження…')}</p>}
         {state.status === 'failed' && (
           <div role="alert">
-            <p>Не вдалося завантажити плейлисти</p>
+            <p>{t('Не вдалося завантажити плейлисти')}</p>
             <button
               type="button"
               className="pill"
@@ -108,7 +111,7 @@ export function AddToPlaylist({
                 store.reload(sidebar);
               }}
             >
-              Повторити
+              {t('Повторити')}
             </button>
           </div>
         )}
@@ -126,7 +129,7 @@ export function AddToPlaylist({
           </button>
         ))}
         {state.status === 'loaded' && shown.length === 0 && (
-          <p>{wanted === '' ? 'Тут з’являтимуться ваші плейлисти.' : 'Нічого не знайдено'}</p>
+          <p>{wanted === '' ? t('Тут з’являтимуться ваші плейлисти.') : t('Нічого не знайдено')}</p>
         )}
       </div>
     </div>

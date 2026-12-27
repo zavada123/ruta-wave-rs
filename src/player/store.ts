@@ -18,6 +18,7 @@ import { requestOfDrag } from '../drag/requests';
 import { Notices } from '../shell/notices';
 import { playRequestOf, requestKey } from './items';
 import { Ratings } from './ratings';
+import { t } from '../i18n';
 
 /** How long a start may take before it is given up. */
 export const START_LIMIT = 20_000;
@@ -42,29 +43,35 @@ export interface PlayerSnapshot {
   readonly pending: Pending | null;
 }
 
-const didNotStart = 'Відтворення не почалося. Спробуйте ще раз';
+const didNotStart = t('Відтворення не почалося. Спробуйте ще раз');
 
 const problems: Readonly<Record<ProblemKind, string>> = {
-  unavailable: 'Цей трек недоступний',
+  unavailable: t('Цей трек недоступний'),
   timeout: didNotStart,
 };
 
-const notAdded = 'Не вдалося додати до черги';
+const notAdded = t('Не вдалося додати до черги');
 
 /** What to say about a change of the queue. */
 function queueNotice(event: QueueEvent): string {
   switch (event.kind) {
     case 'added': {
-      if (event.added === event.total) return event.next ? 'Гратиме наступним' : 'Додано до черги';
-      const part = `перші ${String(event.added)} з ${String(event.total)} пісень`;
-      return event.next ? `Далі гратимуть ${part}` : `До черги додано ${part}`;
+      if (event.added === event.total)
+        return event.next ? t('Гратиме наступним') : t('Додано до черги');
+      const part = t('перші {added} з {total} пісень', {
+        added: event.added,
+        total: event.total,
+      });
+      return event.next
+        ? t('Далі гратимуть {part}', { part })
+        : t('До черги додано {part}', { part });
     }
     case 'addFailed':
       return notAdded;
     case 'removed':
-      return 'Видалено з черги';
+      return t('Видалено з черги');
     case 'moved':
-      return 'Переміщено в черзі';
+      return t('Переміщено в черзі');
   }
 }
 
@@ -79,10 +86,10 @@ export function chosenOf(item: Item): Chosen {
 }
 
 const failures: Readonly<Record<Failure, string>> = {
-  network: 'Не вдалося підключитися до YouTube Music',
-  unavailable: 'Цей трек недоступний',
-  sessionEnded: 'Ваш сеанс завершився. Увійдіть знову.',
-  rateLimited: 'YouTube Music обмежує запити, спробуйте пізніше',
+  network: t('Не вдалося підключитися до YouTube Music'),
+  unavailable: t('Цей трек недоступний'),
+  sessionEnded: t('Ваш сеанс завершився. Увійдіть знову.'),
+  rateLimited: t('YouTube Music обмежує запити, спробуйте пізніше'),
   unexpected: didNotStart,
 };
 
@@ -162,10 +169,10 @@ export class PlayerStore {
   copyLink(url: string): void {
     navigator.clipboard.writeText(url).then(
       () => {
-        this.notify('Посилання скопійовано');
+        this.notify(t('Посилання скопійовано'));
       },
       () => {
-        this.notify('Не вдалося скопіювати посилання');
+        this.notify(t('Не вдалося скопіювати посилання'));
       },
     );
   }

@@ -1,9 +1,10 @@
 import type { Item } from '../bindings';
 import { pageOf } from '../catalog/items';
+import { t } from '../i18n';
 
 export const likedBrowseId = 'VLLM';
 export const likedPlaylistId = 'LM';
-export const likedTitle = 'Вподобана музика';
+export const likedTitle = t('Вподобана музика');
 
 export function isLiked(item: Item): boolean {
   return pageOf(item)?.browseId === likedBrowseId;
@@ -19,7 +20,7 @@ export function likedMusic(items: readonly Item[]): Item {
       playlistId: likedPlaylistId,
     },
     title: likedTitle,
-    subtitle: 'Створено автоматично',
+    subtitle: t('Створено автоматично'),
     artists: [],
     album: null,
     thumbnail: listed?.thumbnail ?? null,

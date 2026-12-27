@@ -5,14 +5,15 @@ import type { Rating } from '../bindings';
 import { useAccountGate } from '../menu/context';
 import { usePlayerStore } from './context';
 import { signInToRate, toggled } from './rating';
+import { t } from '../i18n';
 
 const buttons: readonly {
   readonly rating: Rating;
   readonly label: string;
   readonly Icon: LucideIcon;
 }[] = [
-  { rating: 'like', label: 'Подобається', Icon: ThumbsUp },
-  { rating: 'dislike', label: 'Не подобається', Icon: ThumbsDown },
+  { rating: 'like', label: t('Подобається'), Icon: ThumbsUp },
+  { rating: 'dislike', label: t('Не подобається'), Icon: ThumbsDown },
 ];
 
 /** A track of a list: what was chosen since the list came, or else what the list said. */

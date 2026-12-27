@@ -8,6 +8,7 @@ import { InlineError, LoadError, MoreFooter, SectionSkeleton } from '../catalog/
 import { usePage } from '../catalog/usePage';
 import { EpisodeRow } from '../entity/EpisodeRow';
 import { podcastSections, type PodcastPart } from './podcasts';
+import { t } from '../i18n';
 
 type Store = PageStore<PodcastSection, PodcastPart>;
 
@@ -23,14 +24,14 @@ const parts: Readonly<
   >
 > = {
   shows: {
-    title: 'Збережені шоу',
-    empty: 'Тут з’являться подкасти, які ви збережете',
+    title: t('Збережені шоу'),
+    empty: t('Тут з’являться подкасти, які ви збережете'),
     shape: 'cards',
     list: (items) => <CardGrid items={items} />,
   },
   episodes: {
-    title: 'Епізоди на потім',
-    empty: 'Тут з’являться епізоди, які ви збережете на потім',
+    title: t('Епізоди на потім'),
+    empty: t('Тут з’являться епізоди, які ви збережете на потім'),
     shape: 'rows',
     list: (items) => (
       <ul className="rows">
@@ -41,8 +42,8 @@ const parts: Readonly<
     ),
   },
   channels: {
-    title: 'Канали',
-    empty: 'Тут з’являться канали, на які ви підписані',
+    title: t('Канали'),
+    empty: t('Тут з’являться канали, на які ви підписані'),
     shape: 'rows',
     list: (items) => <RowList items={items} density="detailed" />,
   },
@@ -102,7 +103,7 @@ export function PodcastsView({ store }: { readonly store: Store }): ReactElement
       : null;
   return (
     <>
-      <h1>Подкасти</h1>
+      <h1>{t('Подкасти')}</h1>
       {failed === null ? (
         <div className="podcasts">
           {podcastSections.map((section) => (
@@ -111,7 +112,7 @@ export function PodcastsView({ store }: { readonly store: Store }): ReactElement
         </div>
       ) : (
         <LoadError
-          title="Не вдалося завантажити ваші подкасти"
+          title={t('Не вдалося завантажити ваші подкасти')}
           reason={failed}
           onRetry={() => {
             for (const section of podcastSections) store.reload(section);

@@ -36,6 +36,7 @@ test('the settings window sets what the app keeps', async ({ page }) => {
   await expect.poll(() => count(called, 'settings_set')).toBe(7);
   expect(sent(called, 'settings_set').at(-1)).toEqual({
     settings: {
+      language: 'system',
       openingPage: 'library',
       alwaysOnTop: true,
       resumeOnStart: true,

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-language-changes"
+description = "Enables the language_changes command without any pre-configured scope."
+commands.allow = ["language_changes"]
+
+[[permission]]
+identifier = "deny-language-changes"
+description = "Denies the language_changes command without any pre-configured scope."
+commands.deny = ["language_changes"]

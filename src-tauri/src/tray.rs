@@ -10,7 +10,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::{mini, player, settings, show_main};
+use crate::{lang, mini, player, settings, show_main};
 
 const ID: &str = "tray";
 /// Longer names would make the menu as wide as the screen.
@@ -51,12 +51,14 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
     if let Some(icon) = app.tray_by_id(ID) {
         return icon.set_show_menu_on_left_click(!click_toggles);
     }
+    let language = lang::current(app);
+    let words = |ukrainian, english| language.pick(ukrainian, english);
     let entry = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let built = Items {
-        track: entry("track", "Нічого не грає")?,
-        toggle: entry("toggle", "Відтворити")?,
-        previous: entry("previous", "Попередній")?,
-        next: entry("next", "Наступний")?,
+        track: entry("track", words("Нічого не грає", "Not playing"))?,
+        toggle: entry("toggle", words("Відтворити", "Play"))?,
+        previous: entry("previous", words("Попередній", "Previous"))?,
+        next: entry("next", words("Наступний", "Next"))?,
     };
     built.track.set_enabled(false)?;
     let menu = Menu::with_items(
@@ -68,9 +70,9 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
             &built.previous,
             &built.next,
             &PredefinedMenuItem::separator(app)?,
-            &entry("mini", "Міні-плеєр")?,
-            &entry("show", "Показати RutaWave")?,
-            &entry("quit", "Вийти з RutaWave")?,
+            &entry("mini", words("Міні-плеєр", "Mini player"))?,
+            &entry("show", words("Показати RutaWave", "Show RutaWave"))?,
+            &entry("quit", words("Вийти з RutaWave", "Quit RutaWave"))?,
         ],
     )?;
     let mut builder = TrayIconBuilder::with_id(ID)
@@ -120,14 +122,15 @@ pub(crate) fn tell(app: &AppHandle, playing: &Playing) {
         return;
     };
     let has_track = playing.track.is_some();
-    let name = playing
-        .track
-        .as_deref()
-        .map_or_else(|| "Нічого не грає".to_owned(), label);
+    let language = lang::current(app);
+    let name = playing.track.as_deref().map_or_else(
+        || language.pick("Нічого не грає", "Not playing").to_owned(),
+        label,
+    );
     let toggle = if has_track && !playing.paused {
-        "Пауза"
+        language.pick("Пауза", "Pause")
     } else {
-        "Відтворити"
+        language.pick("Відтворити", "Play")
     };
     // These fail only while the app is closing.
     let _gone = items

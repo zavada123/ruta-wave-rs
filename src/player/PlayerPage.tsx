@@ -11,13 +11,14 @@ import { PanelSkeleton } from './Panel';
 import { RelatedTab } from './RelatedTab';
 import { hasNoLyrics, useCurrentDetails, type CurrentDetails, type TrackStores } from './tracks';
 import { UpNext } from './UpNext';
+import { t } from '../i18n';
 
 const tabs: readonly PlayerTab[] = ['upNext', 'lyrics', 'related'];
 
 const titles: Readonly<Record<PlayerTab, string>> = {
-  upNext: 'Черга',
-  lyrics: 'Текст',
-  related: 'Схоже',
+  upNext: t('Черга'),
+  lyrics: t('Текст'),
+  related: t('Схоже'),
 };
 
 /** The large cover; a click plays or pauses. */
@@ -26,7 +27,7 @@ function Cover(): ReactElement {
   const pending = usePlayer((snapshot) => snapshot.pending);
   const artwork = usePlayer((snapshot) => snapshot.view?.song?.artwork ?? null);
   const paused = usePlayer((snapshot) => snapshot.view?.paused !== false);
-  const label = paused ? 'Відтворити' : 'Пауза';
+  const label = paused ? t('Відтворити') : t('Пауза');
   return (
     <div className="page-art">
       <button
@@ -63,7 +64,9 @@ function Gated({
   if (state.status === 'failed') {
     return (
       <LoadError
-        title={tab === 'lyrics' ? 'Не вдалося завантажити текст' : 'Не вдалося завантажити схоже'}
+        title={
+          tab === 'lyrics' ? t('Не вдалося завантажити текст') : t('Не вдалося завантажити схоже')
+        }
         reason={state.reason}
         onRetry={() => {
           stores.details.reload(request);
@@ -74,7 +77,7 @@ function Gated({
   const target: BrowseTarget | null =
     (tab === 'lyrics' ? state.data.lyrics : state.data.related) ?? null;
   if (target === null) {
-    const title = tab === 'lyrics' ? 'Тексту пісні немає' : 'Для цього треку немає схожого';
+    const title = tab === 'lyrics' ? t('Тексту пісні немає') : t('Для цього треку немає схожого');
     return <Empty title={title} message={null} />;
   }
   return tab === 'lyrics' ? (
@@ -109,7 +112,7 @@ function Tabs({
     <div
       className="tabs"
       role="tablist"
-      aria-label="Вкладки сторінки програвача"
+      aria-label={t('Вкладки сторінки програвача')}
       onKeyDown={onKeyDown}
     >
       {tabs.map((each) => (
@@ -175,7 +178,7 @@ export function PlayerPage({ open, tab, stores, onTab, onClose }: Props): ReactE
   return (
     <section
       className="player-page"
-      aria-label="Сторінка програвача"
+      aria-label={t('Сторінка програвача')}
       data-open={open}
       inert={!open}
       onTransitionEnd={(event) => {
@@ -187,8 +190,8 @@ export function PlayerPage({ open, tab, stores, onTab, onClose }: Props): ReactE
           <button
             type="button"
             className="icon page-close"
-            aria-label="Закрити сторінку програвача"
-            title="Закрити сторінку програвача"
+            aria-label={t('Закрити сторінку програвача')}
+            title={t('Закрити сторінку програвача')}
             onClick={onClose}
           >
             <ChevronDown aria-hidden />

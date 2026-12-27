@@ -1,6 +1,6 @@
 import { commands, type Item, type Rating } from '../bindings';
 import type { Listed } from '../player/ratings';
-import { plural } from '../plural';
+import { plural } from '../i18n';
 
 function videoIdOf({ target }: Item): string[] {
   return target.kind === 'song' ? [target.videoId] : [];
@@ -39,5 +39,8 @@ export function recounted(details: string, gone: number): string {
   const count = /^(\d{1,3}(?:[,. \u{a0}\u{202f}]\d{3})+|\d+)[ \u{a0}]\p{L}+$/u.exec(first)?.[1];
   if (count === undefined) return details;
   const left = Number(count.replaceAll(/\D/g, '')) - gone;
-  return [`${String(left)} ${plural(left, 'пісня', 'пісні', 'пісень')}`, ...rest].join(' • ');
+  return [
+    `${String(left)} ${plural(left, ['пісня', 'пісні', 'пісень'], ['song', 'songs'])}`,
+    ...rest,
+  ].join(' • ');
 }

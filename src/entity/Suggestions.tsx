@@ -5,6 +5,7 @@ import type { PageStore } from '../catalog/pageStore';
 import { usePlaylistPrompts } from '../playlists/context';
 import type { EntityData } from './source';
 import { TrackList } from './TrackList';
+import { t } from '../i18n';
 
 type Store = PageStore<BrowseTarget, EntityData>;
 
@@ -36,8 +37,8 @@ export function Suggestions({
     });
   }
   return (
-    <section className="suggestions-shelf" aria-label="Пропозиції">
-      <h2>Пропозиції</h2>
+    <section className="suggestions-shelf" aria-label={t('Пропозиції')}>
+      <h2>{t('Пропозиції')}</h2>
       <TrackList
         items={shelf.items}
         density="detailed"
@@ -47,12 +48,12 @@ export function Suggestions({
           <button
             type="button"
             className="pill row-action row-add"
-            aria-label={`Додати: ${item.title}`}
+            aria-label={t('Додати: {title}', { title: item.title })}
             onClick={() => {
               add(item);
             }}
           >
-            Додати
+            {t('Додати')}
           </button>
         )}
       />

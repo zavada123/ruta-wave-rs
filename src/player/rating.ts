@@ -4,11 +4,12 @@ import type { Rating } from '../bindings';
 import { usePlayer, usePlayerStore } from './context';
 import type { PlayerStore } from './store';
 import { useCurrentDetails, type TrackStores } from './tracks';
+import { t } from '../i18n';
 
 export function signInToRate(rating: Rating): string {
   return rating === 'dislike'
-    ? 'Увійдіть, щоб позначати пісні як небажані'
-    : 'Увійдіть, щоб вподобати пісні';
+    ? t('Увійдіть, щоб позначати пісні як небажані')
+    : t('Увійдіть, щоб вподобати пісні');
 }
 
 /** Pressing what is already chosen takes it back. */

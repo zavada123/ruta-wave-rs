@@ -319,6 +319,8 @@ test('the built app opens, shows music and its sign-in button works', async () =
   const app = spawn(exe, [], {
     env: {
       ...process.env,
+      // The test reads the Ukrainian words, on a machine that may speak English.
+      RUTAWAVE_LANGUAGE: 'uk',
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${String(debugPort)}`,
     },
     stdio: 'ignore',

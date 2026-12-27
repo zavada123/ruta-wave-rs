@@ -8,15 +8,22 @@ import {
 } from 'react';
 import { X } from 'lucide-react';
 
-import { commands, type CallApp, type OpeningPage, type Settings } from '../bindings';
+import {
+  commands,
+  type CallApp,
+  type LanguageChoice,
+  type OpeningPage,
+  type Settings,
+} from '../bindings';
 import { sectionInfo, sections } from '../sections';
 import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
+import { t } from '../i18n';
 
 const tabs = [
-  ['general', 'Загальні'],
-  ['playback', 'Відтворення'],
-  ['shortcuts', 'Скорочення'],
+  ['general', t('Загальні')],
+  ['playback', t('Відтворення')],
+  ['shortcuts', t('Скорочення')],
 ] as const;
 
 type Tab = (typeof tabs)[number][0];
@@ -29,7 +36,7 @@ interface PanelProps {
 }
 
 const openingPages: readonly (readonly [OpeningPage, string])[] = [
-  ['lastPage', 'Остання сторінка'],
+  ['lastPage', t('Остання сторінка')],
   ...sections.map((section) => [section, sectionInfo[section].title] as const),
 ];
 
@@ -66,12 +73,73 @@ function Toggle({
   );
 }
 
+const languages: readonly (readonly [LanguageChoice, string])[] = [
+  ['system', t('Системна')],
+  ['en', 'English'],
+  ['uk', t('Українська')],
+];
+
+/** The language of the app, which takes a new start to change. */
+function Language({ settings, onChange }: PanelProps): ReactElement {
+  const [waits, setWaits] = useState(false);
+  useEffect(() => {
+    let wanted = true;
+    commands.languageChanges(settings.language).then(
+      (changes) => {
+        if (wanted) setWaits(changes);
+      },
+      () => {
+        // Nothing to offer where the app cannot say.
+      },
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [settings.language]);
+
+  return (
+    <div className="group">
+      <label className="setting">
+        <span>{t('Мова')}</span>
+        <select
+          value={settings.language}
+          onChange={(event) => {
+            const chosen = languages.find(([choice]) => choice === event.target.value);
+            if (chosen !== undefined) onChange({ language: chosen[0] });
+          }}
+        >
+          {languages.map(([choice, title]) => (
+            <option key={choice} value={choice}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {waits && (
+        <div className="setting" role="status">
+          <span>{t('Перезапустіть RutaWave, щоб застосувати мову')}</span>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              void commands.restartApp();
+            }}
+          >
+            {t('Перезапустити')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function General({ settings, onChange }: PanelProps): ReactElement {
   return (
     <>
+      <Language settings={settings} onChange={onChange} />
       <div className="group">
         <label className="setting">
-          <span>Відкривати на</span>
+          <span>{t('Відкривати на')}</span>
           <select
             value={settings.openingPage}
             onChange={(event) => {
@@ -87,15 +155,15 @@ function General({ settings, onChange }: PanelProps): ReactElement {
           </select>
         </label>
         <Toggle
-          title="Відкривати під час входу в систему"
+          title={t('Відкривати під час входу в систему')}
           checked={settings.openAtLogin}
           onChange={(openAtLogin) => {
             onChange({ openAtLogin });
           }}
         />
         <Toggle
-          title="Сповіщати про зміну треку"
-          hint="Коли вікно програми не активне."
+          title={t('Сповіщати про зміну треку')}
+          hint={t('Коли вікно програми не активне.')}
           checked={settings.notify}
           onChange={(notify) => {
             onChange({ notify });
@@ -104,16 +172,16 @@ function General({ settings, onChange }: PanelProps): ReactElement {
       </div>
       <div className="group">
         <Toggle
-          title="Значок у треї"
-          hint="Закриття вікна залишає музику грати. Вийти можна з меню значка."
+          title={t('Значок у треї')}
+          hint={t('Закриття вікна залишає музику грати. Вийти можна з меню значка.')}
           checked={settings.tray}
           onChange={(tray) => {
             onChange({ tray });
           }}
         />
         <Toggle
-          title="Клік по значку ставить паузу"
-          hint="Меню відкривається правою кнопкою."
+          title={t('Клік по значку ставить паузу')}
+          hint={t('Меню відкривається правою кнопкою.')}
           checked={settings.tray && settings.trayClickToggles}
           disabled={!settings.tray}
           onChange={(trayClickToggles) => {
@@ -121,8 +189,8 @@ function General({ settings, onChange }: PanelProps): ReactElement {
           }}
         />
         <Toggle
-          title="Прибрати з панелі задач"
-          hint="Вікно відкривається з меню значка."
+          title={t('Прибрати з панелі задач')}
+          hint={t('Вікно відкривається з меню значка.')}
           checked={settings.tray && settings.hideFromTaskbar}
           disabled={!settings.tray}
           onChange={(hideFromTaskbar) => {
@@ -132,14 +200,14 @@ function General({ settings, onChange }: PanelProps): ReactElement {
       </div>
       <div className="group">
         <Toggle
-          title="Тримати вікно поверх інших"
+          title={t('Тримати вікно поверх інших')}
           checked={settings.alwaysOnTop}
           onChange={(alwaysOnTop) => {
             onChange({ alwaysOnTop });
           }}
         />
         <Toggle
-          title="Кольори обкладинки"
+          title={t('Кольори обкладинки')}
           checked={settings.artworkColors}
           onChange={(artworkColors) => {
             onChange({ artworkColors });
@@ -162,7 +230,7 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
   const others = apps.filter((app) => !chosen.includes(app.id));
   return (
     <section aria-labelledby="exceptions-title">
-      <h2 id="exceptions-title">Не ставити на паузу для цих застосунків</h2>
+      <h2 id="exceptions-title">{t('Не ставити на паузу для цих застосунків')}</h2>
       <div className="group">
         {chosen.length > 0 && (
           <ul className="exceptions">
@@ -172,7 +240,7 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
                 <button
                   type="button"
                   className="icon"
-                  aria-label={`Прибрати ${nameOf(id)}`}
+                  aria-label={t('Прибрати {name}', { name: nameOf(id) })}
                   onClick={() => {
                     onChange({ callExceptions: chosen.filter((other) => other !== id) });
                   }}
@@ -185,11 +253,13 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
         )}
         <label className="setting">
           <span>
-            Додати застосунок
-            <small>Тут ті, що вже користувалися мікрофоном. Їхні дзвінки буде проігноровано.</small>
+            {t('Додати застосунок')}
+            <small>
+              {t('Тут ті, що вже користувалися мікрофоном. Їхні дзвінки буде проігноровано.')}
+            </small>
           </span>
           <select
-            aria-label="Додати застосунок"
+            aria-label={t('Додати застосунок')}
             value=""
             disabled={others.length === 0}
             onChange={(event) => {
@@ -198,7 +268,7 @@ function Exceptions({ settings, onChange }: PanelProps): ReactElement {
               }
             }}
           >
-            <option value="">Вибрати…</option>
+            <option value="">{t('Вибрати…')}</option>
             {others.map((app) => (
               <option key={app.id} value={app.id}>
                 {app.name}
@@ -216,15 +286,15 @@ function Playback({ settings, onChange }: PanelProps): ReactElement {
     <>
       <div className="group">
         <Toggle
-          title="Відновлювати останній трек при запуску"
-          hint="Трек відкривається на паузі там, де ви зупинилися."
+          title={t('Відновлювати останній трек при запуску')}
+          hint={t('Трек відкривається на паузі там, де ви зупинилися.')}
           checked={settings.resumeOnStart}
           onChange={(resumeOnStart) => {
             onChange({ resumeOnStart });
           }}
         />
         <Toggle
-          title="Показувати кнопку дизлайка"
+          title={t('Показувати кнопку дизлайка')}
           checked={settings.showDislikeButton}
           onChange={(showDislikeButton) => {
             onChange({ showDislikeButton });
@@ -233,16 +303,16 @@ function Playback({ settings, onChange }: PanelProps): ReactElement {
       </div>
       <div className="group">
         <Toggle
-          title="Пауза під час дзвінків"
-          hint="Коли інший застосунок записує з мікрофона, наприклад під час дзвінка."
+          title={t('Пауза під час дзвінків')}
+          hint={t('Коли інший застосунок записує з мікрофона, наприклад під час дзвінка.')}
           checked={settings.pauseDuringCalls}
           onChange={(pauseDuringCalls) => {
             onChange({ pauseDuringCalls });
           }}
         />
         <Toggle
-          title="Продовжити після дзвінка"
-          hint="Лише якщо паузу поставив RutaWave і ви не керували відтворенням."
+          title={t('Продовжити після дзвінка')}
+          hint={t('Лише якщо паузу поставив RutaWave і ви не керували відтворенням.')}
           checked={settings.pauseDuringCalls && settings.resumeAfterCall}
           disabled={!settings.pauseDuringCalls}
           onChange={(resumeAfterCall) => {
@@ -304,7 +374,7 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
 
   return (
     <main className="settings">
-      <div role="tablist" aria-label="Налаштування" ref={list} onKeyDown={step}>
+      <div role="tablist" aria-label={t('Налаштування')} ref={list} onKeyDown={step}>
         {tabs.map(([each, title]) => (
           <button
             key={each}
@@ -328,11 +398,11 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
         {tab === 'playback' && <Playback settings={settings} onChange={change} />}
         {tab === 'shortcuts' && (
           <>
-            <Lines title="Клавіші" lines={keys} />
-            <Lines title="Миша" lines={mouse} />
+            <Lines title={t('Клавіші')} lines={keys} />
+            <Lines title={t('Миша')} lines={mouse} />
           </>
         )}
-        {lost && <p role="alert">Не вдалося зберегти налаштування</p>}
+        {lost && <p role="alert">{t('Не вдалося зберегти налаштування')}</p>}
       </div>
     </main>
   );

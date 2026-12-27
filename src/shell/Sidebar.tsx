@@ -6,6 +6,7 @@ import type { PlaylistEdits } from '../playlists/edits';
 import type { SidebarStore } from '../playlists/useSidebarPlaylists';
 import { sectionInfo, sections, type Section } from '../sections';
 import { Playlists } from './Playlists';
+import { t } from '../i18n';
 
 interface Props {
   /** `null` while a page that belongs to no section, such as search, is shown. */
@@ -26,7 +27,7 @@ export function Sidebar(props: Props): ReactElement {
   const prompts = usePlaylistPrompts();
   return (
     <aside className="sidebar">
-      <nav aria-label="Розділи">
+      <nav aria-label={t('Розділи')}>
         {sections.map((section) => {
           const { title, icon: Icon } = sectionInfo[section];
           return (
@@ -45,11 +46,11 @@ export function Sidebar(props: Props): ReactElement {
           );
         })}
       </nav>
-      <h2>Плейлисти</h2>
+      <h2>{t('Плейлисти')}</h2>
       <button
         type="button"
         className="row"
-        title="Новий плейлист (Ctrl+N)"
+        title={t('Новий плейлист (Ctrl+N)')}
         popoverTarget={signedIn ? undefined : 'playlist-prompt'}
         onClick={
           signedIn
@@ -60,20 +61,20 @@ export function Sidebar(props: Props): ReactElement {
         }
       >
         <Plus aria-hidden />
-        Новий плейлист
+        {t('Новий плейлист')}
       </button>
       {signedIn ? (
         <Playlists store={props.playlists} edits={props.edits} selected={props.openedPlaylist} />
       ) : !ready ? null : (
         <>
           <div className="card">
-            <p>Увійдіть, щоб створювати й зберігати плейлисти та бачити свою бібліотеку.</p>
+            <p>{t('Увійдіть, щоб створювати й зберігати плейлисти та бачити свою бібліотеку.')}</p>
             <button type="button" className="pill" onClick={onSignIn}>
-              Увійти
+              {t('Увійти')}
             </button>
           </div>
           <div id="playlist-prompt" className="menu menu-prompt" popover="auto">
-            <p>Увійдіть, щоб створювати плейлисти</p>
+            <p>{t('Увійдіть, щоб створювати плейлисти')}</p>
             <button
               type="button"
               className="pill prominent"
@@ -81,7 +82,7 @@ export function Sidebar(props: Props): ReactElement {
               popoverTargetAction="hide"
               onClick={onSignIn}
             >
-              Увійти
+              {t('Увійти')}
             </button>
           </div>
         </>

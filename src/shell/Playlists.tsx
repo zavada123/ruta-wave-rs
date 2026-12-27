@@ -16,6 +16,7 @@ import type { PlaylistEdits } from '../playlists/edits';
 import { removable } from '../playlists/ownership';
 import { useSidebarPlaylists, type SidebarStore } from '../playlists/useSidebarPlaylists';
 import { usePickedKey } from '../usePickedKey';
+import { t } from '../i18n';
 
 interface Props {
   readonly store: SidebarStore;
@@ -110,7 +111,7 @@ function PlaylistRow({
           {liked ? (
             <span className="playlist-subtitle">
               <Pin aria-hidden />
-              Створено автоматично
+              {t('Створено автоматично')}
             </span>
           ) : (
             subtitle !== null && <span className="playlist-subtitle">{subtitle}</span>
@@ -127,7 +128,7 @@ export function Playlists({ store, edits, selected }: Props): ReactElement {
   const onOpen = useOpen();
   if (state.status === 'loading') {
     return (
-      <div className="skeleton" role="status" aria-label="Завантаження плейлистів">
+      <div className="skeleton" role="status" aria-label={t('Завантаження плейлистів')}>
         {[0, 1, 2].map((row) => (
           <span key={row} className="bone bone-row-thin" aria-hidden />
         ))}
@@ -137,7 +138,7 @@ export function Playlists({ store, edits, selected }: Props): ReactElement {
   if (state.status === 'failed') {
     return (
       <div className="card" role="alert">
-        <p>Не вдалося завантажити плейлисти</p>
+        <p>{t('Не вдалося завантажити плейлисти')}</p>
         <button
           type="button"
           className="pill"
@@ -145,14 +146,14 @@ export function Playlists({ store, edits, selected }: Props): ReactElement {
             store.reload(sidebar);
           }}
         >
-          Повторити
+          {t('Повторити')}
         </button>
       </div>
     );
   }
   const items = [likedMusic(state.data), ...state.data.filter((item) => !isLiked(item))];
   return (
-    <ul className="playlists" aria-label="Плейлисти">
+    <ul className="playlists" aria-label={t('Плейлисти')}>
       {items.map((item) => (
         <PlaylistRow
           key={pageOf(item)?.browseId ?? item.title}

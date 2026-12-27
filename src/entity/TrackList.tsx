@@ -8,6 +8,7 @@ import { SelectionBar } from '../selection/SelectionBar';
 import { songsOf } from '../selection/songs';
 import { useListSelection } from '../selection/useListSelection';
 import { matches } from './filter';
+import { t } from '../i18n';
 
 interface Props {
   readonly items: readonly Item[];
@@ -92,7 +93,7 @@ export function TrackList({
         remove={
           picked.some(removable)
             ? {
-                help: 'Видалити з плейлиста',
+                help: t('Видалити з плейлиста'),
                 run: () => {
                   take(selection.picked);
                   selection.clear();

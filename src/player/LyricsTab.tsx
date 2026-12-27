@@ -7,6 +7,7 @@ import { usePlayer, usePlayerStore } from './context';
 import { lineAt } from './lines';
 import { PanelSkeleton } from './Panel';
 import type { TrackStores } from './tracks';
+import { t } from '../i18n';
 
 /** Lines that follow the track; choosing one moves to it. */
 function Timed({ lyrics }: { readonly lyrics: TimedLyrics }): ReactElement {
@@ -58,7 +59,7 @@ export function LyricsTab({
   if (state.status === 'failed') {
     return (
       <LoadError
-        title="Не вдалося завантажити текст"
+        title={t('Не вдалося завантажити текст')}
         reason={state.reason}
         onRetry={() => {
           stores.lyrics.reload(target);
@@ -69,7 +70,7 @@ export function LyricsTab({
   const timed = state.data.timed ?? null;
   if (timed !== null) return <Timed key={target.browseId} lyrics={timed} />;
   const plain = state.data.plain ?? null;
-  if (plain === null) return <Empty title="Тексту пісні немає" message={null} />;
+  if (plain === null) return <Empty title={t('Тексту пісні немає')} message={null} />;
   return (
     <div className="lyrics" key={target.browseId}>
       <p className="lyrics-words">{plain.text}</p>

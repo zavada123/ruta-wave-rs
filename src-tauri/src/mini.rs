@@ -3,7 +3,7 @@
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::show_main;
+use crate::{lang, show_main};
 
 /// Label of the mini player's window, which has a capability of its own.
 pub(crate) const MINI_WINDOW: &str = "mini";
@@ -37,6 +37,7 @@ pub(crate) fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     WebviewWindowBuilder::new(app, MINI_WINDOW, WebviewUrl::App("index.html".into()))
         .title("RutaWave")
+        .initialization_script(lang::current(app).script())
         .inner_size(320.0, 96.0)
         .resizable(false)
         .maximizable(false)

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import type { Arrows } from './useScroller';
+import { t } from '../i18n';
 
 export function ScrollArrows({ arrows }: { readonly arrows: Arrows }): ReactElement | null {
   if (!arrows.overflows) return null;
@@ -10,7 +11,7 @@ export function ScrollArrows({ arrows }: { readonly arrows: Arrows }): ReactElem
       <button
         type="button"
         className="icon arrow"
-        aria-label="Прокрутити вліво"
+        aria-label={t('Прокрутити вліво')}
         disabled={arrows.atStart}
         onClick={() => {
           arrows.scroll(-1);
@@ -21,7 +22,7 @@ export function ScrollArrows({ arrows }: { readonly arrows: Arrows }): ReactElem
       <button
         type="button"
         className="icon arrow"
-        aria-label="Прокрутити вправо"
+        aria-label={t('Прокрутити вправо')}
         disabled={arrows.atEnd}
         onClick={() => {
           arrows.scroll(1);

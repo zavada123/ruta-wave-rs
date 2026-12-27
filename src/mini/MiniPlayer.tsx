@@ -8,6 +8,7 @@ import { toggled, useCurrentRating } from '../player/rating';
 import type { PlayerStore } from '../player/store';
 import { trackStores, type TrackStores } from '../player/tracks';
 import { useNativeFeel } from '../shell/useNativeFeel';
+import { t } from '../i18n';
 
 function showMain(): void {
   commands.showMainWindow().catch(() => undefined);
@@ -33,7 +34,7 @@ function Progress(): ReactElement {
     <div
       className="mini-progress"
       role="progressbar"
-      aria-label="Позиція відтворення"
+      aria-label={t('Позиція відтворення')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(fraction * 100)}
@@ -57,8 +58,8 @@ function Like({
     <button
       type="button"
       className="icon"
-      aria-label="Подобається"
-      title="Подобається"
+      aria-label={t('Подобається')}
+      title={t('Подобається')}
       aria-pressed={liked}
       disabled={!signedIn || videoId === null}
       onClick={() => {
@@ -103,15 +104,15 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
     };
   }, [store]);
 
-  const label = loading ? 'Завантаження' : paused ? 'Відтворити' : 'Пауза';
+  const label = loading ? t('Завантаження') : paused ? t('Відтворити') : t('Пауза');
   const none = song === null;
   return (
     <main className="mini" data-tauri-drag-region>
       <button
         type="button"
         className="mini-art"
-        aria-label="Показати RutaWave"
-        title="Показати RutaWave"
+        aria-label={t('Показати RutaWave')}
+        title={t('Показати RutaWave')}
         onClick={showMain}
       >
         <Artwork src={song?.artwork ?? null} round={false} />
@@ -119,9 +120,9 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
       <div className="mini-main" data-tauri-drag-region>
         <div className="mini-titles" data-tauri-drag-region>
           {ad ? (
-            <p data-tauri-drag-region>Реклама</p>
+            <p data-tauri-drag-region>{t('Реклама')}</p>
           ) : song === null ? (
-            <p data-tauri-drag-region>Нічого не грає</p>
+            <p data-tauri-drag-region>{t('Нічого не грає')}</p>
           ) : (
             <>
               <p data-tauri-drag-region>{song.title}</p>
@@ -133,8 +134,8 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
           <button
             type="button"
             className="icon"
-            aria-label="Попередній"
-            title="Попередній (Ctrl+←)"
+            aria-label={t('Попередній')}
+            title={t('Попередній (Ctrl+←)')}
             disabled={none}
             onClick={() => {
               store.command({ kind: 'previous' });
@@ -163,8 +164,8 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
           <button
             type="button"
             className="icon"
-            aria-label="Наступний"
-            title="Наступний (Ctrl+→)"
+            aria-label={t('Наступний')}
+            title={t('Наступний (Ctrl+→)')}
             disabled={none || ad}
             onClick={() => {
               store.command({ kind: 'next' });
@@ -178,8 +179,8 @@ function Mini({ tracks }: { readonly tracks: TrackStores }): ReactElement {
       <button
         type="button"
         className="mini-close"
-        aria-label="Закрити міні-плеєр"
-        title="Закрити"
+        aria-label={t('Закрити міні-плеєр')}
+        title={t('Закрити')}
         onClick={() => {
           commands.closeMiniPlayer().catch(() => undefined);
         }}

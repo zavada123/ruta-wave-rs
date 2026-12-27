@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement } from 'react';
+import { t } from '../i18n';
 
 /** The sign-in offer of an action that needs an account. */
 export function AccountPrompt({
@@ -32,7 +33,7 @@ export function AccountPrompt({
           onSignIn();
         }}
       >
-        Увійти
+        {t('Увійти')}
       </button>
     </div>
   );

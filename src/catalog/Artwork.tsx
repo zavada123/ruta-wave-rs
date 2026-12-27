@@ -1,5 +1,6 @@
 import { Music } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
+import { t } from '../i18n';
 
 interface Props {
   readonly src: string | null;
@@ -34,7 +35,7 @@ export function Artwork({ src, round, children }: Props): ReactElement {
 
 export function Explicit(): ReactElement {
   return (
-    <span className="explicit" role="img" aria-label="Відвертий вміст">
+    <span className="explicit" role="img" aria-label={t('Відвертий вміст')}>
       E
     </span>
   );

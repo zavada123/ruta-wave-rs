@@ -2,19 +2,20 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import type { Failure } from '../bindings';
 import { useOnReconnect } from '../shell/online';
+import { t } from '../i18n';
 
 const reasons: Readonly<Record<Failure, string>> = {
-  network: 'Перевірте з’єднання та спробуйте ще раз.',
-  unavailable: 'Ця сторінка недоступна.',
-  sessionEnded: 'Сеанс Google завершився. Вийдіть і увійдіть знову.',
-  rateLimited: 'YouTube Music обмежує запити. Спробуйте пізніше.',
-  unexpected: 'YouTube Music відповів не так, як очікувалося.',
+  network: t('Перевірте з’єднання та спробуйте ще раз.'),
+  unavailable: t('Ця сторінка недоступна.'),
+  sessionEnded: t('Сеанс Google завершився. Вийдіть і увійдіть знову.'),
+  rateLimited: t('YouTube Music обмежує запити. Спробуйте пізніше.'),
+  unexpected: t('YouTube Music відповів не так, як очікувалося.'),
 };
 
 /** Shapes where the content is about to appear. */
 export function Skeleton(): ReactElement {
   return (
-    <div className="skeleton" role="status" aria-label="Завантаження">
+    <div className="skeleton" role="status" aria-label={t('Завантаження')}>
       {[0, 1].map((shelf) => (
         <div key={shelf} aria-hidden>
           <span className="bone bone-title" />
@@ -32,7 +33,7 @@ export function Skeleton(): ReactElement {
 /** Shapes for one part of a page that has others. */
 export function SectionSkeleton({ shape }: { readonly shape: 'cards' | 'rows' }): ReactElement {
   return (
-    <div className="section-bones" role="status" aria-label="Завантаження">
+    <div className="section-bones" role="status" aria-label={t('Завантаження')}>
       {shape === 'cards' ? (
         <span className="bone-row" aria-hidden>
           {[0, 1, 2, 3, 4].map((card) => (
@@ -51,9 +52,9 @@ export function InlineError({ onRetry }: { readonly onRetry: () => void }): Reac
   useOnReconnect(onRetry);
   return (
     <p className="more-footer">
-      Не вдалося завантажити більше
+      {t('Не вдалося завантажити більше')}
       <button type="button" className="pill" onClick={onRetry}>
-        Повторити
+        {t('Повторити')}
       </button>
     </p>
   );
@@ -74,7 +75,7 @@ export function LoadError({
       <h2>{title}</h2>
       <p>{reasons[reason]}</p>
       <button type="button" className="pill prominent" onClick={onRetry}>
-        Повторити
+        {t('Повторити')}
       </button>
     </div>
   );
@@ -129,7 +130,9 @@ export function MoreFooter({
   if (state === 'failed') return <InlineError onRetry={onMore} />;
   return (
     <div className="more-footer" ref={setElement}>
-      {state === 'loading' && <span className="spinner" role="status" aria-label="Завантаження" />}
+      {state === 'loading' && (
+        <span className="spinner" role="status" aria-label={t('Завантаження')} />
+      )}
     </div>
   );
 }

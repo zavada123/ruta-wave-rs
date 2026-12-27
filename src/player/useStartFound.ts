@@ -1,8 +1,9 @@
 import type { Item, PlayRequest } from '../bindings';
 import { usePlayerStore } from './context';
 import { chosenOf } from './store';
+import { t } from '../i18n';
 
-const cannotPlay = 'Не вдалося відтворити';
+const cannotPlay = t('Не вдалося відтворити');
 
 /** Starts what has to be looked up first for an item, such as an artist's radio. */
 export function useStartFound(): (item: Item, found: Promise<PlayRequest | null>) => void {

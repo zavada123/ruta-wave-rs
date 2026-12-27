@@ -57,6 +57,7 @@ import { useOnline } from './shell/online';
 import { linkedTitle, useLinks } from './useLinks';
 import { useScrollMemory } from './useScrollMemory';
 import { useStored } from './useStored';
+import { t } from './i18n';
 
 function isCountryCode(text: string): boolean {
   return /^[A-Z]{2}$/.test(text);
@@ -118,7 +119,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
           // Its own page, if open, has nothing to show any more.
           entities.lose({ browseId: `VL${playlistId}`, params: null });
         },
-        { refused: 'Не вдалося оновити бібліотеку' },
+        { refused: t('Не вдалося оновити бібліотеку') },
       ),
   );
   const [ownership] = useState(() => new Ownership());
@@ -138,7 +139,9 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
     (which: OwnWindow) => {
       const failed = (): void => {
         player.notify(
-          which === 'mini' ? 'Не вдалося відкрити міні-плеєр' : 'Не вдалося відкрити налаштування',
+          which === 'mini'
+            ? t('Не вдалося відкрити міні-плеєр')
+            : t('Не вдалося відкрити налаштування'),
         );
       };
       const open = which === 'mini' ? commands.openMiniPlayer : commands.openSettings;
@@ -254,7 +257,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
   // What a link asks for. A link is someone else's choice of what to look at: nothing here
   // changes anything of the account.
   function openLink(link: MusicLink): void {
-    const unnamed = { title: 'Завантаження…', subtitle: null, artwork: null };
+    const unnamed = { title: t('Завантаження…'), subtitle: null, artwork: null };
     switch (link.kind) {
       case 'section':
         if (link.section !== navigation.section) {
@@ -370,10 +373,11 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
               >
                 {!online && (
                   <div className="offline" role="status">
-                    <p>Немає з’єднання</p>
+                    <p>{t('Немає з’єднання')}</p>
                     <p>
-                      Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться
-                      мережа.
+                      {t(
+                        'Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться мережа.',
+                      )}
                     </p>
                   </div>
                 )}

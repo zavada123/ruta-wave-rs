@@ -20,6 +20,7 @@ import { usePlaylistPrompts } from '../playlists/context';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { CopyLink } from './actions';
 import { ExpandableText } from './ExpandableText';
+import { t } from '../i18n';
 
 /** What the buttons of a page play, and how to tell that it is playing. */
 export interface PagePlayback {
@@ -96,7 +97,7 @@ function KeepButton({
       }}
     >
       <Bookmark aria-hidden fill={saved ? 'currentColor' : 'none'} />
-      {saved ? 'Видалити з бібліотеки' : 'Зберегти в бібліотеку'}
+      {saved ? t('Видалити з бібліотеки') : t('Зберегти в бібліотеку')}
     </button>
   );
 }
@@ -139,7 +140,7 @@ function Actions({
     artwork: header.thumbnail ?? null,
   };
   const playing = current && !paused;
-  const playLabel = playing ? 'Пауза' : podcast ? 'Слухати останній' : 'Відтворити';
+  const playLabel = playing ? t('Пауза') : podcast ? t('Слухати останній') : t('Відтворити');
 
   function start(request: PlayRequest | null): void {
     if (request !== null) store.start(request, chosen);
@@ -157,7 +158,7 @@ function Actions({
         type="button"
         className="round-play"
         aria-label={playLabel}
-        title={playing || podcast ? playLabel : 'Відтворити (Alt-клік — перемішати)'}
+        title={playing || podcast ? playLabel : t('Відтворити (Alt-клік — перемішати)')}
         disabled={playback.play === null}
         onClick={onPlay}
       >
@@ -175,7 +176,7 @@ function Actions({
           }}
         >
           <Shuffle aria-hidden />
-          Перемішати
+          {t('Перемішати')}
         </button>
       )}
       {header.bookmark && <KeepButton bookmark={header.bookmark} podcast={podcast} />}

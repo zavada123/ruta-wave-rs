@@ -23,15 +23,16 @@ import type { SearchRequest } from './sources';
 import { Empty, LoadError, MoreFooter, Skeleton } from './states';
 import { TopActions } from './TopActions';
 import { usePage } from './usePage';
+import { t } from '../i18n';
 
 const kindTitles: Readonly<Record<SearchKind, string>> = {
-  songs: 'Пісні',
-  videos: 'Відео',
-  albums: 'Альбоми',
-  artists: 'Виконавці',
-  playlists: 'Плейлисти',
-  podcasts: 'Подкасти',
-  episodes: 'Епізоди',
+  songs: t('Пісні'),
+  videos: t('Відео'),
+  albums: t('Альбоми'),
+  artists: t('Виконавці'),
+  playlists: t('Плейлисти'),
+  podcasts: t('Подкасти'),
+  episodes: t('Епізоди'),
 };
 
 function TopResult({
@@ -48,9 +49,9 @@ function TopResult({
   const openMenu = useContextMenu();
   const subject = { item, place: 'plain' } as const;
   return (
-    <section className="shelf" aria-label="Найкращий результат">
+    <section className="shelf" aria-label={t('Найкращий результат')}>
       <div className="shelf-header">
-        <h2>Найкращий результат</h2>
+        <h2>{t('Найкращий результат')}</h2>
       </div>
       <div
         className="top-result"
@@ -113,7 +114,7 @@ function Section({
             <h2>{title}</h2>
             {onMore !== null && (
               <button type="button" className="pill more" onClick={onMore}>
-                Показати всі
+                {t('Показати всі')}
               </button>
             )}
           </div>
@@ -167,12 +168,12 @@ export function SearchView({ store, request, onFilter, onSearch }: Props): React
 
   return (
     <>
-      <h1 className="hidden-title">{`Пошук: ${request.query}`}</h1>
+      <h1 className="hidden-title">{t('Пошук: {query}', { query: request.query })}</h1>
       {filters.length > 0 && (
         <ChipRow
           chips={[
             {
-              title: 'Усі',
+              title: t('Усі'),
               selected: request.filter === null,
               onSelect: () => {
                 onFilter(null);
@@ -191,7 +192,7 @@ export function SearchView({ store, request, onFilter, onSearch }: Props): React
       {state.status === 'loading' && <Skeleton />}
       {state.status === 'failed' && (
         <LoadError
-          title="Не вдалося завантажити результати пошуку"
+          title={t('Не вдалося завантажити результати пошуку')}
           reason={state.reason}
           onRetry={() => {
             store.reload(request);
@@ -203,8 +204,8 @@ export function SearchView({ store, request, onFilter, onSearch }: Props): React
           <Correction page={state.data} onSearch={onSearch} />
           {isEmpty(state.data) ? (
             <Empty
-              title={`Нічого не знайдено за запитом «${request.query}»`}
-              message="Перевірте правопис або спробуйте інші слова."
+              title={t('Нічого не знайдено за запитом «{query}»', { query: request.query })}
+              message={t('Перевірте правопис або спробуйте інші слова.')}
             />
           ) : (
             <>
@@ -247,7 +248,7 @@ function Correction({
   if (correction === null) return null;
   return (
     <div className="correction">
-      <p>{`Показано результати для ${correction.corrected}`}</p>
+      <p>{t('Показано результати для {query}', { query: correction.corrected })}</p>
       <button
         type="button"
         className="text-button"
@@ -255,7 +256,7 @@ function Correction({
           onSearch(correction.original, correction.originalParams ?? null);
         }}
       >
-        {`Шукати натомість ${correction.original}`}
+        {t('Шукати натомість {query}', { query: correction.original })}
       </button>
     </div>
   );

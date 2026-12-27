@@ -21,6 +21,7 @@ import type { PlaylistEdits } from './edits';
 import { PlaylistDialog, type Details } from './PlaylistDialog';
 import type { Ownership } from './ownership';
 import type { SidebarStore } from './useSidebarPlaylists';
+import { t } from '../i18n';
 
 type Asked =
   | { readonly kind: 'add'; readonly videoIds: readonly string[]; readonly at: MenuAnchor }
@@ -34,11 +35,11 @@ type Shown = Asked & { readonly number: number };
 
 const newPlaylist: Details = { title: '', description: '', privacy: 'private' };
 
-const signInToAdd = 'Увійдіть, щоб додавати пісні до плейлистів';
-const signInToCreate = 'Увійдіть, щоб створювати плейлисти';
-const signInToKeep = 'Увійдіть, щоб зберегти в бібліотеку';
-const signInToKeepShows = 'Увійдіть, щоб зберігати подкасти';
-const signInToFollow = 'Увійдіть, щоб підписатися';
+const signInToAdd = t('Увійдіть, щоб додавати пісні до плейлистів');
+const signInToCreate = t('Увійдіть, щоб створювати плейлисти');
+const signInToKeep = t('Увійдіть, щоб зберегти в бібліотеку');
+const signInToKeepShows = t('Увійдіть, щоб зберігати подкасти');
+const signInToFollow = t('Увійдіть, щоб підписатися');
 
 /** Keeps the one dialog about playlists, which menus, the queue and the sidebar open. */
 export function PlaylistHost({
@@ -83,7 +84,7 @@ export function PlaylistHost({
       },
       removeList(list, from) {
         void ownership.resolve(list.browseId).then((owned) => {
-          if (owned === null) player.notify('Не вдалося оновити бібліотеку');
+          if (owned === null) player.notify(t('Не вдалося оновити бібліотеку'));
           else if (owned || from === 'key') show({ kind: 'confirm', list, deletes: owned });
           else saves.set(list.playlistId, false);
         });
@@ -187,8 +188,8 @@ export function PlaylistHost({
       {shown?.kind === 'create' && (
         <PlaylistDialog
           key={shown.number}
-          heading="Новий плейлист"
-          confirm="Створити"
+          heading={t('Новий плейлист')}
+          confirm={t('Створити')}
           initial={newPlaylist}
           busy={busy}
           onSubmit={({ title, description, privacy }) => {
@@ -205,8 +206,8 @@ export function PlaylistHost({
       {shown?.kind === 'edit' && (
         <PlaylistDialog
           key={shown.number}
-          heading="Редагувати плейлист"
-          confirm="Зберегти"
+          heading={t('Редагувати плейлист')}
+          confirm={t('Зберегти')}
           initial={shown.details}
           busy={busy}
           onSubmit={(details) => {
@@ -218,13 +219,18 @@ export function PlaylistHost({
       {shown?.kind === 'confirm' && (
         <ConfirmDialog
           key={shown.number}
-          title={shown.deletes ? 'Видалити цей плейлист?' : 'Прибрати цей плейлист із бібліотеки?'}
+          title={
+            shown.deletes ? t('Видалити цей плейлист?') : t('Прибрати цей плейлист із бібліотеки?')
+          }
           message={
             shown.deletes
-              ? `«${shown.list.title}» буде видалено назавжди.`
-              : `«${shown.list.title}» буде прибрано з вашої бібліотеки. Ви зможете зберегти його знову пізніше.`
+              ? t('«{title}» буде видалено назавжди.', { title: shown.list.title })
+              : t(
+                  '«{title}» буде прибрано з вашої бібліотеки. Ви зможете зберегти його знову пізніше.',
+                  { title: shown.list.title },
+                )
           }
-          confirm={shown.deletes ? 'Видалити' : 'Прибрати'}
+          confirm={shown.deletes ? t('Видалити') : t('Прибрати')}
           onConfirm={() => {
             (shown.deletes ? deletions : saves).set(shown.list.playlistId, shown.deletes);
             close();

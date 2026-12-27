@@ -3,6 +3,7 @@ import { useSyncExternalStore, type ReactElement } from 'react';
 
 import type { Subscription } from '../bindings';
 import { usePlaylistPrompts } from '../playlists/context';
+import { t } from '../i18n';
 
 /** Follows an artist, or stops. */
 export function FollowButton({
@@ -22,7 +23,7 @@ export function FollowButton({
       }}
     >
       {followed ? <Check aria-hidden /> : <UserPlus aria-hidden />}
-      {followed ? 'Ви підписані' : 'Підписатися'}
+      {followed ? t('Ви підписані') : t('Підписатися')}
     </button>
   );
 }

@@ -35,6 +35,10 @@ export const commands = {
 	linksSubscribe: (links: Channel<MusicLink>, options?: InvokeOptions) => __TAURI_INVOKE<void>("links_subscribe", { links }, options),
 	/** The colours for the cover at `address`; `None` when it cannot be had. */
 	artworkTint: (address: string, options?: InvokeOptions) => __TAURI_INVOKE<Tint | null>("artwork_tint", { address }, options),
+	/** Whether the app would speak another language at its next start with `choice`. */
+	languageChanges: (choice: LanguageChoice, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("language_changes", { choice }, options),
+	/** Starts the app anew, to speak the language chosen. */
+	restartApp: (options?: InvokeOptions) => __TAURI_INVOKE<void>("restart_app", undefined, options),
 	/** The words behind a track's lyrics tab. */
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
@@ -509,6 +513,11 @@ export type Item = {
 	/**  What the account thinks of the track, where the row says. */
 	rating?: Rating | null,
 };
+
+/**  What the settings ask for. */
+export type LanguageChoice = 
+/**  The language of Windows, where the app speaks it, and English where it does not. */
+"system" | "uk" | "en";
 
 /**  How a shelf lays out its items. */
 export type Layout = 
@@ -1147,6 +1156,8 @@ message: string };
 
 /**  Everything the settings window sets. */
 export type Settings = {
+	/**  Takes effect at the next start. */
+	language: LanguageChoice,
 	openingPage: OpeningPage,
 	alwaysOnTop: boolean,
 	/**  Whether the last track comes back, paused, at launch. */

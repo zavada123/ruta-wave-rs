@@ -1,4 +1,5 @@
 import type { Credit, Item } from '../bindings';
+import { t } from '../i18n';
 
 /** Where the thing stands that a menu is about; the list of actions follows from it. */
 export type ItemPlace =
@@ -55,30 +56,30 @@ export type MenuAction =
   | 'dontResume';
 
 export const actionTitles: Readonly<Record<MenuAction, string>> = {
-  play: 'Відтворити',
-  open: 'Відкрити',
-  shuffle: 'Перемішати',
-  startRadio: 'Запустити радіо',
-  playNext: 'Грати наступною',
-  addToQueue: 'Додати до черги',
-  addToPlaylist: 'Додати до плейлиста…',
-  saveToLibrary: 'Зберегти в бібліотеку',
-  removeFromLibrary: 'Видалити з бібліотеки',
-  removeFromQueue: 'Видалити з черги',
-  removeFromHistory: 'Прибрати з історії',
-  removeFromPlaylist: 'Видалити з плейлиста',
-  deletePlaylist: 'Видалити плейлист…',
-  removeOrDelete: 'Прибрати з бібліотеки або видалити…',
-  editPlaylist: 'Редагувати плейлист…',
-  goToAlbum: 'Перейти до альбому',
-  goToArtist: 'Перейти до виконавця',
-  like: 'Подобається',
-  likeAll: 'Вподобати все',
-  dislikeAll: 'Не подобається все',
-  copyLink: 'Скопіювати посилання',
-  share: 'Поділитися',
-  openPlayer: 'Відкрити сторінку програвача',
-  dontResume: 'Не вмикати після дзвінка',
+  play: t('Відтворити'),
+  open: t('Відкрити'),
+  shuffle: t('Перемішати'),
+  startRadio: t('Запустити радіо'),
+  playNext: t('Грати наступною'),
+  addToQueue: t('Додати до черги'),
+  addToPlaylist: t('Додати до плейлиста…'),
+  saveToLibrary: t('Зберегти в бібліотеку'),
+  removeFromLibrary: t('Видалити з бібліотеки'),
+  removeFromQueue: t('Видалити з черги'),
+  removeFromHistory: t('Прибрати з історії'),
+  removeFromPlaylist: t('Видалити з плейлиста'),
+  deletePlaylist: t('Видалити плейлист…'),
+  removeOrDelete: t('Прибрати з бібліотеки або видалити…'),
+  editPlaylist: t('Редагувати плейлист…'),
+  goToAlbum: t('Перейти до альбому'),
+  goToArtist: t('Перейти до виконавця'),
+  like: t('Подобається'),
+  likeAll: t('Вподобати все'),
+  dislikeAll: t('Не подобається все'),
+  copyLink: t('Скопіювати посилання'),
+  share: t('Поділитися'),
+  openPlayer: t('Відкрити сторінку програвача'),
+  dontResume: t('Не вмикати після дзвінка'),
 };
 
 /** Whether an action changes the queue, which needs one and no advertisement. */

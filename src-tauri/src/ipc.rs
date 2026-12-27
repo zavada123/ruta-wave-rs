@@ -9,7 +9,7 @@ use specta::Type;
 use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
-use crate::{account, auth, calls, catalog, links, mini, player, playlists, settings, theme};
+use crate::{account, auth, calls, catalog, lang, links, mini, player, playlists, settings, theme};
 
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -120,6 +120,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             account::account_switch,
             links::links_subscribe,
             theme::artwork_tint,
+            lang::language_changes,
+            lang::restart_app,
             catalog::lyrics,
             catalog::related,
             catalog::suggestions,

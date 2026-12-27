@@ -6,6 +6,7 @@ import { Artwork } from '../catalog/Artwork';
 import { useContextMenu } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
+import { t } from '../i18n';
 
 /** How much of an episode has been heard. The bar below says where the playing one is. */
 function Heard({ percent }: { readonly percent: number }): ReactElement | null {
@@ -13,7 +14,7 @@ function Heard({ percent }: { readonly percent: number }): ReactElement | null {
     return (
       <span className="heard">
         <Check aria-hidden />
-        Прослухано
+        {t('Прослухано')}
       </span>
     );
   }
@@ -23,7 +24,7 @@ function Heard({ percent }: { readonly percent: number }): ReactElement | null {
       className="heard-part"
       max={100}
       value={percent}
-      aria-label={`Прослухано ${String(percent)}%`}
+      aria-label={t('Прослухано {percent}%', { percent })}
     />
   );
 }

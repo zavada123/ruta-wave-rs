@@ -30,6 +30,7 @@ import { AccountGateContext, MenuContext, type MenuAnchor, type OpenMenu } from 
 import { linkOf } from './links';
 import { Popup, type Choice } from './Popup';
 import { enqueueOf, playOf, radioOf, shuffleOf } from './requests';
+import { t } from '../i18n';
 
 /** A list of the side as it can be let go, or `null` for one that cannot. */
 function sidebarList(item: Item): ListedPlaylist | null {
@@ -87,7 +88,7 @@ function ItemMenu({
 
   function add(next: boolean): void {
     const failed = (): void => {
-      store.notify('Не вдалося додати до черги');
+      store.notify(t('Не вдалося додати до черги'));
     };
     enqueueOf(item).then((request) => {
       if (request === null) failed();
@@ -99,7 +100,7 @@ function ItemMenu({
     navigator.share({ title: item.title, url }).catch((error: unknown) => {
       // Closing the system's window without choosing is not a failure.
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      store.notify('Не вдалося поділитися');
+      store.notify(t('Не вдалося поділитися'));
     });
   }
 

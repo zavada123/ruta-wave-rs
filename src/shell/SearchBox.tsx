@@ -15,6 +15,7 @@ import { itemKey, pageOf } from '../catalog/items';
 import { useOpen } from '../catalog/open';
 import { searchQuery } from '../navigation';
 import { usePlayerStore } from '../player/context';
+import { t } from '../i18n';
 
 /** How many past searches are offered, and how long typing rests before asking. */
 const HISTORY_LIMIT = 7;
@@ -205,7 +206,7 @@ export function SearchBox({ ref, shownQuery, place, signedIn, onSearch }: Props)
     setHighlighted(null);
     function restore(): void {
       setForgotten((old) => new Set([...old].filter((each) => each !== token)));
-      store.notify('Не вдалося видалити запит');
+      store.notify(t('Не вдалося видалити запит'));
     }
     commands.forgetSearch(token).then((reply) => {
       if (reply.kind === 'failed') restore();
@@ -249,12 +250,12 @@ export function SearchBox({ ref, shownQuery, place, signedIn, onSearch }: Props)
       <input
         ref={input}
         type="search"
-        aria-label="Пошук"
+        aria-label={t('Пошук')}
         aria-controls="suggestions"
         aria-activedescendant={
           visible && highlighted !== null ? `suggestion-${String(highlighted)}` : undefined
         }
-        placeholder="Шукайте пісні, альбоми, виконавців"
+        placeholder={t('Шукайте пісні, альбоми, виконавців')}
         maxLength={200}
         autoComplete="off"
         spellCheck={false}
@@ -275,8 +276,8 @@ export function SearchBox({ ref, shownQuery, place, signedIn, onSearch }: Props)
         <button
           type="button"
           className="icon clear"
-          aria-label="Очистити пошук"
-          title="Очистити пошук"
+          aria-label={t('Очистити пошук')}
+          title={t('Очистити пошук')}
           data-keeps-focus
           onClick={() => {
             setText('');
@@ -291,7 +292,7 @@ export function SearchBox({ ref, shownQuery, place, signedIn, onSearch }: Props)
         id="suggestions"
         className="suggestions"
         role="listbox"
-        aria-label="Підказки"
+        aria-label={t('Підказки')}
         data-keeps-focus
         hidden={!visible}
       >
@@ -319,8 +320,8 @@ export function SearchBox({ ref, shownQuery, place, signedIn, onSearch }: Props)
               <button
                 type="button"
                 className="icon forget"
-                aria-label="Видалити з нещодавніх пошуків"
-                title="Видалити з нещодавніх пошуків"
+                aria-label={t('Видалити з нещодавніх пошуків')}
+                title={t('Видалити з нещодавніх пошуків')}
                 tabIndex={-1}
                 onClick={() => {
                   forget(row.past);

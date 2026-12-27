@@ -2,6 +2,7 @@ import { Check, CircleUserRound, History, LoaderCircle, LogOut, Settings } from 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 
 import { commands, type AccountMenu, type Identity } from '../bindings';
+import { t } from '../i18n';
 
 const unread: AccountMenu = { identities: [], failure: 'unexpected' };
 
@@ -41,14 +42,16 @@ function ChannelLost({ name }: { readonly name: string }): ReactElement {
         event.stopPropagation();
       }}
     >
-      <h2 id="lost-heading">Канал недоступний</h2>
+      <h2 id="lost-heading">{t('Канал недоступний')}</h2>
       <p id="lost-message">
-        «{name}» більше не входить до вашого облікового запису. RutaWave тепер використовує ваш
-        особистий профіль.
+        {t(
+          '«{name}» більше не входить до вашого облікового запису. RutaWave тепер використовує ваш особистий профіль.',
+          { name },
+        )}
       </p>
       <div className="dialog-actions">
         <button type="button" className="pill prominent" onClick={startOver}>
-          Гаразд
+          {t('Гаразд')}
         </button>
       </div>
     </dialog>
@@ -92,7 +95,7 @@ export function AccountPopover({
   // A way back to the personal profile even when the list failed or left it out.
   const rows: readonly Identity[] =
     active !== null && !listed.some((identity) => (identity.pageId ?? null) === null)
-      ? [{ name: 'Особистий профіль' }, ...listed]
+      ? [{ name: t('Особистий профіль') }, ...listed]
       : listed;
 
   function choose(identity: Identity): void {
@@ -115,7 +118,7 @@ export function AccountPopover({
       <button
         type="button"
         className="icon avatar"
-        aria-label="Обліковий запис"
+        aria-label={t('Обліковий запис')}
         popoverTarget="account-menu"
       >
         <Photo src={menu?.account?.avatar} />
@@ -124,12 +127,12 @@ export function AccountPopover({
         {menu === null && (
           <p className="account-head" role="status">
             <LoaderCircle className="spin" aria-hidden />
-            Завантаження…
+            {t('Завантаження…')}
           </p>
         )}
         {menu !== null && (menu.account ?? null) === null && (
           <div className="account-head">
-            <p>Не вдалося завантажити ваш обліковий запис</p>
+            <p>{t('Не вдалося завантажити ваш обліковий запис')}</p>
             <button
               type="button"
               className="pill"
@@ -138,7 +141,7 @@ export function AccountPopover({
                 setAttempt(attempt + 1);
               }}
             >
-              Повторити
+              {t('Повторити')}
             </button>
           </div>
         )}
@@ -150,7 +153,7 @@ export function AccountPopover({
           </div>
         )}
         {(rows.length > 1 || active !== null) && (
-          <div className="account-identities" role="group" aria-label="Профілі">
+          <div className="account-identities" role="group" aria-label={t('Профілі')}>
             {rows.map((identity) => {
               const chosen = (identity.pageId ?? null) === active;
               return (
@@ -173,7 +176,7 @@ export function AccountPopover({
             })}
           </div>
         )}
-        {switchFailed && <p role="alert">Не вдалося перемкнути профіль</p>}
+        {switchFailed && <p role="alert">{t('Не вдалося перемкнути профіль')}</p>}
         <button
           type="button"
           className="row"
@@ -182,7 +185,7 @@ export function AccountPopover({
           onClick={onHistory}
         >
           <History aria-hidden />
-          Історія
+          {t('Історія')}
         </button>
         <button
           type="button"
@@ -192,7 +195,7 @@ export function AccountPopover({
           onClick={onSettings}
         >
           <Settings aria-hidden />
-          Налаштування…
+          {t('Налаштування…')}
         </button>
         <button
           type="button"
@@ -203,7 +206,7 @@ export function AccountPopover({
           onClick={onSignOut}
         >
           <LogOut aria-hidden />
-          Вийти з облікового запису
+          {t('Вийти з облікового запису')}
         </button>
       </div>
       {typeof menu?.lost === 'string' && <ChannelLost name={menu.lost} />}

@@ -25,6 +25,7 @@ import { stillListed } from './listed';
 import { localOrders, ordered, reorder } from './order';
 import { isLibrarySection, librarySectionInfo, librarySections } from './sections';
 import type { LibraryRequest } from './source';
+import { t } from '../i18n';
 
 type Store = PageStore<LibraryRequest, LibraryPage>;
 
@@ -47,7 +48,12 @@ function Tabs({
     event.currentTarget.querySelector<HTMLElement>(`#library-tab-${next}`)?.focus();
   }
   return (
-    <div className="tabs library-tabs" role="tablist" aria-label="Бібліотека" onKeyDown={onKeyDown}>
+    <div
+      className="tabs library-tabs"
+      role="tablist"
+      aria-label={t('Бібліотека')}
+      onKeyDown={onKeyDown}
+    >
       {librarySections.map((each) => (
         <button
           key={each}
@@ -85,7 +91,7 @@ function SortSelect({
   const value = options.some((option) => option.value === chosen) ? chosen : fallback;
   return (
     <label className="country">
-      Сортувати
+      {t('Сортувати')}
       <select
         value={value ?? ''}
         onChange={(event) => {
@@ -111,7 +117,7 @@ function SongActions(): ReactElement {
   }
   function shuffle(): void {
     const failed = (): void => {
-      store.notify('Не вдалося перемішати');
+      store.notify(t('Не вдалося перемішати'));
     };
     // The page of the list knows how the site asks for it shuffled.
     commands.entity({ browseId: likedBrowseId, params: null }).then((reply) => {
@@ -129,11 +135,11 @@ function SongActions(): ReactElement {
     <div className="entity-actions">
       <button type="button" className="pill prominent" onClick={play}>
         <Play aria-hidden />
-        Відтворити
+        {t('Відтворити')}
       </button>
       <button type="button" className="pill" onClick={shuffle}>
         <Shuffle aria-hidden />
-        Перемішати
+        {t('Перемішати')}
       </button>
     </div>
   );
@@ -162,7 +168,7 @@ function Contents({
       : listed;
   const shown = all.filter((item) => matches(item, filter));
   const nothing = shown.length === 0 && complete;
-  const empty = all.length === 0 ? librarySectionInfo[section].empty : 'Нічого не знайдено';
+  const empty = all.length === 0 ? librarySectionInfo[section].empty : t('Нічого не знайдено');
   return (
     <>
       {section === 'songs' && items.length > 0 && <SongActions />}
@@ -216,7 +222,7 @@ function Part({
       {page.status === 'loading' && <Skeleton />}
       {page.status === 'failed' && (
         <LoadError
-          title="Не вдалося завантажити бібліотеку"
+          title={t('Не вдалося завантажити бібліотеку')}
           reason={page.reason}
           onRetry={() => {
             store.reload(request);
@@ -262,7 +268,7 @@ function NewPlaylistCard(): ReactElement {
         <span className="new-card-art">
           <Plus aria-hidden />
         </span>
-        <span className="title">Новий плейлист</span>
+        <span className="title">{t('Новий плейлист')}</span>
       </button>
     </li>
   );
@@ -281,10 +287,10 @@ export function LibraryView({
   return (
     <>
       <div className="page-head">
-        <h1>Бібліотека</h1>
+        <h1>{t('Бібліотека')}</h1>
         <button type="button" className="pill" onClick={onHistory}>
           <History aria-hidden />
-          Історія
+          {t('Історія')}
         </button>
       </div>
       <Tabs section={section} onSection={setSection} />

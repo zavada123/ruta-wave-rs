@@ -5,6 +5,7 @@ import { StrictMode, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { language } from './i18n';
 import { MiniPlayer } from './mini/MiniPlayer';
 import { PlayerStore } from './player/store';
 import { SettingsWindow } from './settings/SettingsWindow';
@@ -18,6 +19,8 @@ if (container === null) {
 
 /** How long the app waits to be told what to open on. */
 const SETTINGS_WAIT = 1000;
+
+document.documentElement.lang = language;
 
 const root = createRoot(container);
 const show = (page: ReactElement): void => {

@@ -1,6 +1,6 @@
 import { commands, type ChangeReply, type Rating } from '../bindings';
-import { plural } from '../plural';
 import type { Notices } from '../shell/notices';
+import { plural, t } from '../i18n';
 
 /** The tracks of a list, and whether all of it could be read. */
 export interface Listed {
@@ -11,7 +11,7 @@ export interface Listed {
 /** The most tracks rated in one go, as in the original. */
 export const RATE_ALL_LIMIT = 500;
 
-const failure = 'Не вдалося оновити оцінку';
+const failure = t('Не вдалося оновити оцінку');
 const lost = { kind: 'failed', reason: 'unexpected' } as const;
 
 /** What is said after a whole list was gone through. */
@@ -22,15 +22,42 @@ export function ratedMessage(
   { limited, complete }: { readonly limited: boolean; readonly complete: boolean },
 ): string {
   const liked = rating === 'like';
-  const songs = plural(done, 'пісня', 'пісні', 'пісень');
   const counted = liked
-    ? `Вподобано ${String(done)} ${plural(done, 'пісню', 'пісні', 'пісень')}`
-    : `Не ${plural(done, 'сподобалася', 'сподобалися', 'сподобалося')} ${String(done)} ${songs}`;
-  const ofAll = `${liked ? 'Вподобано' : 'Не сподобалося'} ${String(done)} з ${String(total)} ${plural(total, 'пісні', 'пісень', 'пісень')}`;
+    ? plural(
+        done,
+        [
+          `Вподобано ${String(done)} пісню`,
+          `Вподобано ${String(done)} пісні`,
+          `Вподобано ${String(done)} пісень`,
+        ],
+        [`Liked ${String(done)} song`, `Liked ${String(done)} songs`],
+      )
+    : plural(
+        done,
+        [
+          `Не сподобалася ${String(done)} пісня`,
+          `Не сподобалися ${String(done)} пісні`,
+          `Не сподобалося ${String(done)} пісень`,
+        ],
+        [`Disliked ${String(done)} song`, `Disliked ${String(done)} songs`],
+      );
+  const verb = liked ? t('Вподобано') : t('Не сподобалося');
+  const ofAll = plural(
+    total,
+    [
+      `${verb} ${String(done)} з ${String(total)} пісні`,
+      `${verb} ${String(done)} з ${String(total)} пісень`,
+      `${verb} ${String(done)} з ${String(total)} пісень`,
+    ],
+    [
+      `${verb} ${String(done)} of ${String(total)} song`,
+      `${verb} ${String(done)} of ${String(total)} songs`,
+    ],
+  );
   // With part of the list unread, how many there are is not known.
   const said = complete ? ofAll : counted;
-  if (limited) return `${said}. YouTube Music обмежує запити, спробуйте пізніше`;
-  if (!complete) return `${counted}. Решту не вдалося завантажити`;
+  if (limited) return t('{said}. YouTube Music обмежує запити, спробуйте пізніше', { said });
+  if (!complete) return t('{counted}. Решту не вдалося завантажити', { counted });
   return done === total ? counted : ofAll;
 }
 

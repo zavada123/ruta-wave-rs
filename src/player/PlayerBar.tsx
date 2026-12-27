@@ -28,11 +28,12 @@ import { ProgressLine } from './ProgressLine';
 import { RatingButtons } from './RatingButtons';
 import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
 import { VolumeControl } from './VolumeControl';
+import { t } from '../i18n';
 
 const repeatTitles: Readonly<Record<RepeatMode, string>> = {
-  off: 'Повтор: вимкнено',
-  all: 'Повтор: усі',
-  one: 'Повтор: один',
+  off: t('Повтор: вимкнено'),
+  all: t('Повтор: усі'),
+  one: t('Повтор: один'),
 };
 
 function BarButton({
@@ -75,7 +76,7 @@ function Time(): ReactElement {
     <button
       type="button"
       className="time"
-      title={remaining ? 'Показати тривалість' : 'Показати час, що залишився'}
+      title={remaining ? t('Показати тривалість') : t('Показати час, що залишився')}
       onClick={() => {
         setRemaining(!remaining);
       }}
@@ -94,7 +95,7 @@ function PlayPause(): ReactElement {
       snapshot.view?.buffering === true,
   );
   const paused = usePlayer((snapshot) => snapshot.view?.paused !== false) || held;
-  const label = loading ? 'Завантаження' : paused ? 'Відтворити' : 'Пауза';
+  const label = loading ? t('Завантаження') : paused ? t('Відтворити') : t('Пауза');
   return (
     <BarButton label={label} command={{ kind: 'toggle' }}>
       {loading ? (
@@ -118,7 +119,7 @@ function NowPlaying({
   const pending = usePlayer((snapshot) => snapshot.pending);
   const song = usePlayer((snapshot) => snapshot.view?.song ?? null);
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
-  const title = pending?.title ?? (ad ? 'Реклама' : (song?.title ?? ''));
+  const title = pending?.title ?? (ad ? t('Реклама') : (song?.title ?? ''));
   const byline = pending !== null ? pending.subtitle : ad ? null : (song?.artist ?? null);
   const artwork = pending !== null ? pending.artwork : (song?.artwork ?? null);
   const row = usePlayer(
@@ -155,8 +156,8 @@ function NowPlaying({
       <button
         type="button"
         className="now-cover"
-        aria-label="Відкрити сторінку програвача"
-        title="Відкрити сторінку програвача"
+        aria-label={t('Відкрити сторінку програвача')}
+        title={t('Відкрити сторінку програвача')}
         onClick={onPage}
       >
         <Artwork src={artwork} round={false} />
@@ -186,14 +187,14 @@ function PageButtons({
   readonly onToggle: (tab: PlayerTab | null) => void;
 }): ReactElement {
   const noLyrics = hasNoLyrics(useCurrentDetails(stores).state);
-  const page = open ? 'Закрити сторінку програвача' : 'Відкрити сторінку програвача';
+  const page = open ? t('Закрити сторінку програвача') : t('Відкрити сторінку програвача');
   return (
     <>
       <button
         type="button"
         className="icon"
-        aria-label="Черга"
-        title="Черга"
+        aria-label={t('Черга')}
+        title={t('Черга')}
         aria-pressed={open && tab === 'upNext'}
         onClick={() => {
           onToggle('upNext');
@@ -204,8 +205,8 @@ function PageButtons({
       <button
         type="button"
         className="icon"
-        aria-label="Текст"
-        title="Текст"
+        aria-label={t('Текст')}
+        title={t('Текст')}
         aria-pressed={open && tab === 'lyrics'}
         disabled={noLyrics}
         onClick={() => {
@@ -260,17 +261,17 @@ export function PlayerBar(props: Props): ReactElement | null {
   return (
     <footer
       className="player-bar"
-      aria-label="Програвач"
+      aria-label={t('Програвач')}
       data-over={drop.over || undefined}
       {...drop.handlers}
     >
       <ProgressLine />
       <div className="transport">
-        <BarButton label="Попередній" command={{ kind: 'previous' }}>
+        <BarButton label={t('Попередній')} command={{ kind: 'previous' }}>
           <SkipBack className="solid" aria-hidden />
         </BarButton>
         <PlayPause />
-        <BarButton label="Наступний" command={{ kind: 'next' }} disabled={ad}>
+        <BarButton label={t('Наступний')} command={{ kind: 'next' }} disabled={ad}>
           <SkipForward className="solid" aria-hidden />
         </BarButton>
         <Time />
@@ -281,7 +282,7 @@ export function PlayerBar(props: Props): ReactElement | null {
         >
           {repeat === 'one' ? <Repeat1 aria-hidden /> : <Repeat aria-hidden />}
         </BarButton>
-        <BarButton label="Перемішати" command={{ kind: 'toggleShuffle' }} pressed={shuffle}>
+        <BarButton label={t('Перемішати')} command={{ kind: 'toggleShuffle' }} pressed={shuffle}>
           <Shuffle aria-hidden />
         </BarButton>
       </div>
