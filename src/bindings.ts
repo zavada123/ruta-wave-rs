@@ -1045,6 +1045,13 @@ export type Settings = {
 	trayClickToggles: boolean,
 	/**  Whether the window has no button on the task bar. Only with the tray icon. */
 	hideFromTaskbar: boolean,
+	/**
+	 *  Whether the app starts when the person signs in to Windows. Windows keeps this one:
+	 *  it can be turned off there too.
+	 */
+	openAtLogin: boolean,
+	/**  Whether a note tells of the next track while the app is not in front. */
+	notify: boolean,
 };
 
 /**  A titled group of items. */

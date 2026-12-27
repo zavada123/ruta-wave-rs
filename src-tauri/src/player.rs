@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBui
 
 use crate::catalog::{ChangeReply, Failure};
 use crate::tray::Playing;
-use crate::{auth, memory, settings, tray};
+use crate::{auth, memory, notify, settings, tray};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
@@ -303,9 +303,16 @@ pub(crate) fn rated(app: &AppHandle, video_id: &VideoId, rating: Rating) {
     });
 }
 
+/// Whether `video` can still be announced, some time after it was due.
+pub(crate) fn still_news(app: &AppHandle, video_id: &VideoId) -> bool {
+    let player = app.state::<Player>();
+    let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+    shared.engine.still_news(video_id)
+}
+
 /// Changes the engine, tells the interface and does what the engine asks.
 fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> tauri::Result<()> {
-    let (effects, tray) = {
+    let (effects, tray, news) = {
         let player = app.state::<Player>();
         let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
         let effects = change(&mut shared.engine);
@@ -321,11 +328,14 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
         );
         let tray = (now != shared.told_tray).then(|| playing_of(view));
         shared.told_tray = now;
-        (effects, tray)
+        (effects, tray, shared.engine.announce())
     };
     // After the lock is given up: a menu call waits for the main thread.
     if let Some(playing) = tray {
         tray::tell(app, &playing);
+    }
+    if let Some(song) = news {
+        notify::track(app, song);
     }
     for effect in effects {
         match effect {

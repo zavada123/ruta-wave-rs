@@ -13,6 +13,10 @@ repository = "https://github.com/zavada123/ruta-wave-rs"
 publish = false
 
 [workspace.dependencies]
+# The start at sign-in. Used itself rather than through Tauri's plugin, which cannot be told
+# to keep to the current user.
+auto-launch = "0.6.1"
+
 rw-domain = { path = "crates/rw-domain" }
 rw-innertube = { path = "crates/rw-innertube" }
 rw-player = { path = "crates/rw-player" }
@@ -30,10 +34,13 @@ specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "=0.0.16"
 tauri = { version = "2.13.1", features = ["tray-icon"] }
 tauri-build = "2.8.1"
+tauri-plugin-single-instance = "2.5.5"
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 thiserror = "2.0.24"
 tokio = { version = "1.55.0", features = ["time"] }
 url = "2.5"
+# Windows' notifications, which Tauri's own plugin cannot replace one with the next.
+windows = { version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 
 # Lint set from the Microsoft Rust Guidelines (M-STATIC-VERIFICATION), tightened for this app.
 [workspace.lints.rust]

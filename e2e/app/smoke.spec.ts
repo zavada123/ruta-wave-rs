@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 import { chromium, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
@@ -221,6 +221,12 @@ async function opensPages(page: Page, sound: boolean): Promise<void> {
   await back.click();
 }
 
+/** Whether Windows has the entry that starts the app at sign-in. */
+function startsAtSignIn(): boolean {
+  const key = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
+  return spawnSync('reg', ['query', key, '/v', 'RutaWave']).status === 0;
+}
+
 /** The real settings window, with its own permissions: what it sets is kept and told on. */
 async function opensSettings(browser: Browser, page: Page): Promise<void> {
   const before = new Set(pages(browser));
@@ -233,6 +239,14 @@ async function opensSettings(browser: Browser, page: Page): Promise<void> {
   await tray.check();
   await settings.getByRole('switch', { name: 'Клік по значку ставить паузу' }).check();
   await tray.uncheck();
+  await expect(settings.getByRole('alert')).toHaveCount(0);
+  // Windows itself holds this one: the entry appears there and goes again.
+  const login = settings.getByRole('switch', { name: 'Відкривати під час входу в систему' });
+  const had = await login.isChecked();
+  await login.setChecked(!had);
+  await expect.poll(startsAtSignIn).toBe(!had);
+  await login.setChecked(had);
+  await expect.poll(startsAtSignIn).toBe(had);
   await expect(settings.getByRole('alert')).toHaveCount(0);
   await settings.getByRole('tab', { name: 'Відтворення' }).click();
   const dislike = settings.getByRole('switch', { name: 'Показувати кнопку дизлайка' });

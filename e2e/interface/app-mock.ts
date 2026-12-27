@@ -302,6 +302,8 @@ const defaultSettings: Settings = {
   tray: false,
   trayClickToggles: false,
   hideFromTaskbar: false,
+  openAtLogin: false,
+  notify: true,
 };
 
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {

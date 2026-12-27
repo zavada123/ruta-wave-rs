@@ -706,3 +706,67 @@ fn a_rating_is_told_on_for_the_track_that_plays_only() {
     engine.report(from("a", song("two")));
     assert_eq!(engine.view().rated, None);
 }
+
+#[test]
+fn each_track_is_announced_once_when_it_can_be_heard() {
+    let mut engine = playing();
+    assert_eq!(engine.announce().unwrap().video_id, video("one"));
+    assert!(engine.announce().is_none());
+
+    // Named while paused: not yet.
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: true,
+            time: 3.0,
+        },
+    ));
+    engine.report(from("a", song("two")));
+    assert!(engine.announce().is_none());
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 0.0,
+        },
+    ));
+    assert_eq!(engine.announce().unwrap().video_id, video("two"));
+    assert!(engine.still_news(&video("two")));
+    assert!(!engine.still_news(&video("one")));
+}
+
+#[test]
+fn an_ad_puts_the_announcement_off() {
+    let mut engine = playing();
+    engine.announce().unwrap();
+    engine.report(from("a", Report::Ad { on: true }));
+    assert!(!engine.still_news(&video("one")));
+    assert!(engine.announce().is_none());
+    engine.report(from("a", Report::Ad { on: false }));
+    assert_eq!(engine.announce().unwrap().video_id, video("one"));
+}
+
+#[test]
+fn the_track_of_the_last_launch_is_not_news() {
+    let mut engine = Engine::default();
+    engine.restore(Kept {
+        last: Some(Last {
+            video_id: video("one"),
+            playlist_id: None,
+            elapsed_ms: 0,
+        }),
+        ..Kept::default()
+    });
+    engine.resume(false);
+    engine.report(from("a", Report::Ready));
+    engine.report(from("a", song("one")));
+    engine.command(Command::Play);
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: false,
+            time: 0.0,
+        },
+    ));
+    assert!(engine.announce().is_none());
+}

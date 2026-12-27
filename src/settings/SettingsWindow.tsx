@@ -84,6 +84,21 @@ function General({ settings, onChange }: PanelProps): ReactElement {
             ))}
           </select>
         </label>
+        <Toggle
+          title="Відкривати під час входу в систему"
+          checked={settings.openAtLogin}
+          onChange={(openAtLogin) => {
+            onChange({ openAtLogin });
+          }}
+        />
+        <Toggle
+          title="Сповіщати про зміну треку"
+          hint="Коли вікно програми не активне."
+          checked={settings.notify}
+          onChange={(notify) => {
+            onChange({ notify });
+          }}
+        />
       </div>
       <div className="group">
         <Toggle

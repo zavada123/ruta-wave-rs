@@ -14,4 +14,4 @@ mod search;
 #[cfg(test)]
 mod tests;
 
-pub use client::{Client, Credentials, Error};
+pub use client::{Client, Credentials, Error, Picture};

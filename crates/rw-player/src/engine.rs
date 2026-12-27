@@ -81,6 +81,8 @@ pub struct Engine {
     kept_revision: u32,
     /// Where bringing back the last launch's track stands.
     resume: Resume,
+    /// The last track the person was told about, or did not need to be.
+    announced: Option<VideoId>,
     untold: Untold,
     problems: u32,
     changes: u32,
@@ -107,6 +109,7 @@ impl Engine {
         self.forget_last();
         let kept = std::mem::take(&mut self.kept);
         *self = Self {
+            announced: self.announced.take(),
             load: self.load,
             kept_revision: self.kept_revision,
             queue_revision: self.queue_revision.wrapping_add(1),
@@ -114,6 +117,35 @@ impl Engine {
             ..Self::default()
         };
         self.restore(kept);
+    }
+
+    /// The track to tell the person about, if any: each once, when it can first be heard.
+    /// One that is brought back from the last launch is not news.
+    pub fn announce(&mut self) -> Option<Song> {
+        if self.view.ad || self.view.paused || self.view.starting.is_some() {
+            return None;
+        }
+        let song = self.view.song.as_ref()?;
+        if self.announced.as_ref() == Some(&song.video_id) {
+            return None;
+        }
+        self.announced = Some(song.video_id.clone());
+        Some(song.clone())
+    }
+
+    /// Whether `video` can still be announced, some time after [`Engine::announce`] gave it
+    /// out. If an ad came first, it is given out again once the ad is over.
+    pub fn still_news(&mut self, video: &VideoId) -> bool {
+        if self.view.ad {
+            if self.announced.as_ref() == Some(video) {
+                self.announced = None;
+            }
+            return false;
+        }
+        self.view
+            .song
+            .as_ref()
+            .is_some_and(|song| song.video_id == *video)
     }
 
     /// Starts a track. `mix` asks for the radio of a track that belongs to no list.

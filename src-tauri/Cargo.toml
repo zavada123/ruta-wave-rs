@@ -12,6 +12,7 @@ publish.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
+auto-launch.workspace = true
 rw-domain.workspace = true
 rw-innertube.workspace = true
 rw-player.workspace = true
@@ -20,8 +21,12 @@ serde_json.workspace = true
 specta.workspace = true
 sys-locale.workspace = true
 tauri.workspace = true
+tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
 
 [dev-dependencies]
 specta-typescript.workspace = true

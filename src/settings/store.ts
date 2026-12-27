@@ -11,6 +11,8 @@ export const defaultSettings: Settings = {
   tray: false,
   trayClickToggles: false,
   hideFromTaskbar: false,
+  openAtLogin: false,
+  notify: true,
 };
 
 /** The settings as the app keeps them, in whichever window asks. */

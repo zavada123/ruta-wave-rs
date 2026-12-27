@@ -106,6 +106,7 @@ impl Engine {
         let Some(last) = self.kept.last.clone() else {
             return Vec::new();
         };
+        self.announced = Some(last.video_id.clone());
         self.view.starting = Some(last.video_id.clone());
         self.target = Some(Target {
             video: last.video_id,

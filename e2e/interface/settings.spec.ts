@@ -23,6 +23,8 @@ test('the settings window sets what the app keeps', async ({ page }) => {
     'true',
   );
   await page.getByRole('combobox', { name: 'Відкривати на' }).selectOption('library');
+  await page.getByRole('switch', { name: 'Відкривати під час входу в систему' }).check();
+  await page.getByRole('switch', { name: 'Сповіщати про зміну треку' }).uncheck();
   // What hangs on the icon waits for the icon.
   const click = page.getByRole('switch', { name: 'Клік по значку ставить паузу' });
   await expect(click).toBeDisabled();
@@ -31,7 +33,7 @@ test('the settings window sets what the app keeps', async ({ page }) => {
   await page.getByRole('switch', { name: 'Тримати вікно поверх інших' }).check();
   await page.getByRole('tab', { name: 'Відтворення' }).click();
   await page.getByRole('switch', { name: 'Показувати кнопку дизлайка' }).uncheck();
-  await expect.poll(() => count(called, 'settings_set')).toBe(5);
+  await expect.poll(() => count(called, 'settings_set')).toBe(7);
   expect(sent(called, 'settings_set').at(-1)).toEqual({
     settings: {
       openingPage: 'library',
@@ -41,6 +43,8 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       tray: true,
       trayClickToggles: true,
       hideFromTaskbar: false,
+      openAtLogin: true,
+      notify: false,
     },
   });
   // The arrows move between the tabs.

@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
+use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use specta::Type;
@@ -52,6 +53,11 @@ pub(crate) struct Settings {
     pub(crate) tray_click_toggles: bool,
     /// Whether the window has no button on the task bar. Only with the tray icon.
     pub(crate) hide_from_taskbar: bool,
+    /// Whether the app starts when the person signs in to Windows. Windows keeps this one:
+    /// it can be turned off there too.
+    pub(crate) open_at_login: bool,
+    /// Whether a note tells of the next track while the app is not in front.
+    pub(crate) notify: bool,
 }
 
 impl Default for Settings {
@@ -64,6 +70,8 @@ impl Default for Settings {
             tray: false,
             tray_click_toggles: false,
             hide_from_taskbar: false,
+            open_at_login: false,
+            notify: true,
         }
     }
 }
@@ -88,7 +96,8 @@ fn saved(written: Map<String, Value>) -> Settings {
 
 /// Loads the settings and puts them into effect. For the start of the app.
 pub(crate) fn restore(app: &AppHandle) -> tauri::Result<()> {
-    let settings = saved(memory::read(app, FILE));
+    let mut settings = saved(memory::read(app, FILE));
+    settings.open_at_login = opens_at_login(app);
     app.manage(Store(Mutex::new(Shared {
         settings: settings.clone(),
         listeners: HashMap::new(),
@@ -112,6 +121,7 @@ pub(crate) fn current(app: &AppHandle) -> Settings {
 pub(crate) fn settings_subscribe(window: WebviewWindow, settings: Channel<Settings>) {
     let store = window.state::<Store>();
     let mut shared = store.0.lock().unwrap_or_else(PoisonError::into_inner);
+    shared.settings.open_at_login = opens_at_login(window.app_handle());
     // A window that fails here is gone, and is forgotten with the next change.
     let _gone = settings.send(shared.settings.clone());
     shared.listeners.insert(window.label().to_owned(), settings);
@@ -119,7 +129,8 @@ pub(crate) fn settings_subscribe(window: WebviewWindow, settings: Channel<Settin
 
 /// Replaces the settings. Answers whether they will still be there at the next launch.
 #[tauri::command]
-pub(crate) async fn settings_set(app: AppHandle, settings: Settings) -> bool {
+pub(crate) async fn settings_set(app: AppHandle, mut settings: Settings) -> bool {
+    let registered = open_at_login(&app, &mut settings.open_at_login);
     // What cannot be done now, such as to a window that is closing, is done at the next start.
     let _gone = put_into_effect(&app, &settings);
     let store = app.state::<Store>();
@@ -128,7 +139,40 @@ pub(crate) async fn settings_set(app: AppHandle, settings: Settings) -> bool {
     shared
         .listeners
         .retain(|_, listener| listener.send(settings.clone()).is_ok());
-    memory::write(&app, FILE, &settings).is_ok()
+    memory::write(&app, FILE, &settings).is_ok() && registered
+}
+
+/// The entry under which Windows starts the app at sign-in, for this person only. The
+/// uninstaller removes the entry of this name.
+fn autostart(app: &AppHandle) -> Option<AutoLaunch> {
+    let program = std::env::current_exe().ok()?;
+    AutoLaunchBuilder::new()
+        .set_app_name(&app.package_info().name)
+        .set_app_path(program.to_str()?)
+        .set_windows_enable_mode(WindowsEnableMode::CurrentUser)
+        .build()
+        .ok()
+}
+
+fn opens_at_login(app: &AppHandle) -> bool {
+    autostart(app).is_some_and(|entry| entry.is_enabled().unwrap_or(false))
+}
+
+/// Registers or removes the start at sign-in when `wanted` differs from what Windows has, and
+/// leaves in `wanted` what Windows has after that. Answers whether the change was made.
+fn open_at_login(app: &AppHandle, wanted: &mut bool) -> bool {
+    if opens_at_login(app) == *wanted {
+        return true;
+    }
+    let done = autostart(app).is_some_and(|entry| {
+        if *wanted {
+            entry.enable().is_ok()
+        } else {
+            entry.disable().is_ok()
+        }
+    });
+    *wanted = opens_at_login(app);
+    done
 }
 
 /// Opens the settings window, or brings it to the front.

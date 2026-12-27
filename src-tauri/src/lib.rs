@@ -5,6 +5,7 @@ mod catalog;
 mod ipc;
 mod memory;
 mod mini;
+mod notify;
 mod player;
 mod playlists;
 mod settings;
@@ -22,6 +23,10 @@ const MAIN_WINDOW: &str = "main";
 /// Returns Tauri's error when the app cannot start, for example without a web view runtime.
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        // First, so that a second start gets no further than showing the first one.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main(app);
+        }))
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
             app.manage(catalog::client()?);
@@ -60,7 +65,7 @@ pub fn run() -> tauri::Result<()> {
         .run(tauri::generate_context!())
 }
 
-/// Brings the app's window back, from the tray.
+/// Brings the app's window back, from the tray, a notification or a second start.
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         // These fail only while the app is closing.

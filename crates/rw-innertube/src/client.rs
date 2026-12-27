@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
+use rw_domain::artwork::image_url;
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, EntityKind, HistoryDay, Item, LibraryPage, LibrarySection,
     ListPart, Lyrics, Page, PodcastSection, Query, Rating, Related, SearchPage, Suggestions,
@@ -31,6 +32,7 @@ const MOBILE_USER_AGENT: &str =
 /// Matches the engine of the app's web view.
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
+const PICTURE_LIMIT: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// How often a read is tried. A change is sent once: sent again after a lost answer, it
 /// could make a second playlist or flip a choice back.
@@ -68,6 +70,29 @@ impl Error {
             self,
             Self::Network | Self::Status(500..=599) | Self::TooLarge | Self::Unreadable
         )
+    }
+}
+
+/// A cover, as it was sent.
+#[derive(Debug)]
+pub struct Picture {
+    /// The file itself.
+    pub bytes: Vec<u8>,
+    /// `jpg` or `png`, by what the file is.
+    pub extension: &'static str,
+}
+
+impl Picture {
+    /// `None` for anything but a JPEG or a PNG, whatever the server called it.
+    fn new(bytes: Vec<u8>) -> Option<Self> {
+        let extension = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            "jpg"
+        } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            "png"
+        } else {
+            return None;
+        };
+        Some(Self { bytes, extension })
     }
 }
 
@@ -141,6 +166,33 @@ impl Client {
             version: OnceCell::new(),
             visitor: Mutex::new(None),
         })
+    }
+
+    /// A cover from one of the picture hosts. No cookies go with the request.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; an address elsewhere and a file of another kind are
+    /// [`Error::Unavailable`].
+    pub async fn picture(&self, address: &str) -> Result<Picture, Error> {
+        let address = image_url(address).ok_or(Error::Unavailable)?;
+        let mut answer = self
+            .http
+            .get(address)
+            .send()
+            .await
+            .map_err(|_cause| Error::Network)?;
+        if answer.status() != StatusCode::OK {
+            return Err(Error::Status(answer.status().as_u16()));
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = answer.chunk().await.map_err(|_cause| Error::Network)? {
+            if bytes.len() + chunk.len() > PICTURE_LIMIT {
+                return Err(Error::TooLarge);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Picture::new(bytes).ok_or(Error::Unavailable)
     }
 
     /// A catalogue page. `country` picks whose charts to show; without it the charts
@@ -854,6 +906,16 @@ mod tests {
         let session = Credentials::from_cookies([("SID", "x"), ("SAPISID", "secret")]).unwrap();
         assert_eq!(session.cookies, "SID=x; SAPISID=secret");
         assert!(!format!("{session:?}").contains("secret"));
+    }
+
+    #[test]
+    fn a_cover_is_what_its_bytes_say() {
+        let jpeg = Picture::new(vec![0xFF, 0xD8, 0xFF, 0xE0]).unwrap();
+        assert_eq!(jpeg.extension, "jpg");
+        let png = Picture::new(b"\x89PNG\r\n\x1a\nrest".to_vec()).unwrap();
+        assert_eq!(png.extension, "png");
+        assert!(Picture::new(b"<html>".to_vec()).is_none());
+        assert!(Picture::new(Vec::new()).is_none());
     }
 
     #[test]
