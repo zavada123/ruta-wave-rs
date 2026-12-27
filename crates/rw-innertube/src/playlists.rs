@@ -62,6 +62,27 @@ impl Client {
         Ok(())
     }
 
+    /// Keeps a list in the library, or gives it up. An album or a show is kept as a list.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for the liked songs.
+    pub async fn set_saved(
+        &self,
+        playlist: &PlaylistId,
+        saved: bool,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let endpoint = if saved {
+            "like/like"
+        } else {
+            "like/removelike"
+        };
+        let body = json!({ "target": { "playlistId": editable(playlist)? } });
+        self.change(endpoint, body, credentials).await?;
+        Ok(())
+    }
+
     /// All the edits go in one request, in order.
     async fn edit(
         &self,

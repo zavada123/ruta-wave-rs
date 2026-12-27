@@ -199,6 +199,8 @@ interface Options {
   /** What adding to a playlist answers, and making one. */
   readonly added?: AddReply;
   readonly created?: CreateReply;
+  /** Fails the request to keep something in the library or give it up. */
+  readonly saveFailure?: Failure;
   /** Fails the request to rate a track. */
   readonly rateFailure?: Failure;
   /** Fails the request to forget a past search. */
@@ -312,6 +314,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.rateFailure === undefined
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.rateFailure };
+        case 'set_saved':
+          return options.saveFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.saveFailure };
         case 'playlist_add':
           return (
             options.added ??

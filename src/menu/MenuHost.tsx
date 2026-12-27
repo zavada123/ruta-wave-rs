@@ -1,7 +1,8 @@
 import { useCallback, useState, type ReactElement, type ReactNode } from 'react';
 
 import { useOpen } from '../catalog/open';
-import type { PlayRequest } from '../bindings';
+import type { Item, PlayRequest } from '../bindings';
+import type { Keeping } from '../library/saves';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { signInToRate } from '../player/rating';
 import { chosenOf } from '../player/store';
@@ -30,6 +31,8 @@ interface Shown {
 
 interface Acts {
   readonly signedIn: boolean;
+  /** What the library keeps a card as. */
+  readonly keepingOf: (item: Item) => Keeping | null;
   readonly onOpenPlayer: () => void;
   /** Says that an action needs an account. */
   readonly onNeedAccount: (reason: string) => void;
@@ -54,6 +57,7 @@ function ItemMenu({
   const { subject, at } = shown;
   const { item } = subject;
   const link = linkOf(item);
+  const kept = subject.place === 'plain' ? acts.keepingOf(item) : null;
 
   function start(found: Promise<PlayRequest | null>): void {
     found.then(
@@ -106,6 +110,12 @@ function ItemMenu({
         break;
       case 'addToQueue':
         add(false);
+        break;
+      case 'saveToLibrary':
+      case 'removeFromLibrary':
+        if (kept !== null) {
+          playlists.keep(kept.playlistId, action === 'saveToLibrary', { said: true });
+        }
         break;
       case 'addToPlaylist':
         if ('videoId' in target) playlists.addTo([target.videoId], at);
@@ -166,7 +176,7 @@ function ItemMenu({
   }
 
   const shareable = 'share' in navigator;
-  const choices = actionsFor(subject, link)
+  const choices = actionsFor(subject, link, kept?.saved ?? null)
     .filter((action) => action !== 'share' || shareable)
     .map(choiceOf);
 
@@ -176,11 +186,13 @@ function ItemMenu({
 /** Keeps the one menu of the app, which rows, cards and the bar open. */
 export function MenuHost({
   signedIn,
+  keepingOf,
   onSignIn,
   onOpenPlayer,
   children,
 }: {
   readonly signedIn: boolean;
+  readonly keepingOf: (item: Item) => Keeping | null;
   readonly onSignIn: () => void;
   readonly onOpenPlayer: () => void;
   readonly children: ReactNode;
@@ -210,7 +222,7 @@ export function MenuHost({
         <ItemMenu
           key={shown.number}
           shown={shown}
-          acts={{ signedIn, onOpenPlayer, onNeedAccount: setNeeded }}
+          acts={{ signedIn, keepingOf, onOpenPlayer, onNeedAccount: setNeeded }}
           onClose={close}
         />
       )}

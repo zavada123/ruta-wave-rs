@@ -22,6 +22,8 @@ export type MenuAction =
   | 'playNext'
   | 'addToQueue'
   | 'addToPlaylist'
+  | 'saveToLibrary'
+  | 'removeFromLibrary'
   | 'removeFromQueue'
   | 'removeFromHistory'
   | 'goToAlbum'
@@ -39,6 +41,8 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   playNext: 'Відтворити наступним',
   addToQueue: 'Додати в чергу',
   addToPlaylist: 'Додати в плейлист…',
+  saveToLibrary: 'Зберегти в бібліотеку',
+  removeFromLibrary: 'Прибрати з бібліотеки',
   removeFromQueue: 'Прибрати з черги',
   removeFromHistory: 'Прибрати з історії',
   goToAlbum: 'Перейти до альбому',
@@ -112,9 +116,17 @@ function ofKind(subject: MenuSubject): MenuAction[] {
   }
 }
 
-/** The actions of the original's menu for what and where this is, in its order. */
-export function actionsFor(subject: MenuSubject, link: string | null): MenuAction[] {
+/**
+ * The actions of the original's menu for what and where this is, in its order. `kept` says
+ * whether the library has it, and is `null` where it can be neither kept nor given up.
+ */
+export function actionsFor(
+  subject: MenuSubject,
+  link: string | null,
+  kept: boolean | null = null,
+): MenuAction[] {
   const result = ofKind(subject);
+  if (kept !== null) result.push(kept ? 'removeFromLibrary' : 'saveToLibrary');
   if (link !== null) {
     // A page's own header has a button of its own for copying.
     if (subject.place !== 'header') result.push('copyLink');

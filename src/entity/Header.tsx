@@ -1,10 +1,22 @@
-import { Pause, Play, Shuffle } from 'lucide-react';
-import { Fragment, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { Bookmark, Pause, Play, Shuffle } from 'lucide-react';
+import {
+  Fragment,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
-import type { Header as PageHeader, Item, PlayRequest } from '../bindings';
+import type {
+  Bookmark as PageBookmark,
+  Header as PageHeader,
+  Item,
+  PlayRequest,
+} from '../bindings';
 import { Artwork, Explicit } from '../catalog/Artwork';
 import { useOpen } from '../catalog/open';
 import { MoreButton } from '../menu/MoreButton';
+import { usePlaylistPrompts } from '../playlists/context';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { CopyLink } from './actions';
 import { ExpandableText } from './ExpandableText';
@@ -58,6 +70,31 @@ function Owners({ header }: { readonly header: PageHeader }): ReactElement | nul
         );
       })}
     </p>
+  );
+}
+
+/** Keeps the page in the library, or gives it up. */
+function KeepButton({
+  bookmark,
+  podcast,
+}: {
+  readonly bookmark: PageBookmark;
+  readonly podcast: boolean;
+}): ReactElement {
+  const { keep, saves } = usePlaylistPrompts();
+  const chosen = useSyncExternalStore(saves.subscribe, saves.snapshot);
+  const saved = chosen.get(bookmark.playlistId) ?? bookmark.saved;
+  return (
+    <button
+      type="button"
+      className={saved ? 'pill prominent keep' : 'pill keep'}
+      onClick={() => {
+        keep(bookmark.playlistId, !saved, { podcast });
+      }}
+    >
+      <Bookmark aria-hidden fill={saved ? 'currentColor' : 'none'} />
+      {saved ? 'Прибрати з бібліотеки' : 'Зберегти в бібліотеку'}
+    </button>
   );
 }
 
@@ -134,6 +171,7 @@ function Actions({
           Перемішати
         </button>
       )}
+      {header.bookmark && <KeepButton bookmark={header.bookmark} podcast={podcast} />}
       {share !== null && <CopyLink url={share} />}
       {menu !== undefined && <MoreButton subject={{ item: menu, place: 'header' }} />}
       {children}

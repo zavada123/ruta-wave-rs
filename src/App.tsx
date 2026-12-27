@@ -9,13 +9,14 @@ import {
 } from 'react';
 
 import { hasSession } from './account';
-import type { BrowseTarget } from './bindings';
+import type { BrowseTarget, Item } from './bindings';
 import { entityKindOf } from './catalog/items';
 import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
+import { keepingOf, Saves } from './library/saves';
 import { librarySource, playlistsSource, sidebar as sidebarList } from './library/source';
 import { MenuHost } from './menu/MenuHost';
 import {
@@ -75,6 +76,13 @@ export function App(): ReactElement {
         entities.refresh({ browseId: `VL${playlistId}`, params: null });
       }),
   );
+  const [saves] = useState(
+    () =>
+      new Saves(player.notices, () => {
+        playlists.refresh(sidebarList);
+        libraries.clear();
+      }),
+  );
   useShortcuts(dispatch, searchRef, player.notices);
   usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
@@ -104,13 +112,41 @@ export function App(): ReactElement {
     playlists.clear();
     history.clear();
     edits.clear();
+    saves.clear();
     player.ratings.clear();
     // What was waiting to be done was meant for the account that is gone.
     player.notices.drop();
     tracks.details.clear();
     tracks.lyrics.clear();
     tracks.related.clear();
-  }, [signedIn, pages, searches, entities, libraries, playlists, history, edits, player, tracks]);
+  }, [
+    signedIn,
+    pages,
+    searches,
+    entities,
+    libraries,
+    playlists,
+    history,
+    edits,
+    saves,
+    player,
+    tracks,
+  ]);
+
+  // Read when a menu opens: what is known by then of the lists at the side and in the library.
+  const keeping = useCallback(
+    (item: Item) => {
+      const listed = playlists.get(sidebarList);
+      const albums = libraries.get({ section: 'albums', sort: null });
+      return keepingOf(
+        item,
+        listed?.status === 'loaded' ? listed.data : [],
+        albums?.status === 'loaded' ? albums.data.items : [],
+        saves.snapshot(),
+      );
+    },
+    [playlists, libraries, saves],
+  );
 
   const open = useCallback((target: BrowseTarget, title: string) => {
     dispatch({ type: 'open', route: { kind: 'browse', target, title } });
@@ -128,9 +164,16 @@ export function App(): ReactElement {
   return (
     <PlayerContext value={player}>
       <OpenContext value={open}>
-        <PlaylistHost signedIn={signedIn} onSignIn={signIn} store={playlists} edits={edits}>
+        <PlaylistHost
+          signedIn={signedIn}
+          onSignIn={signIn}
+          store={playlists}
+          edits={edits}
+          saves={saves}
+        >
           <MenuHost
             signedIn={signedIn}
+            keepingOf={keeping}
             onSignIn={signIn}
             onOpenPlayer={() => {
               if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });

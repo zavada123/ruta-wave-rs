@@ -1,7 +1,8 @@
 //! The pages of albums, artists, playlists and podcast shows.
 
+use rw_domain::PlaylistId;
 use rw_domain::catalog::{
-    ArtistPage, BrowseTarget, Entity, Header, Item, ListPart, Owner, Target, Token, Watch,
+    ArtistPage, Bookmark, BrowseTarget, Entity, Header, Item, ListPart, Owner, Target, Token, Watch,
 };
 use serde_json::Value;
 
@@ -66,8 +67,12 @@ pub(crate) fn artist(answer: &Value) -> Option<Entity> {
 pub(crate) fn playlist(answer: &Value) -> Option<Entity> {
     let (head, sections, related) = if let Some(renderer) = two_column_header(answer) {
         let sections = two_column_sections(answer);
+        let mut head = header(renderer)?;
+        if is_own(answer) {
+            head.bookmark = None;
+        }
         (
-            header(renderer)?,
+            head,
             sections.map_or(&[][..], |sections| list(sections, "/contents")),
             sections.and_then(continuation),
         )
@@ -155,10 +160,23 @@ fn blocks_shelf<'a>(blocks: &'a [Value], renderer: &str) -> Option<&'a Value> {
 }
 
 /// The first entry of the left column, which holds the header.
-fn two_column_header(answer: &Value) -> Option<&Value> {
-    let first = answer.pointer(
+fn first_entry(answer: &Value) -> Option<&Value> {
+    answer.pointer(
         "/contents/twoColumnBrowseResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents/0",
-    )?;
+    )
+}
+
+/// Whether the page is of a playlist the account can edit.
+fn is_own(answer: &Value) -> bool {
+    first_entry(answer).is_some_and(|first| {
+        first
+            .get("musicEditablePlaylistDetailHeaderRenderer")
+            .is_some()
+    })
+}
+
+fn two_column_header(answer: &Value) -> Option<&Value> {
+    let first = first_entry(answer)?;
     // One's own playlist wraps the header in one that can be edited.
     first.get("musicResponsiveHeaderRenderer").or_else(|| {
         first.pointer(
@@ -183,7 +201,41 @@ fn bare_header(title: String) -> Header {
         play: None,
         shuffle: None,
         radio: None,
+        bookmark: None,
     }
+}
+
+/// The bookmark button of a header. A guest's button names no list, so what the page plays
+/// stands for it.
+fn bookmark(renderer: &Value, play: Option<&Watch>) -> Option<Bookmark> {
+    let buttons = list(renderer, "/buttons");
+    let button = buttons
+        .iter()
+        .filter_map(|button| button.get("toggleButtonRenderer"))
+        .find(|button| string(button, "/defaultIcon/iconType") == Some("BOOKMARK_BORDER"))?;
+    let in_menu = || {
+        buttons
+            .iter()
+            .flat_map(|button| list(button, "/menuRenderer/items"))
+            .find_map(|entry| {
+                string(
+                    entry,
+                    "/toggleMenuServiceItemRenderer/toggledServiceEndpoint/likeEndpoint/target/playlistId",
+                )
+            })
+    };
+    let playlist_id: PlaylistId = string(
+        button,
+        "/defaultServiceEndpoint/likeEndpoint/target/playlistId",
+    )
+    .or_else(in_menu)
+    .and_then(|id| id.parse().ok())
+    .or_else(|| play.and_then(|play| play.playlist_id.clone()))?;
+    // The liked songs are every account's: there is nothing to keep or give up.
+    (playlist_id.as_str() != "LM").then(|| Bookmark {
+        playlist_id,
+        saved: button.get("isToggled").and_then(Value::as_bool) == Some(true),
+    })
 }
 
 fn header(renderer: &Value) -> Option<Header> {
@@ -197,7 +249,13 @@ fn header(renderer: &Value) -> Option<Header> {
             .and_then(|entry| entry.get("navigationEndpoint"))
             .and_then(watch)
     };
+    let play = buttons.iter().find_map(|button| {
+        button
+            .pointer("/musicPlayButtonRenderer/playNavigationEndpoint")
+            .and_then(watch)
+    });
     Some(Header {
+        bookmark: bookmark(renderer, play.as_ref()),
         subtitle: text_at(renderer, "/subtitle"),
         details: text_at(renderer, "/secondSubtitle"),
         description: text_at(
@@ -209,11 +267,7 @@ fn header(renderer: &Value) -> Option<Header> {
             .and_then(|container| picture(container, COVER_WIDTH)),
         owners: owners(renderer),
         explicit: is_explicit(renderer),
-        play: buttons.iter().find_map(|button| {
-            button
-                .pointer("/musicPlayButtonRenderer/playNavigationEndpoint")
-                .and_then(watch)
-        }),
+        play,
         shuffle: menu_target("MUSIC_SHUFFLE"),
         radio: menu_target("MIX"),
         ..bare_header(text_at(renderer, "/title")?)

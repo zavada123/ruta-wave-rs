@@ -51,6 +51,8 @@ export const commands = {
 	playlistRemove: (playlistId: PlaylistId, rows: PlaylistRow[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_remove", { playlistId, rows }, options),
 	/** Makes a playlist. */
 	playlistCreate: (draft: PlaylistDraft, options?: InvokeOptions) => __TAURI_INVOKE<CreateReply>("playlist_create", { draft }, options),
+	/** Keeps an album, a playlist or a show in the library, or gives it up. */
+	setSaved: (playlistId: PlaylistId, saved: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("set_saved", { playlistId, saved }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -109,6 +111,14 @@ export type ArtistPage = {
 	description?: string | null,
 	/**  How often they were watched. */
 	views?: string | null,
+};
+
+/**  Keeping a page in the library. */
+export type Bookmark = {
+	/**  The list the site keeps it as. */
+	playlistId: PlaylistId,
+	/**  Whether it is kept now. */
+	saved: boolean,
 };
 
 /**  A page of the catalogue: an album, an artist or a shelf. */
@@ -331,6 +341,8 @@ export type Header = {
 	shuffle?: Watch | null,
 	/**  A mix that starts from it. */
 	radio?: Watch | null,
+	/**  For a page that can be kept in the library; `None` for one's own playlist. */
+	bookmark?: Bookmark | null,
 };
 
 /**  What was listened to on one day, or in one stretch of days. */

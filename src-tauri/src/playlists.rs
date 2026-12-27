@@ -1,4 +1,4 @@
-//! Changing the account's playlists.
+//! Changing the account's playlists and what its library keeps.
 
 use rw_domain::playlist::{PlaylistDraft, PlaylistRow};
 use rw_domain::{PlaylistId, VideoId};
@@ -124,4 +124,16 @@ pub(crate) async fn playlist_create(app: AppHandle, draft: PlaylistDraft) -> Cre
             reason: error.into(),
         },
     }
+}
+
+/// Keeps an album, a playlist or a show in the library, or gives it up.
+#[tauri::command]
+pub(crate) async fn set_saved(app: AppHandle, playlist_id: PlaylistId, saved: bool) -> ChangeReply {
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client.set_saved(&playlist_id, saved, &session).await?)
+    }
+    .await;
+    outcome.into()
 }

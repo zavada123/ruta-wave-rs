@@ -2217,3 +2217,14 @@ textarea.field {
   width: 40px;
   height: 40px;
 }
+
+.keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keep svg {
+  width: 16px;
+  height: 16px;
+}

@@ -963,3 +963,29 @@ fn only_a_change_with_no_clear_answer_may_have_happened() {
         assert!(!surely_not.outcome_unknown(), "{surely_not:?}");
     }
 }
+
+fn head_of(entity: Option<Entity>) -> Header {
+    match entity.unwrap() {
+        Entity::Album { header, .. }
+        | Entity::Playlist { header, .. }
+        | Entity::Podcast { header, .. } => *header,
+        Entity::Artist { .. } => panic!("an artist's page has no header of this kind"),
+    }
+}
+
+#[test]
+fn a_page_says_whether_the_library_keeps_it() {
+    let kept = |entity| head_of(entity).bookmark.map(|bookmark| bookmark.saved);
+    let album = answer(include_str!("../tests/fixtures/album.json"));
+    let bookmark = head_of(entity::album(&album)).bookmark.unwrap();
+    assert!(!bookmark.saved);
+    // A guest's button names no list: what the album plays stands for it.
+    assert!(bookmark.playlist_id.as_str().starts_with("OLAK5uy_"));
+
+    let show = answer(include_str!("../tests/fixtures/podcast-saved.json"));
+    assert_eq!(kept(entity::podcast(&show)), Some(true));
+
+    // One's own playlist is not kept or given up: it is deleted.
+    let own = answer(include_str!("../tests/fixtures/playlist-own.json"));
+    assert_eq!(kept(entity::playlist(&own)), None);
+}

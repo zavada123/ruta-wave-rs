@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { Saves } from '../library/saves';
 import type { MenuAnchor } from '../menu/context';
 
 export interface PlaylistPrompts {
@@ -7,6 +8,14 @@ export interface PlaylistPrompts {
   readonly addTo: (videoIds: readonly string[], at: MenuAnchor) => void;
   /** Asks what a new playlist is to be called; it starts with these tracks. */
   readonly create: (videoIds: readonly string[]) => void;
+  /** Keeps a list in the library or gives it up, with `said` to be told and able to undo. */
+  readonly keep: (
+    playlistId: string,
+    saved: boolean,
+    how: { readonly said?: boolean; readonly podcast?: boolean },
+  ) => void;
+  /** What was kept or given up, for buttons that show it. */
+  readonly saves: Saves;
 }
 
 export const PlaylistPromptsContext = createContext<PlaylistPrompts | null>(null);

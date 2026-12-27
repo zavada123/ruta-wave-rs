@@ -125,6 +125,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             playlists::playlist_add,
             playlists::playlist_remove,
             playlists::playlist_create,
+            playlists::set_saved,
             player::player_subscribe,
             player::player_play,
             player::player_command,

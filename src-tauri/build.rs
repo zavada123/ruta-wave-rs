@@ -29,6 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "playlist_add",
         "playlist_remove",
         "playlist_create",
+        "set_saved",
         "player_subscribe",
         "player_play",
         "player_command",

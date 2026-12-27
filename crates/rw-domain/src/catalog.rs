@@ -389,6 +389,18 @@ pub struct Header {
     pub shuffle: Option<Watch>,
     /// A mix that starts from it.
     pub radio: Option<Watch>,
+    /// For a page that can be kept in the library; `None` for one's own playlist.
+    pub bookmark: Option<Bookmark>,
+}
+
+/// Keeping a page in the library.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Bookmark {
+    /// The list the site keeps it as.
+    pub playlist_id: PlaylistId,
+    /// Whether it is kept now.
+    pub saved: bool,
 }
 
 /// An artist's page.

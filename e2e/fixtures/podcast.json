@@ -18,7 +18,11 @@
     "explicit": false,
     "play": null,
     "shuffle": null,
-    "radio": null
+    "radio": null,
+    "bookmark": {
+      "playlistId": "PLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9",
+      "saved": true
+    }
   },
   "episodes": [
     {
