@@ -54,10 +54,12 @@ function Gated({
   tab,
   details,
   stores,
+  karaoke,
 }: {
   readonly tab: 'lyrics' | 'related';
   readonly details: CurrentDetails;
   readonly stores: TrackStores;
+  readonly karaoke: boolean;
 }): ReactElement {
   const { request, state } = details;
   if (request === null || state === null || state.status === 'loading') return <PanelSkeleton />;
@@ -81,7 +83,7 @@ function Gated({
     return <Empty title={title} message={null} />;
   }
   return tab === 'lyrics' ? (
-    <LyricsTab target={target} stores={stores} />
+    <LyricsTab target={target} stores={stores} karaoke={karaoke} />
   ) : (
     <RelatedTab target={target} stores={stores} />
   );
@@ -140,12 +142,21 @@ interface Props {
   readonly open: boolean;
   readonly tab: PlayerTab;
   readonly stores: TrackStores;
+  /** Whether the words of a song light up one by one. */
+  readonly karaoke: boolean;
   readonly onTab: (tab: PlayerTab) => void;
   readonly onClose: () => void;
 }
 
 /** The page of what plays, which slides up over the content. */
-export function PlayerPage({ open, tab, stores, onTab, onClose }: Props): ReactElement | null {
+export function PlayerPage({
+  open,
+  tab,
+  stores,
+  karaoke,
+  onTab,
+  onClose,
+}: Props): ReactElement | null {
   const shown = usePlayer(
     (snapshot) => snapshot.pending !== null || (snapshot.view?.song ?? null) !== null,
   );
@@ -212,7 +223,7 @@ export function PlayerPage({ open, tab, stores, onTab, onClose }: Props): ReactE
               {tab === 'upNext' ? (
                 <UpNext state={details.state} />
               ) : (
-                <Gated key={tab} tab={tab} details={details} stores={stores} />
+                <Gated key={tab} tab={tab} details={details} stores={stores} karaoke={karaoke} />
               )}
             </div>
           </div>

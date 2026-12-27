@@ -65,6 +65,8 @@ pub(crate) struct Settings {
     pub(crate) notify: bool,
     /// Whether the window takes its colours from the cover of the current track.
     pub(crate) artwork_colors: bool,
+    /// Whether each word of a song's text lights up as it is sung.
+    pub(crate) karaoke: bool,
     /// Whether another app's call pauses the music.
     pub(crate) pause_during_calls: bool,
     /// Whether it plays again after the call, if the pause was the app's own.
@@ -88,6 +90,7 @@ impl Default for Settings {
             open_at_login: false,
             notify: true,
             artwork_colors: true,
+            karaoke: false,
             pause_during_calls: true,
             resume_after_call: true,
             call_exceptions: Vec::new(),

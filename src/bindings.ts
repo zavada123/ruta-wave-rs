@@ -27,6 +27,10 @@ export const commands = {
 	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
 	/** The apps that have ever used the microphone, by name. */
 	callApps: (options?: InvokeOptions) => __TAURI_INVOKE<CallApp[]>("call_apps", undefined, options),
+	/** Whether Windows itself keeps the app's notes from being shown. */
+	notificationsBlocked: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("notifications_blocked", undefined, options),
+	/** Opens the page of Windows' settings where notes are allowed. */
+	openNotificationSettings: (options?: InvokeOptions) => __TAURI_INVOKE<void>("open_notification_settings", undefined, options),
 	/** Who is in use and whom the account can act as. */
 	accountMenu: (options?: InvokeOptions) => __TAURI_INVOKE<AccountMenu>("account_menu", undefined, options),
 	/** Changes the profile or channel the app acts as. The interface starts over after it. */
@@ -1187,6 +1191,8 @@ export type Settings = {
 	notify: boolean,
 	/**  Whether the window takes its colours from the cover of the current track. */
 	artworkColors: boolean,
+	/**  Whether each word of a song's text lights up as it is sung. */
+	karaoke: boolean,
 	/**  Whether another app's call pauses the music. */
 	pauseDuringCalls: boolean,
 	/**  Whether it plays again after the call, if the pause was the app's own. */

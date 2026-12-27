@@ -205,6 +205,8 @@ interface Options {
   readonly window?: 'settings' | 'mini';
   /** What the app has kept, over the defaults. */
   readonly settings?: Partial<Settings>;
+  /** Whether Windows has the app's notes turned off. */
+  readonly notificationsBlocked?: boolean;
   readonly session?: Session;
   /** What the account menu is answered, one answer for each request, the last one kept. */
   readonly account?: AccountMenu[];
@@ -324,6 +326,7 @@ const defaultSettings: Settings = {
   openAtLogin: false,
   notify: true,
   artworkColors: true,
+  karaoke: false,
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
@@ -358,6 +361,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.session?.kind === 'signedIn'
             ? { kind: 'loaded', account: signedInUser.account }
             : { kind: 'signedOut' };
+        case 'notifications_blocked':
+          return options.notificationsBlocked === true;
+        case 'open_notification_settings':
+          return null;
         case 'language_changes':
           return args.includes('"en"');
         case 'restart_app':

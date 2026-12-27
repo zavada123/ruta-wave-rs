@@ -8,15 +8,11 @@ import {
 } from 'react';
 import { X } from 'lucide-react';
 
-import {
-  commands,
-  type CallApp,
-  type LanguageChoice,
-  type OpeningPage,
-  type Settings,
-} from '../bindings';
+import { commands, type CallApp, type LanguageChoice, type OpeningPage } from '../bindings';
 import { sectionInfo, sections } from '../sections';
 import { AccountTab } from './AccountTab';
+import { ExtrasTab } from './ExtrasTab';
+import { Toggle, type Change, type PanelProps } from './Toggle';
 import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
 import { t } from '../i18n';
@@ -24,56 +20,17 @@ import { t } from '../i18n';
 const tabs = [
   ['general', t('Загальні')],
   ['playback', t('Відтворення')],
+  ['extras', t('Додатково')],
   ['shortcuts', t('Скорочення')],
   ['account', t('Акаунт')],
 ] as const;
 
 type Tab = (typeof tabs)[number][0];
 
-type Change = (change: Partial<Settings>) => void;
-
-interface PanelProps {
-  readonly settings: Settings;
-  readonly onChange: Change;
-}
-
 const openingPages: readonly (readonly [OpeningPage, string])[] = [
   ['lastPage', t('Остання сторінка')],
   ...sections.map((section) => [section, sectionInfo[section].title] as const),
 ];
-
-function Toggle({
-  title,
-  hint,
-  checked,
-  disabled = false,
-  onChange,
-}: {
-  readonly title: string;
-  readonly hint?: string;
-  readonly checked: boolean;
-  readonly disabled?: boolean;
-  readonly onChange: (checked: boolean) => void;
-}): ReactElement {
-  return (
-    <label className="setting">
-      <span>
-        {title}
-        {hint !== undefined && <small>{hint}</small>}
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        aria-label={title}
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => {
-          onChange(event.target.checked);
-        }}
-      />
-    </label>
-  );
-}
 
 const languages: readonly (readonly [LanguageChoice, string])[] = [
   ['system', t('Системна')],
@@ -161,14 +118,6 @@ function General({ settings, onChange }: PanelProps): ReactElement {
           checked={settings.openAtLogin}
           onChange={(openAtLogin) => {
             onChange({ openAtLogin });
-          }}
-        />
-        <Toggle
-          title={t('Сповіщати про зміну треку')}
-          hint={t('Коли вікно програми не активне.')}
-          checked={settings.notify}
-          onChange={(notify) => {
-            onChange({ notify });
           }}
         />
       </div>
@@ -406,6 +355,7 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
       <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'general' && <General settings={settings} onChange={change} />}
         {tab === 'playback' && <Playback settings={settings} onChange={change} />}
+        {tab === 'extras' && <ExtrasTab settings={settings} onChange={change} />}
         {tab === 'shortcuts' && (
           <>
             <Lines title={t('Клавіші')} lines={keys} />

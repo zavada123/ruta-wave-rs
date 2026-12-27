@@ -213,6 +213,30 @@ test('the source of a queue opens its page', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Назад' })).toBeEnabled();
 });
 
+test('with karaoke on, the words of the line fill as they are sung', async ({ page }) => {
+  const called = await mockApp(page, { settings: { karaoke: true } });
+  await started(page);
+  await bar(page).getByRole('button', { name: 'Текст', exact: true }).click();
+  await expect(sheet(page).getByText('Орієнтовний таймінг')).toBeVisible();
+
+  const line = lyricsFixture().timed?.lines[1];
+  const words = sheet(page).locator('.lyric-line[aria-current="true"] .lyric-word');
+  await expect(words).toHaveText((line?.text ?? '').split(' '));
+  // Paused at the end of the line, all of it has been sung.
+  await sendView(page, { ...playing, paused: true, elapsedMs: (line?.endMs ?? 0) - 1 });
+  await expect(words.first()).toHaveAttribute('style', /--sung: 100%/);
+  await sendView(page, { ...playing, paused: true, elapsedMs: line?.startMs ?? 0 });
+  await expect(words.first()).toHaveAttribute('style', /--sung: 0%/);
+  // Playing, it runs on between what the player reports.
+  await sendView(page, { ...playing, paused: false, elapsedMs: line?.startMs ?? 0 });
+  await expect(words.first()).not.toHaveAttribute('style', /--sung: 0%/);
+
+  await words.last().click();
+  await expect
+    .poll(() => commands(called).filter((command) => command.includes('seekTo')).length)
+    .toBe(1);
+});
+
 test('words follow the track and choosing a line moves to it', async ({ page }) => {
   const called = await mockApp(page);
   await started(page);

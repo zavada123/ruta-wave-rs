@@ -66,7 +66,7 @@ function isCountryCode(text: string): boolean {
 export function App({ settings: given }: { readonly settings?: SettingsStore }): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
   const [settings] = useState(() => given ?? new SettingsStore());
-  const { showDislikeButton, artworkColors } = useSyncExternalStore(
+  const { showDislikeButton, artworkColors, karaoke } = useSyncExternalStore(
     settings.subscribe,
     settings.snapshot,
   );
@@ -418,6 +418,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
                 open={navigation.playerPage.open}
                 tab={navigation.playerPage.tab}
                 stores={tracks}
+                karaoke={karaoke}
                 onTab={(tab: PlayerTab) => {
                   dispatch({ type: 'playerTab', tab });
                 }}

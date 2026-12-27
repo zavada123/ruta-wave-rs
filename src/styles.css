@@ -1861,6 +1861,29 @@ h2 {
   opacity: 1;
 }
 
+.lyrics-estimated {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Filled from the left as far as the word has been sung. */
+.lyric-word {
+  background: linear-gradient(
+    90deg,
+    var(--text-primary) var(--sung, 0%),
+    var(--text-secondary) var(--sung, 0%)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .lyric-word {
+    background: none;
+    color: inherit;
+  }
+}
+
 .lyrics-source {
   margin-top: 24px;
   color: var(--text-secondary);

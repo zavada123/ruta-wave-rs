@@ -12,6 +12,30 @@ use crate::{player, settings};
 /// The note does not wait longer than this for the cover; it comes without one instead.
 const COVER_WAIT: Duration = Duration::from_secs(2);
 
+/// Whether Windows itself keeps the app's notes from being shown.
+#[tauri::command]
+pub(crate) async fn notifications_blocked(app: AppHandle) -> bool {
+    blocked(&app)
+}
+
+/// Opens the page of Windows' settings where notes are allowed.
+#[tauri::command]
+pub(crate) async fn open_notification_settings() {
+    // Without it the words on the settings window still say what to look for.
+    let _opened = tauri_plugin_opener::open_url("ms-settings:notifications", None::<&str>);
+}
+
+#[cfg(windows)]
+fn blocked(app: &AppHandle) -> bool {
+    // Before the first note Windows may know nothing of the app and answer with an error.
+    toast::blocked(&app.config().identifier).unwrap_or(false)
+}
+
+#[cfg(not(windows))]
+fn blocked(_app: &AppHandle) -> bool {
+    false
+}
+
 /// Tells of `song`, if the person wants that and is not looking at the app.
 pub(crate) fn track(app: &AppHandle, song: Song) {
     let app = app.clone();
@@ -82,8 +106,16 @@ mod toast {
 
     use windows::Data::Xml::Dom::{XmlDocument, XmlElement};
     use windows::Foundation::TypedEventHandler;
-    use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+    use windows::UI::Notifications::{
+        NotificationSetting, ToastNotification, ToastNotificationManager,
+    };
     use windows::core::{HSTRING, Interface as _, Result, h};
+
+    /// Whether the person or their administrator turned the app's notes off.
+    pub(super) fn blocked(app_id: &str) -> Result<bool> {
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(app_id))?;
+        Ok(notifier.Setting()? != NotificationSetting::Enabled)
+    }
 
     /// Shows a silent note; there is music on. The texts and the picture are put in through the
     /// document, never into its markup.

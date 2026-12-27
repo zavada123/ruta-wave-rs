@@ -24,16 +24,19 @@ test('the settings window sets what the app keeps', async ({ page }) => {
   );
   await page.getByRole('combobox', { name: 'Відкривати на' }).selectOption('library');
   await page.getByRole('switch', { name: 'Відкривати під час входу в систему' }).check();
-  await page.getByRole('switch', { name: 'Сповіщати про зміну треку' }).uncheck();
   // What hangs on the icon waits for the icon.
   const click = page.getByRole('switch', { name: 'Клік по значку ставить паузу' });
   await expect(click).toBeDisabled();
   await page.getByRole('switch', { name: 'Значок у треї' }).check();
   await click.check();
   await page.getByRole('switch', { name: 'Тримати вікно поверх інших' }).check();
+  await page.getByRole('tab', { name: 'Додатково' }).click();
+  await page.getByRole('switch', { name: 'Сповіщати про зміну треку' }).uncheck();
+  await page.getByRole('switch', { name: 'Караоке-тексти' }).check();
+  await expect(page.getByRole('status')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Відтворення' }).click();
   await page.getByRole('switch', { name: 'Показувати кнопку дизлайка' }).uncheck();
-  await expect.poll(() => count(called, 'settings_set')).toBe(7);
+  await expect.poll(() => count(called, 'settings_set')).toBe(8);
   expect(sent(called, 'settings_set').at(-1)).toEqual({
     settings: {
       language: 'system',
@@ -48,6 +51,7 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       openAtLogin: true,
       notify: false,
       artworkColors: true,
+      karaoke: true,
       pauseDuringCalls: true,
       resumeAfterCall: true,
       callExceptions: [],
@@ -55,7 +59,21 @@ test('the settings window sets what the app keeps', async ({ page }) => {
   });
   // The arrows move between the tabs.
   await page.getByRole('tab', { name: 'Відтворення' }).press('ArrowRight');
+  await expect(page.getByRole('switch', { name: 'Караоке-тексти' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Додатково' }).press('ArrowRight');
   await expect(page.getByRole('table', { name: 'Клавіші' })).toContainText('Ctrl+Shift+F');
+});
+
+test('notes that Windows keeps back are said to be, with a way to allow them', async ({ page }) => {
+  const called = await mockApp(page, { window: 'settings', notificationsBlocked: true });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Додатково' }).click();
+  await expect(page.getByRole('status')).toContainText('Сповіщення вимкнено в параметрах Windows');
+  await page.getByRole('button', { name: 'Відкрити параметри' }).click();
+  await expect.poll(() => count(called, 'open_notification_settings')).toBe(1);
+  // With the notes not wanted there is nothing to warn of.
+  await page.getByRole('switch', { name: 'Сповіщати про зміну треку' }).uncheck();
+  await expect(page.getByRole('status')).toHaveCount(0);
 });
 
 test('apps can be left out of what counts as a call', async ({ page }) => {

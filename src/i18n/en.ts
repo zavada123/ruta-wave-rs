@@ -389,4 +389,12 @@ export const english = {
   'Ви ввійшли як': 'Signed in as',
   Вийти: 'Sign out',
   'Не вдалося вийти з облікового запису': "Couldn't sign out",
+  Додатково: 'Extras',
+  'Сповіщення вимкнено в параметрах Windows': 'Notifications are off in Windows settings',
+  'Відкрити параметри': 'Open settings',
+  'Караоке-тексти': 'Karaoke lyrics',
+  'Підсвічує кожне слово під час співу у вкладці «Текст». Експериментально: поки вкладка відкрита, може навантажувати систему.':
+    'Highlights each word as it is sung in the Lyrics tab. Experimental: it may add load on the system while the tab is open.',
+  'Час слів оцінено за часом рядків': 'Word timing is estimated from line timing',
+  'Орієнтовний таймінг': 'Estimated timing',
 } as const;

@@ -16,6 +16,7 @@ export const defaultSettings: Settings = {
   openAtLogin: false,
   notify: true,
   artworkColors: true,
+  karaoke: false,
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
