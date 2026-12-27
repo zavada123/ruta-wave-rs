@@ -436,6 +436,16 @@ h1 {
   border-radius: 50%;
 }
 
+.account-name {
+  display: grid;
+  justify-items: end;
+  overflow-wrap: anywhere;
+}
+
+.account-guest {
+  color: var(--text-secondary);
+}
+
 .account-head {
   display: grid;
   justify-items: center;

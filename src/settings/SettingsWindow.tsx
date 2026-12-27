@@ -16,6 +16,7 @@ import {
   type Settings,
 } from '../bindings';
 import { sectionInfo, sections } from '../sections';
+import { AccountTab } from './AccountTab';
 import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
 import { t } from '../i18n';
@@ -24,6 +25,7 @@ const tabs = [
   ['general', t('Загальні')],
   ['playback', t('Відтворення')],
   ['shortcuts', t('Скорочення')],
+  ['account', t('Акаунт')],
 ] as const;
 
 type Tab = (typeof tabs)[number][0];
@@ -410,6 +412,7 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
             <Lines title={t('Миша')} lines={mouse} />
           </>
         )}
+        {tab === 'account' && <AccountTab />}
         {lost && <p role="alert">{t('Не вдалося зберегти налаштування')}</p>}
       </div>
     </main>

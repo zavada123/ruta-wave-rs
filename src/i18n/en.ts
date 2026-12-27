@@ -383,4 +383,10 @@ export const english = {
   'Показувати ведучого подкасту як виконавця': 'Use the podcast host as the artist',
   'Якщо вимкнено, показується власник каналу. Діє з наступного епізоду.':
     'Off shows the channel owner. Applies from the next episode.',
+  Акаунт: 'Account',
+  'Ви не ввійшли. Увійдіть у головному вікні, щоб ставити вподобання й бачити свою бібліотеку.':
+    "You're not signed in. Sign in from the main window to like songs and see your library.",
+  'Ви ввійшли як': 'Signed in as',
+  Вийти: 'Sign out',
+  'Не вдалося вийти з облікового запису': "Couldn't sign out",
 } as const;

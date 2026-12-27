@@ -9,7 +9,10 @@ use specta::Type;
 use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
-use crate::{account, auth, calls, catalog, lang, links, mini, player, playlists, settings, theme};
+use crate::{
+    MAIN_WINDOW, account, auth, calls, catalog, lang, links, mini, player, playlists, settings,
+    theme,
+};
 
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -82,12 +85,20 @@ async fn sign_in(app: tauri::AppHandle) -> SignInReply {
 
 /// Signs out and reports the session that is left.
 #[tauri::command]
-async fn sign_out(app: tauri::AppHandle) -> Session {
+async fn sign_out(window: tauri::WebviewWindow) -> Session {
+    let app = window.app_handle().clone();
     // Before the cookies go, so that the page does not play on as nobody in particular.
     let _gone = player::reset(&app);
     account::forget(&app);
     let outcome = auth::sign_out(&app).await;
     app.state::<Client>().forget();
+    // Asked from the settings: the app's own window has to start over as a guest.
+    if window.label() != MAIN_WINDOW
+        && let Some(main) = app.get_webview_window(MAIN_WINDOW)
+    {
+        // A window that cannot be reached is closing, and needs no telling.
+        let _gone = main.eval("location.reload()");
+    }
     match outcome {
         Ok(true) => Session::SignedOut,
         Ok(false) => Session::Failed {
@@ -118,6 +129,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             calls::call_apps,
             account::account_menu,
             account::account_switch,
+            account::account_info,
             links::links_subscribe,
             theme::artwork_tint,
             lang::language_changes,

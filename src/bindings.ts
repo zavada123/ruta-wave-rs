@@ -31,6 +31,8 @@ export const commands = {
 	accountMenu: (options?: InvokeOptions) => __TAURI_INVOKE<AccountMenu>("account_menu", undefined, options),
 	/** Changes the profile or channel the app acts as. The interface starts over after it. */
 	accountSwitch: (channel: BrandChannel | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("account_switch", { channel }, options),
+	/** Who is in use. Unlike the menu, it changes nothing about which profile that is. */
+	accountInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AccountInfo>("account_info", undefined, options),
 	/** Sends the links that ask the app to open something, now and as they come. */
 	linksSubscribe: (links: Channel<MusicLink>, options?: InvokeOptions) => __TAURI_INVOKE<void>("links_subscribe", { links }, options),
 	/** The colours for the cover at `address`; `None` when it cannot be had. */
@@ -129,6 +131,11 @@ export type Account = {
 	/**  Its picture. */
 	avatar?: string | null,
 };
+
+/**  Who is in use, for the settings window. */
+export type AccountInfo = { kind: "signedOut" } | { kind: "loaded"; account: Account } | 
+/**  Signed in, and who it is could not be read. */
+{ kind: "failed" };
 
 /**  What the account menu shows. */
 export type AccountMenu = {

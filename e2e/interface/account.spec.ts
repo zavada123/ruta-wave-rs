@@ -102,3 +102,16 @@ test('a channel that is gone is told of before anything else', async ({ page }) 
   await expect(dialog).toBeHidden();
   await expect.poll(() => count(called, 'account_menu')).toBe(2);
 });
+
+test('the settings window says who is signed in, and signs out', async ({ page }) => {
+  const called = await mockApp(page, { session, window: 'settings' });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Акаунт' }).click();
+
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('Тестовий користувач');
+  await expect(panel).toContainText('@tester');
+  await panel.getByRole('button', { name: 'Вийти' }).click();
+  await expect(panel).toContainText('Ви не ввійшли.');
+  expect(count(called, 'sign_out')).toBe(1);
+});

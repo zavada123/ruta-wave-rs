@@ -354,6 +354,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         }
         case 'account_switch':
           return true;
+        case 'account_info':
+          return options.session?.kind === 'signedIn'
+            ? { kind: 'loaded', account: signedInUser.account }
+            : { kind: 'signedOut' };
         case 'language_changes':
           return args.includes('"en"');
         case 'restart_app':

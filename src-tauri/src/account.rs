@@ -92,6 +92,34 @@ pub(crate) fn forget(app: &AppHandle) {
     }
 }
 
+/// Who is in use, for the settings window.
+#[derive(Debug, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum AccountInfo {
+    SignedOut,
+    Loaded {
+        account: Account,
+    },
+    /// Signed in, and who it is could not be read.
+    Failed,
+}
+
+/// Who is in use. Unlike the menu, it changes nothing about which profile that is.
+#[tauri::command]
+pub(crate) async fn account_info(app: AppHandle) -> AccountInfo {
+    match auth::credentials(&app) {
+        Ok(None) => AccountInfo::SignedOut,
+        Ok(Some(credentials)) => app
+            .state::<Client>()
+            .account(&credentials)
+            .await
+            .map_or(AccountInfo::Failed, |account| AccountInfo::Loaded {
+                account,
+            }),
+        Err(_) => AccountInfo::Failed,
+    }
+}
+
 /// Who is in use and whom the account can act as.
 #[tauri::command]
 pub(crate) async fn account_menu(app: AppHandle) -> AccountMenu {

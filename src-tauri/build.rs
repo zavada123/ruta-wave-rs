@@ -47,6 +47,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "call_apps",
         "account_menu",
         "account_switch",
+        "account_info",
         "links_subscribe",
         "artwork_tint",
         "language_changes",
