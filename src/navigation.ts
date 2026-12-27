@@ -16,7 +16,7 @@ interface History {
 export type PlayerTab = 'upNext' | 'lyrics' | 'related';
 
 /** The page that slides up over the content, and the tab it shows. */
-interface PlayerPageState {
+export interface PlayerPageState {
   readonly open: boolean;
   readonly tab: PlayerTab;
 }

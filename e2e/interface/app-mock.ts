@@ -422,6 +422,8 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             page: { ...more, results: { ...more.results, continuation: null } },
           };
         }
+        case 'plugin:window|set_fullscreen':
+          return null;
         default:
           throw new Error(`unexpected command ${command}`);
       }
@@ -439,6 +441,7 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     }
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       value: {
+        metadata: { currentWindow: { label: 'main' } },
         transformCallback: (callback: (message: unknown) => void) => {
           callbacks.set(callbacks.size + 1, callback);
           return callbacks.size;

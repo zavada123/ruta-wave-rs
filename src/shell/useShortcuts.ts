@@ -6,7 +6,7 @@ import type { Notices } from './notices';
 import type { SearchHandle } from './SearchBox';
 
 /** The action a key stands for. Uses physical keys, so it works with a Ukrainian layout too. */
-function keyAction(event: KeyboardEvent): NavigationAction | 'search' | null {
+function keyAction(event: KeyboardEvent): NavigationAction | 'search' | 'find' | null {
   if (event.altKey && !event.ctrlKey) {
     if (event.code === 'ArrowLeft') return { type: 'back' };
     if (event.code === 'ArrowRight') return { type: 'forward' };
@@ -15,9 +15,16 @@ function keyAction(event: KeyboardEvent): NavigationAction | 'search' | null {
   if (!event.ctrlKey || event.altKey || event.shiftKey) return null;
   if (event.code === 'BracketLeft') return { type: 'back' };
   if (event.code === 'BracketRight') return { type: 'forward' };
-  if (event.code === 'KeyL' || event.code === 'KeyF') return 'search';
+  if (event.code === 'KeyL') return 'search';
+  if (event.code === 'KeyF') return 'find';
   const section = sections.find((_, index) => event.code === `Digit${String(index + 1)}`);
   return section === undefined ? null : { type: 'select', section };
+}
+
+/** The page's own filter, when it has one that can be typed in. */
+function pageFilter(): HTMLInputElement | null {
+  const filter = document.querySelector<HTMLInputElement>('.content input.filter');
+  return filter?.closest('[inert]') === null ? filter : null;
 }
 
 /** Whether the key belongs to a field being typed in. */
@@ -45,7 +52,12 @@ export function useShortcuts(
       const action = keyAction(event);
       if (action === null) return;
       event.preventDefault();
-      if (action === 'search') search.current?.open();
+      // Ctrl+F looks through the page first, then everywhere.
+      const filter = action === 'find' ? pageFilter() : null;
+      if (filter !== null) {
+        filter.focus();
+        filter.select();
+      } else if (action === 'search' || action === 'find') search.current?.open();
       else dispatch(action);
     }
     // The side buttons of a mouse go back and forward.

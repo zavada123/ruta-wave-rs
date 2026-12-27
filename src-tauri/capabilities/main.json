@@ -37,6 +37,7 @@
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command",
-    "allow-player-enqueue"
+    "allow-player-enqueue",
+    "core:window:allow-set-fullscreen"
   ]
 }

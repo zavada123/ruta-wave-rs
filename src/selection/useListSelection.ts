@@ -15,6 +15,8 @@ export interface ListSelection {
 interface Acts {
   /** What the Delete key takes out; absent where nothing can be. */
   readonly remove?: ((keys: readonly string[]) => void) | undefined;
+  /** What Ctrl+Alt with an arrow moves up or down; absent where the order is not one's own. */
+  readonly move?: ((keys: readonly string[], up: boolean) => void) | undefined;
 }
 
 /** Whether a key press is meant for this list: from inside it, or from nowhere while it has a pick. */
@@ -36,7 +38,7 @@ function meant(event: KeyboardEvent, list: HTMLElement, picking: boolean): boole
 export function useListSelection(
   list: RefObject<HTMLElement | null>,
   order: readonly string[],
-  { remove }: Acts = {},
+  { remove, move }: Acts = {},
 ): ListSelection {
   const [selection, setSelection] = useState<Selection>(nothing);
   const picked = order.filter((key) => selection.keys.has(key));
@@ -46,9 +48,13 @@ export function useListSelection(
   function onKey(event: KeyboardEvent): void {
     const element = list.current;
     if (element === null || !meant(event, element, picked.length > 0)) return;
-    if (event.altKey) return;
     const command = event.ctrlKey || event.metaKey;
-    if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !command) {
+    const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
+    if (event.altKey) {
+      if (!command || !vertical || !move || picked.length === 0) return;
+      event.preventDefault();
+      move(picked, event.key === 'ArrowUp');
+    } else if (vertical && !command) {
       event.preventDefault();
       const next = moved(selection, event.key === 'ArrowUp', event.shiftKey, order);
       setSelection(next);
@@ -70,9 +76,10 @@ export function useListSelection(
   }
 
   useEffect(() => {
-    window.addEventListener('keydown', onKey);
+    // Before the player's keys: a pick has a use of its own for some of them.
+    window.addEventListener('keydown', onKey, true);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   });
 

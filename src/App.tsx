@@ -46,6 +46,7 @@ import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
 import { useNativeFeel } from './shell/useNativeFeel';
 import { useShortcuts } from './shell/useShortcuts';
+import { WindowShortcuts } from './shell/WindowShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
 import { useOnline } from './shell/online';
@@ -229,6 +230,7 @@ export function App(): ReactElement {
               if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
             }}
           >
+            <WindowShortcuts navigation={navigation} dispatch={dispatch} stores={tracks} />
             <div className="shell" data-sidebar={sidebar.visible}>
               <TopBar
                 account={account}

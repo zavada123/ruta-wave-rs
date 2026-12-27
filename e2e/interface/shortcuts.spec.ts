@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test';
+
+import type { View } from '../../src/bindings';
+import { count, expect, mockApp, sendView, test, type Call } from './app-mock';
+
+const signedIn = { kind: 'signedIn' } as const;
+
+const playing: View = {
+  paused: false,
+  elapsedMs: 1000,
+  volume: 100,
+  muted: false,
+  repeat: 'off',
+  shuffle: false,
+  ad: false,
+  buffering: false,
+  song: { videoId: 'track0', title: 'Обійми', artist: 'Океан Ельзи', durationMs: 240_000 },
+};
+
+async function opened(page: Page, heading: string | RegExp): Promise<void> {
+  await page.goto('/');
+  await page.locator('.sidebar').getByRole('button', { name: 'Placeholder playlist 1' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+}
+
+function playerPage(page: Page) {
+  return page.getByRole('region', { name: 'Сторінка програвача' });
+}
+
+function sent(called: readonly Call[], command: string): unknown[] {
+  return called
+    .filter((call) => call.command === command)
+    .map((call): unknown => JSON.parse(call.args));
+}
+
+test('Ctrl+F goes to the filter of the page, and to search where there is none', async ({
+  page,
+}) => {
+  await mockApp(page, { session: signedIn });
+  await opened(page, /./);
+  await page.keyboard.press('Control+f');
+  await expect(page.getByRole('searchbox', { name: 'Фільтр' })).toBeFocused();
+
+  await page.locator('.sidebar').getByRole('button', { name: 'Головна' }).click();
+  await page.keyboard.press('Control+f');
+  await expect(page.getByRole('searchbox', { name: 'Пошук' })).toBeFocused();
+});
+
+test('Ctrl+N asks for a new playlist', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Обліковий запис' })).toBeVisible();
+  await page.keyboard.press('Control+n');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('Ctrl+P opens the player page and Ctrl+Shift+F fills the screen', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  // Without a track there is no player page to open.
+  await page.keyboard.press('Control+p');
+  await sendView(page, playing);
+  await expect(page.getByRole('contentinfo', { name: 'Програвач' })).toBeVisible();
+  await expect(playerPage(page)).toBeHidden();
+
+  await page.keyboard.press('Control+p');
+  await expect(playerPage(page)).toBeVisible();
+  await page.keyboard.press('Control+p');
+  await expect(playerPage(page)).toBeHidden();
+
+  await page.keyboard.press('Control+Shift+F');
+  await expect(playerPage(page)).toBeVisible();
+  await expect
+    .poll(() => sent(called, 'plugin:window|set_fullscreen'))
+    .toEqual([{ label: 'main', value: true }]);
+  await page.keyboard.press('Escape');
+  await expect(playerPage(page)).toBeHidden();
+  await expect.poll(() => count(called, 'plugin:window|set_fullscreen')).toBe(2);
+});
+
+test('Ctrl+Alt with an arrow moves the picked rows of one’s own playlist', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
+  await opened(page, 'Placeholder own playlist');
+  await sendView(page, playing);
+  const rows = page.getByRole('main').locator('.track');
+  const titles = await rows.locator('.title').allTextContents();
+  await rows
+    .first()
+    .locator('.play-cover')
+    .click({ position: { x: 300, y: 12 } });
+
+  await page.keyboard.press('Control+Alt+ArrowDown');
+  await expect(rows.locator('.title')).toHaveText(titles.toReversed());
+  await expect.poll(() => count(called, 'playlist_move')).toBe(1);
+  // The key moved the row and did not mute.
+  expect(count(called, 'player_command')).toBe(0);
+
+  await page.keyboard.press('Control+Alt+ArrowUp');
+  await expect(rows.locator('.title')).toHaveText(titles);
+});

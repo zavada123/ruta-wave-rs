@@ -63,6 +63,8 @@ export function usePlayerShortcuts(
 ): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
+      // A list that moves its picked rows with these keys has had them already.
+      if (event.defaultPrevented) return;
       // Without a track these keys are left to the page.
       const view = store.snapshot().view;
       if ((view?.song ?? null) === null && store.snapshot().pending === null) return;

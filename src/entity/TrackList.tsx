@@ -50,10 +50,20 @@ export function TrackList({
     if (chosen.length > 0) onRemove?.(chosen.map(({ item }) => item));
   }
   const list = useRef<HTMLDivElement>(null);
+  /** Takes the picked rows one place up or down. */
+  function step(keys: readonly string[], up: boolean): void {
+    const chosen = shown.filter(({ key }) => keys.includes(key));
+    const places = chosen.flatMap(({ item }) => item.setVideoId ?? []);
+    const indexes = chosen.map(({ item }) => items.indexOf(item));
+    // In front of the row above the first, or of the second one below the last.
+    const at = up ? Math.min(...indexes) - 1 : Math.max(...indexes) + 2;
+    if (places.length === 0 || at < 0 || at > items.length) return;
+    reorder?.move(places, items[at]?.setVideoId ?? null);
+  }
   const selection = useListSelection(
     list,
     shown.map(({ key }) => key),
-    { remove: onRemove && take },
+    { remove: onRemove && take, move: reorder && step },
   );
   const picked = shown.filter(({ key }) => selection.isPicked(key)).map(({ item }) => item);
   /** A picked row takes the whole pick with it. */

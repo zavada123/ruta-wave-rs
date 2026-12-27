@@ -156,6 +156,22 @@ function QueueRow({
     store.command({ kind: 'jump', index, videoId: entry.videoId });
   }
   usePickedKey('Enter', picked, play);
+  // Ctrl+Alt with an arrow moves the picked row, as in the original.
+  useEffect(() => {
+    if (!picked || locked || entry.selected) return undefined;
+    function onMove(event: globalThis.KeyboardEvent): void {
+      if (!event.ctrlKey || !event.altKey || event.defaultPrevented) return;
+      const up = event.key === 'ArrowUp';
+      if (!up && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      if (up && index === 0) return;
+      store.move(index, entry.videoId, up ? index - 1 : index + 1);
+    }
+    window.addEventListener('keydown', onMove, true);
+    return () => {
+      window.removeEventListener('keydown', onMove, true);
+    };
+  });
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
     if (event.key !== 'Enter') return;
     event.preventDefault();

@@ -182,6 +182,7 @@ export function Row({
       data-key={selection?.key}
       data-density={rank === null ? density : 'numbered'}
       data-unavailable={!item.available}
+      data-current={state !== 'idle' || undefined}
       data-selected={selection?.selected === true}
       data-art={art}
       data-drop={drop.line ?? undefined}
