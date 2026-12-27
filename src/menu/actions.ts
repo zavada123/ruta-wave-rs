@@ -33,6 +33,8 @@ export type MenuAction =
   | 'removeFromQueue'
   | 'removeFromHistory'
   | 'removeFromPlaylist'
+  | 'deletePlaylist'
+  | 'removeOrDelete'
   | 'goToAlbum'
   | 'goToArtist'
   | 'like'
@@ -53,6 +55,8 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   removeFromQueue: 'Видалити з черги',
   removeFromHistory: 'Прибрати з історії',
   removeFromPlaylist: 'Видалити з плейлиста',
+  deletePlaylist: 'Видалити плейлист…',
+  removeOrDelete: 'Прибрати з бібліотеки або видалити…',
   goToAlbum: 'Перейти до альбому',
   goToArtist: 'Перейти до виконавця',
   like: 'Подобається',
@@ -128,6 +132,18 @@ function ofKind(subject: MenuSubject): MenuAction[] {
 }
 
 /**
+ * How a list of the side is let go: one's own is deleted, another's only leaves the library,
+ * and `either` says that it is not yet known which.
+ */
+export type Removal = 'delete' | 'remove' | 'either';
+
+const removalActions: Readonly<Record<Removal, MenuAction>> = {
+  delete: 'deletePlaylist',
+  remove: 'removeFromLibrary',
+  either: 'removeOrDelete',
+};
+
+/**
  * The actions of the original's menu for what and where this is, in its order. `kept` says
  * whether the library has it, and is `null` where it can be neither kept nor given up.
  */
@@ -135,6 +151,7 @@ export function actionsFor(
   subject: MenuSubject,
   link: string | null,
   kept: boolean | null = null,
+  removal: Removal | null = null,
 ): MenuAction[] {
   const result = ofKind(subject);
   if (kept !== null) result.push(kept ? 'removeFromLibrary' : 'saveToLibrary');
@@ -144,5 +161,6 @@ export function actionsFor(
     result.push('share');
   }
   if (subject.place === 'playerBar') result.push('openPlayer');
+  if (removal !== null) result.push(removalActions[removal]);
   return result;
 }

@@ -1,5 +1,12 @@
 import { History, Play, Plus, Shuffle } from 'lucide-react';
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactElement,
+} from 'react';
 
 import { commands, type Item, type LibraryPage, type LibrarySection } from '../bindings';
 import type { PageStore } from '../catalog/pageStore';
@@ -14,6 +21,7 @@ import { requestOfWatch } from '../player/items';
 import { usePlaylistPrompts } from '../playlists/context';
 import { useStored } from '../useStored';
 import { isLiked, likedBrowseId, likedMusic, likedPlaylistId, likedTitle } from './liked';
+import { stillListed } from './listed';
 import { localOrders, ordered, reorder } from './order';
 import { isLibrarySection, librarySectionInfo, librarySections } from './sections';
 import type { LibraryRequest } from './source';
@@ -143,11 +151,15 @@ function Contents({
   /** Whether there is nothing more to fetch. */
   readonly complete: boolean;
 }): ReactElement {
+  const { saves, deletions } = usePlaylistPrompts();
+  const kept = useSyncExternalStore(saves.subscribe, saves.snapshot);
+  const deleted = useSyncExternalStore(deletions.subscribe, deletions.snapshot);
+  const listed = stillListed(items, kept, deleted);
   // The liked songs stay first among the playlists, whatever the order.
   const all =
     section === 'playlists'
-      ? [likedMusic(items), ...items.filter((item) => !isLiked(item))]
-      : [...items];
+      ? [likedMusic(listed), ...listed.filter((item) => !isLiked(item))]
+      : listed;
   const shown = all.filter((item) => matches(item, filter));
   const nothing = shown.length === 0 && complete;
   const empty = all.length === 0 ? librarySectionInfo[section].empty : 'Нічого не знайдено';

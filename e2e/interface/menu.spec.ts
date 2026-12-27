@@ -415,6 +415,7 @@ test('a playlist at the side has a menu', async ({ page }) => {
     'Грати наступною',
     'Додати до черги',
     'Скопіювати посилання',
+    'Видалити з бібліотеки',
   ]);
   await item(page, 'Відтворити').click();
   await expect.poll(() => count(called, 'player_play')).toBe(1);

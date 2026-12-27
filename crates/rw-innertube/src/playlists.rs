@@ -29,6 +29,21 @@ impl Client {
             .ok_or(Error::Unreadable)
     }
 
+    /// Deletes a playlist the account made, for good.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for a list that cannot be edited.
+    pub async fn delete_playlist(
+        &self,
+        playlist: &PlaylistId,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let body = json!({ "playlistId": editable(playlist)? });
+        self.change("playlist/delete", body, credentials).await?;
+        Ok(())
+    }
+
     /// Puts tracks at the end of a playlist, leaving out those it already holds. Answers
     /// with the places it made: none when there was nothing new.
     ///

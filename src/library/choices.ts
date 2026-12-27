@@ -13,7 +13,7 @@ export class Choices {
   readonly #notices: Notices;
   readonly #send: (id: string, chosen: boolean) => Promise<ChangeReply>;
   /** Has the pages that list what was chosen ask again. */
-  readonly #changed: () => void;
+  readonly #changed: (id: string, chosen: boolean) => void;
   readonly #words: Words;
   #chosen: ReadonlyMap<string, boolean> = new Map();
   /** The latest request for each id: an older one that fails no longer matters. */
@@ -26,7 +26,7 @@ export class Choices {
   constructor(
     notices: Notices,
     send: (id: string, chosen: boolean) => Promise<ChangeReply>,
-    changed: () => void,
+    changed: (id: string, chosen: boolean) => void,
     words: Words,
   ) {
     this.#notices = notices;
@@ -64,7 +64,7 @@ export class Choices {
         return;
       }
       if (account !== this.#account) return;
-      this.#changed();
+      this.#changed(id, value);
       const taken = this.#words.taken?.(value);
       if (!said || taken === undefined || !current()) return;
       this.#notices.show(taken, {

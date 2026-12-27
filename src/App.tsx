@@ -18,6 +18,7 @@ import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
 import { Choices } from './library/choices';
 import { followingWords, keepingOf, keepingWords } from './library/saves';
+import { Ownership } from './playlists/ownership';
 import { librarySource, playlistsSource, sidebar as sidebarList } from './library/source';
 import { MenuHost } from './menu/MenuHost';
 import {
@@ -89,6 +90,21 @@ export function App(): ReactElement {
         keepingWords,
       ),
   );
+  const [deletions] = useState(
+    () =>
+      new Choices(
+        player.notices,
+        (playlistId) => commands.playlistDelete(playlistId),
+        (playlistId) => {
+          playlists.refresh(sidebarList);
+          libraries.clear();
+          // Its own page, if open, has nothing to show any more.
+          entities.lose({ browseId: `VL${playlistId}`, params: null });
+        },
+        { refused: 'Не вдалося оновити бібліотеку' },
+      ),
+  );
+  const [ownership] = useState(() => new Ownership());
   const [follows] = useState(
     () =>
       new Choices(
@@ -131,6 +147,8 @@ export function App(): ReactElement {
     edits.clear();
     saves.clear();
     follows.clear();
+    deletions.clear();
+    ownership.clear();
     player.ratings.clear();
     // What was waiting to be done was meant for the account that is gone.
     player.notices.drop();
@@ -148,6 +166,8 @@ export function App(): ReactElement {
     edits,
     saves,
     follows,
+    deletions,
+    ownership,
     player,
     tracks,
   ]);
@@ -190,6 +210,8 @@ export function App(): ReactElement {
           edits={edits}
           saves={saves}
           follows={follows}
+          deletions={deletions}
+          ownership={ownership}
         >
           <MenuHost
             signedIn={signedIn}

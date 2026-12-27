@@ -138,6 +138,15 @@ svg {
   background: color-mix(in srgb, var(--surface-inverse), #000 8%);
 }
 
+.pill.danger {
+  background: var(--accent);
+  color: #fff;
+}
+
+.pill.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent), #000 8%);
+}
+
 .search {
   display: flex;
   align-items: center;

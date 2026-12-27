@@ -51,6 +51,8 @@ export const commands = {
 	playlistRemove: (playlistId: PlaylistId, rows: PlaylistRow[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_remove", { playlistId, rows }, options),
 	/** Makes a playlist. */
 	playlistCreate: (draft: PlaylistDraft, options?: InvokeOptions) => __TAURI_INVOKE<CreateReply>("playlist_create", { draft }, options),
+	/** Deletes a playlist the account made. */
+	playlistDelete: (playlistId: PlaylistId, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_delete", { playlistId }, options),
 	/** Changes the order of a playlist's places. */
 	playlistMove: (playlistId: PlaylistId, moves: PlaylistMove[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_move", { playlistId, moves }, options),
 	/** Keeps an album, a playlist or a show in the library, or gives it up. */

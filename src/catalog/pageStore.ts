@@ -132,6 +132,12 @@ export class PageStore<R, D> {
     this.#set(key, { ...page, data: change(page.data), more });
   }
 
+  /** Says that a page asked for before is no longer there. */
+  lose(request: R): void {
+    const key = JSON.stringify(request);
+    if (this.#pages.has(key)) this.#set(key, { status: 'failed', reason: 'unavailable' });
+  }
+
   clear(): void {
     this.#pages = new Map();
     this.#notify();

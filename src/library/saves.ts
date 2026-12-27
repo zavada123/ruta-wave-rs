@@ -19,7 +19,7 @@ function unkeepable(browseId: string): boolean {
 }
 
 /** Lists the site makes, which are never the account's own: giving one up only unkeeps it. */
-function neverOwn(browseId: string): boolean {
+export function neverOwn(browseId: string): boolean {
   return browseId.startsWith('VLRDCLAK') || browseId.startsWith('VLOLAK5uy');
 }
 

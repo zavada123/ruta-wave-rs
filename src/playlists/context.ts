@@ -4,10 +4,26 @@ import type { PlaylistRow } from '../bindings';
 import type { Choices } from '../library/choices';
 import type { MenuAnchor } from '../menu/context';
 import type { ListView } from './edits';
+import type { Ownership } from './ownership';
+
+/** A list of the side, as deleting it or giving it up needs it. */
+export interface ListedPlaylist {
+  readonly browseId: string;
+  readonly playlistId: string;
+  readonly title: string;
+}
 
 export interface PlaylistPrompts {
   /** Offers the account's playlists to put tracks in. */
   readonly addTo: (videoIds: readonly string[], at: MenuAnchor) => void;
+  /**
+   * Deletes one's own list, after asking, or gives another's up; from the `key` that is asked
+   * about too.
+   */
+  readonly removeList: (list: ListedPlaylist, from: 'menu' | 'key') => void;
+  /** What was deleted, so that lists stop naming it. */
+  readonly deletions: Choices;
+  readonly ownership: Ownership;
   /** Takes a row out of one's own playlist; `successor` is the place that follows it. */
   readonly removeTrack: (
     playlistId: string,

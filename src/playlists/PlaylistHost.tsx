@@ -10,17 +10,21 @@ import {
 import type { PlaylistDraft } from '../bindings';
 import type { Choices } from '../library/choices';
 import { useOpen } from '../catalog/open';
+import { usePlayerStore } from '../player/context';
 import type { MenuAnchor } from '../menu/context';
 import { AccountPrompt } from '../shell/AccountPrompt';
+import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { AddToPlaylist } from './AddToPlaylist';
-import { PlaylistPromptsContext, type PlaylistPrompts } from './context';
+import { PlaylistPromptsContext, type ListedPlaylist, type PlaylistPrompts } from './context';
 import type { PlaylistEdits } from './edits';
 import { NewPlaylistDialog } from './NewPlaylistDialog';
+import type { Ownership } from './ownership';
 import type { SidebarStore } from './useSidebarPlaylists';
 
 type Asked =
   | { readonly kind: 'add'; readonly videoIds: readonly string[]; readonly at: MenuAnchor }
   | { readonly kind: 'create'; readonly videoIds: readonly string[] }
+  | { readonly kind: 'confirm'; readonly list: ListedPlaylist; readonly deletes: boolean }
   | { readonly kind: 'prompt'; readonly reason: string };
 
 /** Each one asked for is another: what an old one still reports does not reach the new. */
@@ -40,6 +44,8 @@ export function PlaylistHost({
   edits,
   saves,
   follows,
+  deletions,
+  ownership,
   children,
 }: {
   readonly signedIn: boolean;
@@ -48,9 +54,12 @@ export function PlaylistHost({
   readonly edits: PlaylistEdits;
   readonly saves: Choices;
   readonly follows: Choices;
+  readonly deletions: Choices;
+  readonly ownership: Ownership;
   readonly children: ReactNode;
 }): ReactElement {
   const open = useOpen();
+  const player = usePlayerStore();
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState(false);
   // What was open was about the account that is gone.
@@ -68,6 +77,15 @@ export function PlaylistHost({
       addTo(videoIds, at) {
         show(signedIn ? { kind: 'add', videoIds, at } : { kind: 'prompt', reason: signInToAdd });
       },
+      removeList(list, from) {
+        void ownership.resolve(list.browseId).then((owned) => {
+          if (owned === null) player.notify('Не вдалося оновити бібліотеку');
+          else if (owned || from === 'key') show({ kind: 'confirm', list, deletes: owned });
+          else saves.set(list.playlistId, false);
+        });
+      },
+      deletions,
+      ownership,
       removeTrack(playlistId, row, successor, view) {
         edits.remove(playlistId, row, successor, view);
       },
@@ -85,7 +103,7 @@ export function PlaylistHost({
       },
       follows,
     }),
-    [signedIn, edits, saves, follows, show],
+    [signedIn, edits, saves, follows, deletions, ownership, player, show],
   );
   const close = useCallback(() => {
     setShown(null);
@@ -141,6 +159,23 @@ export function PlaylistHost({
           videoIds={shown.videoIds}
           busy={busy}
           onCreate={make}
+          onClose={close}
+        />
+      )}
+      {shown?.kind === 'confirm' && (
+        <ConfirmDialog
+          key={shown.number}
+          title={shown.deletes ? 'Видалити цей плейлист?' : 'Прибрати цей плейлист із бібліотеки?'}
+          message={
+            shown.deletes
+              ? `«${shown.list.title}» буде видалено назавжди.`
+              : `«${shown.list.title}» буде прибрано з вашої бібліотеки. Ви зможете зберегти його знову пізніше.`
+          }
+          confirm={shown.deletes ? 'Видалити' : 'Прибрати'}
+          onConfirm={() => {
+            (shown.deletes ? deletions : saves).set(shown.list.playlistId, shown.deletes);
+            close();
+          }}
           onClose={close}
         />
       )}

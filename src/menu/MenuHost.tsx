@@ -1,12 +1,21 @@
-import { useCallback, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
+import { pageOf } from '../catalog/items';
 import { useOpen } from '../catalog/open';
 import type { Item } from '../bindings';
 import type { Keeping } from '../library/saves';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { signInToRate } from '../player/rating';
 import { useStartFound } from '../player/useStartFound';
-import { usePlaylistPrompts } from '../playlists/context';
+import { usePlaylistPrompts, type ListedPlaylist } from '../playlists/context';
+import { removable } from '../playlists/ownership';
 import { AccountPrompt } from '../shell/AccountPrompt';
 import {
   actionsFor,
@@ -20,6 +29,13 @@ import { MenuContext, type MenuAnchor, type OpenMenu } from './context';
 import { linkOf } from './links';
 import { Popup, type Choice } from './Popup';
 import { enqueueOf, playOf, radioOf, shuffleOf } from './requests';
+
+/** A list of the side as it can be let go, or `null` for one that cannot. */
+function sidebarList(item: Item): ListedPlaylist | null {
+  const browseId = pageOf(item)?.browseId;
+  if (browseId === undefined || !removable(browseId)) return null;
+  return { browseId, playlistId: browseId.replace(/^VL/, ''), title: item.title };
+}
 
 interface Shown {
   readonly subject: MenuSubject;
@@ -57,6 +73,16 @@ function ItemMenu({
   const { item } = subject;
   const link = linkOf(item);
   const kept = subject.place === 'plain' ? acts.keepingOf(item) : null;
+  const list = subject.place === 'sidebarPlaylist' ? sidebarList(item) : null;
+  const { ownership } = playlists;
+  useSyncExternalStore(ownership.subscribe, ownership.snapshot);
+  const owned = list === null ? null : ownership.of(list.browseId);
+  const removal = list === null ? null : owned === null ? 'either' : owned ? 'delete' : 'remove';
+  // Asked for as the menu opens, so that it soon says what it will do.
+  const browseId = list?.browseId;
+  useEffect(() => {
+    if (browseId !== undefined) void ownership.resolve(browseId);
+  }, [ownership, browseId]);
 
   function add(next: boolean): void {
     const failed = (): void => {
@@ -98,9 +124,14 @@ function ItemMenu({
       case 'addToQueue':
         add(false);
         break;
+      case 'deletePlaylist':
+      case 'removeOrDelete':
+        if (list !== null) playlists.removeList(list, 'menu');
+        break;
       case 'saveToLibrary':
       case 'removeFromLibrary':
-        if (kept !== null) {
+        if (list !== null) playlists.removeList(list, 'menu');
+        else if (kept !== null) {
           playlists.keep(kept.playlistId, action === 'saveToLibrary', { said: true });
         }
         break;
@@ -164,7 +195,7 @@ function ItemMenu({
   }
 
   const shareable = 'share' in navigator;
-  const choices = actionsFor(subject, link, kept?.saved ?? null)
+  const choices = actionsFor(subject, link, kept?.saved ?? null, removal)
     .filter((action) => action !== 'share' || shareable)
     .map(choiceOf);
 

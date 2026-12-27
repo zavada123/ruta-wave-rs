@@ -50,6 +50,18 @@ pub(crate) enum CreateReply {
     },
 }
 
+/// Deletes a playlist the account made.
+#[tauri::command]
+pub(crate) async fn playlist_delete(app: AppHandle, playlist_id: PlaylistId) -> ChangeReply {
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client.delete_playlist(&playlist_id, &session).await?)
+    }
+    .await;
+    outcome.into()
+}
+
 /// Puts tracks at the end of a playlist.
 #[tauri::command]
 pub(crate) async fn playlist_add(

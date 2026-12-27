@@ -95,3 +95,83 @@ test('another’s playlist keeps its tracks', async ({ page }) => {
   await page.keyboard.press('Delete');
   expect(count(called, 'playlist_remove')).toBe(0);
 });
+
+/** A list of the side by its title. */
+function listed(page: Page, title: string): Locator {
+  return page.locator('.sidebar').getByRole('button', { name: title });
+}
+
+function confirmation(page: Page): Locator {
+  return page.getByRole('dialog');
+}
+
+test('one’s own playlist is deleted after asking', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
+  await opened(page);
+  await listed(page, 'Placeholder playlist 1').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Видалити плейлист…' }).click();
+  await expect(confirmation(page)).toContainText('Видалити цей плейлист?');
+  await expect(confirmation(page)).toContainText(
+    '«Placeholder playlist 1» буде видалено назавжди.',
+  );
+
+  await confirmation(page).getByRole('button', { name: 'Скасувати' }).click();
+  await expect(confirmation(page)).toBeHidden();
+  expect(count(called, 'playlist_delete')).toBe(0);
+
+  await listed(page, 'Placeholder playlist 1').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Видалити плейлист…' }).click();
+  await confirmation(page).getByRole('button', { name: 'Видалити' }).click();
+  await expect(listed(page, 'Placeholder playlist 1')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Цей плейлист недоступний' })).toBeVisible();
+  expect(sent(called, 'playlist_delete')).toMatchObject([{ playlistId: expect.any(String) }]);
+});
+
+test('another’s playlist is given up without asking', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await listed(page, 'Placeholder playlist 2').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Видалити з бібліотеки' }).click();
+  await expect(confirmation(page)).toHaveCount(0);
+  await expect(listed(page, 'Placeholder playlist 2')).toHaveCount(0);
+  expect(sent(called, 'set_saved')).toMatchObject([{ saved: false }]);
+  expect(count(called, 'playlist_delete')).toBe(0);
+});
+
+test('the Delete key asks before giving a list up', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await listed(page, 'Placeholder playlist 2').click();
+  await page.keyboard.press('Delete');
+  await expect(confirmation(page)).toContainText('Прибрати цей плейлист із бібліотеки?');
+  await confirmation(page).getByRole('button', { name: 'Прибрати' }).click();
+  await expect(listed(page, 'Placeholder playlist 2')).toHaveCount(0);
+  expect(count(called, 'set_saved')).toBe(1);
+});
+
+test('the Delete key is left to a picked track', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
+  await opened(page);
+  await pickFirst(page);
+  await page.keyboard.press('Delete');
+  await expect.poll(() => count(called, 'playlist_remove')).toBe(1);
+  await expect(confirmation(page)).toHaveCount(0);
+});
+
+test('a playlist that could not be deleted comes back', async ({ page }) => {
+  await mockApp(page, { session: signedIn, ownPlaylist: true, deletionFailure: 'network' });
+  await opened(page);
+  await listed(page, 'Placeholder playlist 1').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Видалити плейлист…' }).click();
+  await confirmation(page).getByRole('button', { name: 'Видалити' }).click();
+  await expect(toast(page)).toContainText('Не вдалося оновити бібліотеку');
+  await expect(listed(page, 'Placeholder playlist 1')).toBeVisible();
+});
+
+test('the liked songs can be neither deleted nor given up', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await listed(page, 'Вподобана музика').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Грати наступною' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /бібліотеки|плейлист…/ })).toHaveCount(0);
+});
