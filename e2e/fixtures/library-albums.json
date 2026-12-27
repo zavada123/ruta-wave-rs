@@ -1,0 +1,71 @@
+{
+  "sorts": [],
+  "items": [
+    {
+      "target": {
+        "kind": "album",
+        "page": {
+          "browseId": "MPREb_E7NpKw54NIT",
+          "params": "ggMrGilPTEFLNXV5X204WWFuX01TQWlhX1pZbVpwbDZ4bTFBSU5EZzhMRjFOSQ%3D%3D"
+        },
+        "playlistId": "OLAK5uy_m8Yan_MSAia_ZYmZpl6xm1AINDg8LF1NI"
+      },
+      "title": "KID A MNESIA",
+      "subtitle": "2021",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/xKX7vViVFA060KCM-JtJSpGBI3o-pt45fL1Nrl1WaOr0GVfdlcEeDyyAKnHF3-Urh0T36n0bx50_Woc=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "album",
+        "page": {
+          "browseId": "MPREb_YtIbyjkuDJN",
+          "params": "ggMrGilPTEFLNXV5X21YYk5YbGM5b25ycDZSYjZYblgybm9YRTBraGFUMUE4RQ%3D%3D"
+        },
+        "playlistId": "OLAK5uy_mXbNXlc9onrp6Rb6XnX2noXE0khaT1A8E"
+      },
+      "title": "In Rainbows (Disk 2)",
+      "subtitle": "2016",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/34czD9R-iLgQ4CXS2HUjYdz-V9CKptCleqLOP3oRpC0iadmlI3vY92rlgoRdnC96QusnHR0vdr-fgZgT-A=w544-h544-l90-rj",
+      "explicit": true,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "podcast",
+        "page": {
+          "browseId": "MPSPplaceholder0000000000000000",
+          "params": null
+        }
+      },
+      "title": "Placeholder show",
+      "subtitle": "Podcast",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/nmK0aWgXRCFxcOT3_LvKBiLRsZBEuD5A2MA_RZQnFI0Mr_iOvPbLEOWNx3Wvxfg_4OXDSRX7n3eT744=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    }
+  ],
+  "continuation": null
+}

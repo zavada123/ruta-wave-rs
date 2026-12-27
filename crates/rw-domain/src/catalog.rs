@@ -685,6 +685,46 @@ pub struct Suggestions {
     pub items: Vec<Item>,
 }
 
+/// A part of the signed-in person's library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LibrarySection {
+    /// Their playlists and the ones they saved.
+    Playlists,
+    /// The songs they liked.
+    Songs,
+    /// The albums they saved.
+    Albums,
+    /// The artists whose songs they keep.
+    Artists,
+    /// The artists they subscribe to.
+    Subscriptions,
+}
+
+/// An order the site can list a part of the library in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LibrarySort {
+    /// What the site calls it.
+    pub title: String,
+    /// What asks for it.
+    pub token: Token,
+    /// Whether this is the order shown.
+    pub selected: bool,
+}
+
+/// A part of the library, or the next rows of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryPage {
+    /// The orders the site offers; empty when it offers none.
+    pub sorts: Vec<LibrarySort>,
+    /// What is in it.
+    pub items: Vec<Item>,
+    /// Where to go on.
+    pub continuation: Option<Token>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

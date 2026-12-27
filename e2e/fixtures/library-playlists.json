@@ -1,0 +1,66 @@
+{
+  "sorts": [
+    {
+      "title": "Recently saved",
+      "token": "PLACEHOLDER_SORT_0",
+      "selected": true
+    },
+    {
+      "title": "A to Z",
+      "token": "PLACEHOLDER_SORT_1",
+      "selected": false
+    },
+    {
+      "title": "Z to A",
+      "token": "PLACEHOLDER_SORT_2",
+      "selected": false
+    }
+  ],
+  "items": [
+    {
+      "target": {
+        "kind": "playlist",
+        "page": {
+          "browseId": "VLLM",
+          "params": null
+        },
+        "playlistId": null
+      },
+      "title": "Liked music",
+      "subtitle": "Auto playlist",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/nmK0aWgXRCFxcOT3_LvKBiLRsZBEuD5A2MA_RZQnFI0Mr_iOvPbLEOWNx3Wvxfg_4OXDSRX7n3eT744=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "playlist",
+        "page": {
+          "browseId": "VLRDCLAK5uy_kdll4VQA1E4TR6VBzFaosv7YC4bKjuqSk",
+          "params": null
+        },
+        "playlistId": "RDCLAK5uy_kdll4VQA1E4TR6VBzFaosv7YC4bKjuqSk"
+      },
+      "title": "Presenting Radiohead",
+      "subtitle": "Playlist • YouTube Music",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/nmK0aWgXRCFxcOT3_LvKBiLRsZBEuD5A2MA_RZQnFI0Mr_iOvPbLEOWNx3Wvxfg_4OXDSRX7n3eT744=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    }
+  ],
+  "continuation": "PLACEHOLDER_CONTINUATION_1"
+}

@@ -1,0 +1,157 @@
+//! The signed-in person's playlists and library.
+
+use rw_domain::artwork::image_url;
+use rw_domain::catalog::{BrowseTarget, Item, LibraryPage, LibrarySort, Target, Token};
+use serde_json::Value;
+
+use crate::items::item;
+use crate::json::{list, string, text_at};
+use crate::page::{continuation, section_list};
+
+/// Lists the site keeps by itself that hold only episodes, which have no page of songs here.
+const EPISODE_LISTS: [&str; 2] = ["VLSE", "VLRDPN"];
+
+/// The playlists of the site's own side menu, in its order. A guest has none.
+pub(crate) fn guide(answer: &Value) -> Vec<Item> {
+    let mut entries = Vec::new();
+    collect(answer, &mut entries);
+    entries.into_iter().filter_map(playlist).collect()
+}
+
+/// Every side menu entry, however deep its section is folded.
+fn collect<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
+    match node {
+        Value::Object(fields) => {
+            for (name, value) in fields {
+                if name == "guideEntryRenderer" {
+                    entries.push(value);
+                } else {
+                    collect(value, entries);
+                }
+            }
+        }
+        Value::Array(values) => {
+            for value in values {
+                collect(value, entries);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The entry as a playlist card, or `None` for an entry that leads elsewhere.
+fn playlist(entry: &Value) -> Option<Item> {
+    let browse_id = string(entry, "/navigationEndpoint/browseEndpoint/browseId")?;
+    let playlist_id = browse_id.strip_prefix("VL")?;
+    if EPISODE_LISTS.contains(&browse_id) {
+        return None;
+    }
+    Some(Item {
+        target: Target::Playlist {
+            page: BrowseTarget {
+                browse_id: browse_id.parse().ok()?,
+                params: None,
+            },
+            playlist_id: playlist_id.parse().ok(),
+        },
+        title: text_at(entry, "/formattedTitle")?,
+        // The owner, where the site names one.
+        subtitle: text_at(entry, "/formattedSubtitle"),
+        artists: Vec::new(),
+        album: None,
+        thumbnail: list(entry, "/thumbnail/thumbnails")
+            .last()
+            .and_then(|size| string(size, "/url"))
+            .and_then(image_url),
+        explicit: false,
+        duration: None,
+        rank: None,
+        stripe: None,
+        available: true,
+        description: None,
+        played: None,
+    })
+}
+
+/// Cards and rows of music. Buttons such as "New playlist" lead nowhere the app knows, and
+/// episodes are not songs to like or queue.
+fn entries(rows: &[Value]) -> Vec<Item> {
+    rows.iter()
+        .filter_map(item)
+        .filter(|item| match &item.target {
+            Target::Episode { .. } | Target::Link { .. } => false,
+            Target::Playlist { page, .. } => !EPISODE_LISTS.contains(&page.browse_id.as_str()),
+            _ => true,
+        })
+        .collect()
+}
+
+/// A part of the library, or the same part again in another order.
+pub(crate) fn library(answer: &Value) -> Option<LibraryPage> {
+    let sections = section_list(answer)?;
+    let container = list(sections, "/contents").iter().find_map(|block| {
+        let inner = block
+            .pointer("/itemSectionRenderer/contents/0")
+            .unwrap_or(block);
+        inner
+            .get("gridRenderer")
+            .map(|grid| (grid, list(grid, "/items")))
+            .or_else(|| {
+                let shelf = inner.get("musicShelfRenderer")?;
+                Some((shelf, list(shelf, "/contents")))
+            })
+    });
+    Some(LibraryPage {
+        sorts: sorts(sections),
+        items: container.map_or_else(Vec::new, |(_, rows)| entries(rows)),
+        continuation: container.and_then(|(node, _)| continuation(node)),
+    })
+}
+
+/// The next rows of a part of the library.
+pub(crate) fn more(answer: &Value) -> Option<LibraryPage> {
+    let (node, rows) = answer
+        .pointer("/continuationContents/gridContinuation")
+        .map(|grid| (grid, list(grid, "/items")))
+        .or_else(|| {
+            let shelf = answer.pointer("/continuationContents/musicShelfContinuation")?;
+            Some((shelf, list(shelf, "/contents")))
+        })?;
+    Some(LibraryPage {
+        sorts: Vec::new(),
+        items: entries(rows),
+        continuation: continuation(node),
+    })
+}
+
+/// The orders in the sort button above the list.
+fn sorts(sections: &Value) -> Vec<LibrarySort> {
+    list(sections, "/header/musicSideAlignedItemRenderer/endItems")
+        .iter()
+        .filter_map(|end| end.get("musicSortFilterButtonRenderer"))
+        .flat_map(|button| {
+            let current = text_at(button, "/title");
+            list(button, "/menu/musicMultiSelectMenuRenderer/options")
+                .iter()
+                .filter_map(move |option| {
+                    let entry = option.get("musicMultiSelectMenuItemRenderer")?;
+                    let title = text_at(entry, "/title")?;
+                    let token: Token = list(entry, "/selectedCommand/commandExecutorCommand/commands")
+                        .iter()
+                        .find_map(|command| {
+                            string(
+                                command,
+                                "/browseSectionListReloadEndpoint/continuation/reloadContinuationData/continuation",
+                            )
+                        })?
+                        .parse()
+                        .ok()?;
+                    Some(LibrarySort {
+                        selected: current.as_ref() == Some(&title),
+                        title,
+                        token,
+                    })
+                })
+        })
+        .collect()
+}

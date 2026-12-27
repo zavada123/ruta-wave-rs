@@ -1,0 +1,68 @@
+[
+  {
+    "target": {
+      "kind": "playlist",
+      "page": {
+        "browseId": "VLLM",
+        "params": null
+      },
+      "playlistId": "LM"
+    },
+    "title": "Liked music",
+    "subtitle": null,
+    "artists": [],
+    "album": null,
+    "thumbnail": "https://yt3.googleusercontent.com/placeholder=s48",
+    "explicit": false,
+    "duration": null,
+    "rank": null,
+    "stripe": null,
+    "available": true,
+    "description": null,
+    "played": null
+  },
+  {
+    "target": {
+      "kind": "playlist",
+      "page": {
+        "browseId": "VLPLplaceholder0000000000000000000001",
+        "params": null
+      },
+      "playlistId": "PLplaceholder0000000000000000000001"
+    },
+    "title": "Placeholder playlist 1",
+    "subtitle": null,
+    "artists": [],
+    "album": null,
+    "thumbnail": "https://yt3.googleusercontent.com/placeholder=s48",
+    "explicit": false,
+    "duration": null,
+    "rank": null,
+    "stripe": null,
+    "available": true,
+    "description": null,
+    "played": null
+  },
+  {
+    "target": {
+      "kind": "playlist",
+      "page": {
+        "browseId": "VLPLplaceholder0000000000000000000002",
+        "params": null
+      },
+      "playlistId": "PLplaceholder0000000000000000000002"
+    },
+    "title": "Placeholder playlist 2",
+    "subtitle": null,
+    "artists": [],
+    "album": null,
+    "thumbnail": "https://yt3.googleusercontent.com/placeholder=s48",
+    "explicit": false,
+    "duration": null,
+    "rank": null,
+    "stripe": null,
+    "available": true,
+    "description": null,
+    "played": null
+  }
+]

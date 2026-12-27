@@ -1,11 +1,11 @@
 //! Browsing and searching, as the signed-in person or as a guest.
 
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, ListPart, Lyrics, Page, Query, Related, SearchPage,
-    Suggestions, Token, TrackDetails,
+    BrowseTarget, CountryCode, Entity, Item, LibraryPage, LibrarySection, ListPart, Lyrics, Page,
+    Query, Related, SearchPage, Suggestions, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
-use rw_innertube::{Client, Error};
+use rw_innertube::{Client, Credentials, Error};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -131,6 +131,38 @@ pub(crate) enum ListReply {
     },
 }
 
+/// The playlists at the side of the window, or why they are not known.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum PlaylistsReply {
+    /// They are.
+    Loaded {
+        /// In the site's order.
+        playlists: Vec<Item>,
+    },
+    /// They are not.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// A part of the library, or why it cannot be shown.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum LibraryReply {
+    /// The part.
+    Loaded {
+        /// What it holds.
+        page: Box<LibraryPage>,
+    },
+    /// Nothing.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
 /// What surrounds a track on the player page, or why it is not known.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -246,6 +278,26 @@ impl From<Result<Related, Failure>> for RelatedReply {
         match outcome {
             Ok(related) => Self::Loaded {
                 related: Box::new(related),
+            },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<Vec<Item>, Failure>> for PlaylistsReply {
+    fn from(outcome: Result<Vec<Item>, Failure>) -> Self {
+        match outcome {
+            Ok(playlists) => Self::Loaded { playlists },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<LibraryPage, Failure>> for LibraryReply {
+    fn from(outcome: Result<LibraryPage, Failure>) -> Self {
+        match outcome {
+            Ok(page) => Self::Loaded {
+                page: Box::new(page),
             },
             Err(reason) => Self::Failed { reason },
         }
@@ -376,19 +428,6 @@ pub(crate) async fn search_more(app: AppHandle, token: Token) -> SearchReply {
     .into()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn takes_the_region_out_of_a_locale() {
-        assert_eq!(region_of("uk-UA").as_deref(), Some("UA"));
-        assert_eq!(region_of("en_US.UTF-8").as_deref(), Some("US"));
-        assert_eq!(region_of("zh-Hant-TW").as_deref(), Some("TW"));
-        assert_eq!(region_of("uk"), None);
-    }
-}
-
 /// What surrounds a track of the queue it plays in.
 #[tauri::command]
 pub(crate) async fn track_details(
@@ -452,14 +491,72 @@ pub(crate) async fn suggestions(app: AppHandle, input: Option<Query>) -> Suggest
 pub(crate) async fn forget_search(app: AppHandle, token: Token) -> ChangeReply {
     let client = app.state::<Client>();
     let outcome: Result<(), Failure> = async {
-        let session = auth::credentials(&app)
-            .map_err(|_cause| Failure::Unexpected)?
-            .ok_or(Failure::SessionEnded)?;
+        let session = session(&app)?;
         Ok(client.forget_search(&token, &session).await?)
     }
     .await;
     match outcome {
         Ok(()) => ChangeReply::Done,
         Err(reason) => ChangeReply::Failed { reason },
+    }
+}
+
+/// The stored session; the library is nothing without one.
+fn session(app: &AppHandle) -> Result<Credentials, Failure> {
+    auth::credentials(app)
+        .map_err(|_cause| Failure::Unexpected)?
+        .ok_or(Failure::SessionEnded)
+}
+
+/// The playlists for the side of the window.
+#[tauri::command]
+pub(crate) async fn sidebar_playlists(app: AppHandle) -> PlaylistsReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.sidebar_playlists(&session).await?)
+    }
+    .await
+    .into()
+}
+
+/// A part of the library; `sort` asks for one of the orders it offers.
+#[tauri::command]
+pub(crate) async fn library(
+    app: AppHandle,
+    section: LibrarySection,
+    sort: Option<Token>,
+) -> LibraryReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.library(section, sort.as_ref(), &session).await?)
+    }
+    .await
+    .into()
+}
+
+/// The next rows of a part of the library.
+#[tauri::command]
+pub(crate) async fn library_more(app: AppHandle, token: Token) -> LibraryReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.library_more(&token, &session).await?)
+    }
+    .await
+    .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_the_region_out_of_a_locale() {
+        assert_eq!(region_of("uk-UA").as_deref(), Some("UA"));
+        assert_eq!(region_of("en_US.UTF-8").as_deref(), Some("US"));
+        assert_eq!(region_of("zh-Hant-TW").as_deref(), Some("TW"));
+        assert_eq!(region_of("uk"), None);
     }
 }

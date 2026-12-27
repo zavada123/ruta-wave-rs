@@ -7,8 +7,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, EntityKind, ListPart, Lyrics, Page, Query, Related,
-    SearchPage, Suggestions, Token, TrackDetails,
+    BrowseTarget, CountryCode, Entity, EntityKind, Item, LibraryPage, LibrarySection, ListPart,
+    Lyrics, Page, Query, Related, SearchPage, Suggestions, Target, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use sha1::{Digest, Sha1};
 use tokio::sync::OnceCell;
 
 use crate::next::{self, Words};
-use crate::{entity, page, search};
+use crate::{entity, library, page, search};
 
 const SITE: &str = "https://music.youtube.com";
 const CHARTS: &str = "FEmusic_charts";
@@ -400,6 +400,62 @@ impl Client {
         next::related(&answer).ok_or(Error::Unreadable)
     }
 
+    /// The playlists for the side of the window. Without a side menu of its own the account
+    /// still has them in its library.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn sidebar_playlists(&self, credentials: &Credentials) -> Result<Vec<Item>, Error> {
+        let answer = self.post("guide", json!({}), Some(credentials)).await?;
+        let playlists = library::guide(&answer);
+        if !playlists.is_empty() {
+            return Ok(playlists);
+        }
+        let page = self
+            .library(LibrarySection::Playlists, None, credentials)
+            .await?;
+        Ok(page
+            .items
+            .into_iter()
+            .filter(|item| matches!(item.target, Target::Playlist { .. }))
+            .collect())
+    }
+
+    /// A part of the library; `sort` asks for one of the orders it offers.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn library(
+        &self,
+        section: LibrarySection,
+        sort: Option<&Token>,
+        credentials: &Credentials,
+    ) -> Result<LibraryPage, Error> {
+        let body = match sort {
+            Some(token) => json!({ "continuation": token.as_str() }),
+            None => json!({ "browseId": section_id(section) }),
+        };
+        let answer = self.post("browse", body, Some(credentials)).await?;
+        library::library(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The next rows of a part of the library.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn library_more(
+        &self,
+        token: &Token,
+        credentials: &Credentials,
+    ) -> Result<LibraryPage, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("browse", body, Some(credentials)).await?;
+        library::more(&answer).ok_or(Error::Unreadable)
+    }
+
     /// Forgets the guest identity, so nothing of one session follows into the next.
     pub fn forget(&self) {
         *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = None;
@@ -513,6 +569,17 @@ impl Client {
             return;
         };
         *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = Some(visitor.to_owned());
+    }
+}
+
+/// The page behind a part of the library.
+const fn section_id(section: LibrarySection) -> &'static str {
+    match section {
+        LibrarySection::Playlists => "FEmusic_liked_playlists",
+        LibrarySection::Songs => "FEmusic_liked_videos",
+        LibrarySection::Albums => "FEmusic_liked_albums",
+        LibrarySection::Artists => "FEmusic_library_corpus_track_artists",
+        LibrarySection::Subscriptions => "FEmusic_library_corpus_artists",
     }
 }
 

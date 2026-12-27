@@ -3,7 +3,15 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test } from 'vitest';
 
 import { App } from './App';
-import type { Page, PageReply, SearchPage, SearchReply, Session, SignInReply } from './bindings';
+import type {
+  Page,
+  PageReply,
+  PlaylistsReply,
+  SearchPage,
+  SearchReply,
+  Session,
+  SignInReply,
+} from './bindings';
 
 const emptyPage: Page = { chips: [], shelves: [], countries: [] };
 const explore: Page = {
@@ -52,6 +60,8 @@ function mockApp(replies: Replies = {}): string[] {
         return { kind: 'loaded', page: nothingFound } satisfies SearchReply;
       case 'player_subscribe':
         return undefined;
+      case 'sidebar_playlists':
+        return { kind: 'loaded', playlists: [] } satisfies PlaylistsReply;
       default:
         throw new Error(`unexpected command ${command}`);
     }

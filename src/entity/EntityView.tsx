@@ -10,6 +10,7 @@ import { usePage } from '../catalog/usePage';
 import { requestOfWatch } from '../player/items';
 import { ArtistView } from './ArtistView';
 import { EpisodeRow } from './EpisodeRow';
+import { FilterField } from './FilterField';
 import { Header, type PagePlayback } from './Header';
 import { shareUrl } from './links';
 import type { EntityData } from './source';
@@ -52,34 +53,6 @@ function Shelves({ shelves }: { readonly shelves: readonly Shelf[] }): ReactElem
         );
       })}
     </>
-  );
-}
-
-function FilterField({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}): ReactElement {
-  return (
-    <input
-      type="search"
-      className="filter"
-      placeholder="Фільтр"
-      aria-label="Фільтр"
-      autoComplete="off"
-      spellCheck={false}
-      value={value}
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || value === '') return;
-        event.stopPropagation();
-        onChange('');
-      }}
-    />
   );
 }
 

@@ -6,6 +6,7 @@ mod client;
 mod entity;
 mod items;
 mod json;
+mod library;
 mod next;
 mod page;
 mod search;

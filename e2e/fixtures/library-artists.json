@@ -1,0 +1,69 @@
+{
+  "sorts": [
+    {
+      "title": "Recently saved",
+      "token": "PLACEHOLDER_SORT_0",
+      "selected": false
+    },
+    {
+      "title": "A to Z",
+      "token": "PLACEHOLDER_SORT_1",
+      "selected": false
+    },
+    {
+      "title": "Z to A",
+      "token": "PLACEHOLDER_SORT_2",
+      "selected": false
+    },
+    {
+      "title": "Most songs",
+      "token": "PLACEHOLDER_SORT_3",
+      "selected": true
+    }
+  ],
+  "items": [
+    {
+      "target": {
+        "kind": "artist",
+        "page": {
+          "browseId": "UCplaceholder0000000000001",
+          "params": null
+        }
+      },
+      "title": "Placeholder artist 1",
+      "subtitle": "1 song",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/nmK0aWgXRCFxcOT3_LvKBiLRsZBEuD5A2MA_RZQnFI0Mr_iOvPbLEOWNx3Wvxfg_4OXDSRX7n3eT744=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "artist",
+        "page": {
+          "browseId": "UCplaceholder0000000000002",
+          "params": null
+        }
+      },
+      "title": "Placeholder artist 2",
+      "subtitle": "2 songs",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/nmK0aWgXRCFxcOT3_LvKBiLRsZBEuD5A2MA_RZQnFI0Mr_iOvPbLEOWNx3Wvxfg_4OXDSRX7n3eT744=w544-h544-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    }
+  ],
+  "continuation": null
+}

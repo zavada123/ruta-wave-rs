@@ -15,7 +15,7 @@ use rw_domain::catalog::{
 use serde_json::Value;
 
 use crate::next::{self, Words};
-use crate::{entity, page, search};
+use crate::{entity, library, page, search};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -702,4 +702,134 @@ fn export_what_surrounds_a_search_and_a_track_for_the_interface_tests() {
         "related",
         serde_json::to_string_pretty(&next::related(&answer(related)).unwrap()).unwrap(),
     );
+}
+
+fn titles(items: &[Item]) -> Vec<&str> {
+    items.iter().map(|item| item.title.as_str()).collect()
+}
+
+#[test]
+fn the_side_menu_lists_playlists_and_nothing_else() {
+    let listed = library::guide(&answer(include_str!("../tests/fixtures/guide.json")));
+    assert_eq!(
+        titles(&listed),
+        [
+            "Liked music",
+            "Placeholder playlist 1",
+            "Placeholder playlist 2"
+        ]
+    );
+    assert!(listed.iter().all(|item| item.thumbnail.is_some()));
+    assert!(matches!(
+        &listed[0].target,
+        Target::Playlist { page, playlist_id: Some(id) }
+            if page.browse_id.as_str() == "VLLM" && id.as_str() == "LM"
+    ));
+    let guest = include_str!("../tests/fixtures/guide-guest.json");
+    assert!(library::guide(&answer(guest)).is_empty());
+}
+
+#[test]
+fn a_library_part_has_its_rows_without_the_buttons_between_them() {
+    let playlists = library::library(&answer(include_str!(
+        "../tests/fixtures/library-playlists.json"
+    )))
+    .unwrap();
+    // The "New playlist" card is a button of the site, not a playlist.
+    assert_eq!(
+        titles(&playlists.items),
+        ["Liked music", "Presenting Radiohead"]
+    );
+    assert!(playlists.continuation.is_some());
+    let orders: Vec<(&str, bool)> = playlists
+        .sorts
+        .iter()
+        .map(|sort| (sort.title.as_str(), sort.selected))
+        .collect();
+    assert_eq!(
+        orders,
+        [
+            ("Recently saved", true),
+            ("A to Z", false),
+            ("Z to A", false)
+        ]
+    );
+
+    let songs = library::library(&answer(include_str!(
+        "../tests/fixtures/library-songs.json"
+    )))
+    .unwrap();
+    assert_eq!(songs.items.len(), 2);
+    assert!(
+        songs
+            .items
+            .iter()
+            .all(|item| matches!(item.target, Target::Song { .. }) && item.duration.is_some())
+    );
+
+    for artists in [
+        include_str!("../tests/fixtures/library-artists.json"),
+        include_str!("../tests/fixtures/library-subscriptions.json"),
+    ] {
+        let page = library::library(&answer(artists)).unwrap();
+        assert!(!page.items.is_empty());
+        // A library artist opens the public artist page.
+        assert!(page.items.iter().all(|item| matches!(
+            &item.target,
+            Target::Artist { page } if page.browse_id.as_str().starts_with("UC")
+        )));
+    }
+
+    let albums = library::library(&answer(include_str!(
+        "../tests/fixtures/library-albums.json"
+    )))
+    .unwrap();
+    assert!(titles(&albums.items).contains(&"KID A MNESIA"));
+}
+
+#[test]
+fn a_library_part_goes_on_and_can_be_listed_in_another_order() {
+    let next = library::more(&answer(include_str!(
+        "../tests/fixtures/library-continuation.json"
+    )))
+    .unwrap();
+    assert_eq!(titles(&next.items), ["Presenting Radiohead"]);
+    assert!(next.sorts.is_empty());
+
+    let reordered = library::library(&answer(include_str!(
+        "../tests/fixtures/library-reload.json"
+    )))
+    .unwrap();
+    assert_eq!(titles(&reordered.items), ["Presenting Radiohead"]);
+}
+
+#[test]
+fn export_the_library_for_the_interface_tests() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures");
+    let write = |name: &str, json: String| {
+        fs::write(folder.join(format!("{name}.json")), json + "\n").unwrap();
+    };
+    let listed = library::guide(&answer(include_str!("../tests/fixtures/guide.json")));
+    write("sidebar", serde_json::to_string_pretty(&listed).unwrap());
+    for (name, text) in [
+        (
+            "library-playlists",
+            include_str!("../tests/fixtures/library-playlists.json"),
+        ),
+        (
+            "library-songs",
+            include_str!("../tests/fixtures/library-songs.json"),
+        ),
+        (
+            "library-albums",
+            include_str!("../tests/fixtures/library-albums.json"),
+        ),
+        (
+            "library-artists",
+            include_str!("../tests/fixtures/library-artists.json"),
+        ),
+    ] {
+        let page = library::library(&answer(text)).unwrap();
+        write(name, serde_json::to_string_pretty(&page).unwrap());
+    }
 }

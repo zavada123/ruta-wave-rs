@@ -2,16 +2,23 @@ import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { sectionInfo, sections, type Section } from '../sections';
+import { Playlists, type PlaylistStore } from './Playlists';
 
 interface Props {
   /** `null` while a page that belongs to no section, such as search, is shown. */
   readonly selected: Section | null;
+  /** `false` until it is known whether someone is signed in. */
+  readonly ready: boolean;
   readonly signedIn: boolean;
+  readonly playlists: PlaylistStore;
+  /** The playlist on screen. */
+  readonly openedPlaylist: string | null;
   readonly onSelect: (section: Section) => void;
   readonly onSignIn: () => void;
 }
 
-export function Sidebar({ selected, signedIn, onSelect, onSignIn }: Props): ReactElement {
+export function Sidebar(props: Props): ReactElement {
+  const { selected, ready, signedIn, onSelect, onSignIn } = props;
   return (
     <aside className="sidebar">
       <nav aria-label="Розділи">
@@ -44,8 +51,8 @@ export function Sidebar({ selected, signedIn, onSelect, onSignIn }: Props): Reac
         Новий плейлист
       </button>
       {signedIn ? (
-        <p className="card">Список плейлистів ще в роботі.</p>
-      ) : (
+        <Playlists store={props.playlists} selected={props.openedPlaylist} />
+      ) : !ready ? null : (
         <>
           <div className="card">
             <p>Увійдіть, щоб створювати й зберігати плейлисти та бачити свою бібліотеку.</p>

@@ -6,6 +6,8 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import type {
   Entity,
   Failure,
+  Item,
+  LibraryPage,
   ListPart,
   Lyrics,
   Page as Catalogue,
@@ -114,6 +116,33 @@ export function relatedFixture(): Related {
   return value;
 }
 
+function isLibrary(value: unknown): value is LibraryPage {
+  return typeof value === 'object' && value !== null && 'sorts' in value;
+}
+
+export function libraryFixture(name: 'playlists' | 'songs' | 'albums' | 'artists'): LibraryPage {
+  const value = fixture(`library-${name}`);
+  if (!isLibrary(value)) throw new Error(`${name} is not a part of the library`);
+  return value;
+}
+
+export function sidebarFixture(): Item[] {
+  const value = fixture('sidebar');
+  const listed = (items: unknown): items is Item[] => Array.isArray(items);
+  if (!listed(value)) throw new Error('sidebar is not a list');
+  return value;
+}
+
+/** A part of the library; an asked-for order comes back as the same rows the other way round. */
+function libraryReply(args: string): LibraryPage {
+  const name = (['songs', 'albums', 'artists', 'playlists'] as const).find((section) =>
+    args.includes(`"section":"${section}"`),
+  );
+  // Subscriptions are artists too.
+  const page = libraryFixture(name ?? 'artists');
+  return args.includes('"sort":null') ? page : { ...page, items: page.items.toReversed() };
+}
+
 /** The page of its own that matches the identifier's prefix. */
 function entityFor(args: string): Entity {
   for (const [prefix, name] of [
@@ -149,6 +178,10 @@ interface Options {
   readonly details?: TrackDetails;
   readonly lyrics?: Lyrics;
   readonly related?: Related;
+  /** Fails this many requests for the library before answering. */
+  readonly libraryFailures?: { count: number };
+  /** Fails this many requests for the side list before answering. */
+  readonly sidebarFailures?: { count: number };
   /** Fails the request to forget a past search. */
   readonly forgetFailure?: Failure;
   /** Fails this many requests of the player page's tabs before answering. */
@@ -234,6 +267,22 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.forgetFailure === undefined
             ? { kind: 'done' }
             : { kind: 'failed', reason: options.forgetFailure };
+        case 'sidebar_playlists':
+          if (options.sidebarFailures !== undefined && options.sidebarFailures.count > 0) {
+            options.sidebarFailures.count -= 1;
+            return { kind: 'failed', reason: 'network' };
+          }
+          return { kind: 'loaded', playlists: sidebarFixture() };
+        case 'library':
+          if (options.libraryFailures !== undefined && options.libraryFailures.count > 0) {
+            options.libraryFailures.count -= 1;
+            return { kind: 'failed', reason: 'network' };
+          }
+          return { kind: 'loaded', page: libraryReply(args) };
+        case 'library_more': {
+          const added = libraryFixture('albums').items.slice(0, 1);
+          return { kind: 'loaded', page: { sorts: [], items: added, continuation: null } };
+        }
         case 'player_play':
           return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':

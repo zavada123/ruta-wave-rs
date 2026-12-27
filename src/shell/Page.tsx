@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import type { BrowseTarget, Page as Catalogue, SearchPage } from '../bindings';
+import type { BrowseTarget, LibraryPage, Page as Catalogue, SearchPage } from '../bindings';
 import { BrowseView, type BrowseActions } from '../catalog/BrowseView';
 import { chartsPage, entityKindOf, explorePage, homePage } from '../catalog/items';
 import type { PageStore } from '../catalog/pageStore';
@@ -9,6 +9,8 @@ import type { BrowseRequest, SearchRequest } from '../catalog/sources';
 import { Skeleton } from '../catalog/states';
 import { EntityView } from '../entity/EntityView';
 import type { EntityData } from '../entity/source';
+import { LibraryView } from '../library/LibraryView';
+import type { LibraryRequest } from '../library/source';
 import type { Route } from '../navigation';
 import { sectionInfo, type Section } from '../sections';
 
@@ -21,6 +23,7 @@ interface Props extends BrowseActions {
   readonly pages: PageStore<BrowseRequest, Catalogue>;
   readonly searches: PageStore<SearchRequest, SearchPage>;
   readonly entities: PageStore<BrowseTarget, EntityData>;
+  readonly libraries: PageStore<LibraryRequest, LibraryPage>;
   readonly onBack: () => void;
   readonly homeFilter: string | null;
   readonly country: string | null;
@@ -125,7 +128,9 @@ export function Page(props: Props): ReactElement {
           />
         );
       }
-      return (
+      return section === 'library' ? (
+        <LibraryView store={props.libraries} />
+      ) : (
         <>
           <h1>{title}</h1>
           <p className="pending">Цей розділ ще в роботі.</p>

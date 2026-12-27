@@ -10,10 +10,12 @@ import {
 
 import { hasSession } from './account';
 import type { BrowseTarget } from './bindings';
+import { entityKindOf } from './catalog/items';
 import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
+import { librarySource, playlistsSource } from './library/source';
 import {
   canGoBack,
   canGoForward,
@@ -56,6 +58,8 @@ export function App(): ReactElement {
   const [pages] = useState(() => new PageStore(browseSource));
   const [searches] = useState(() => new PageStore(searchSource));
   const [entities] = useState(() => new PageStore(entitySource));
+  const [libraries] = useState(() => new PageStore(librarySource));
+  const [playlists] = useState(() => new PageStore(playlistsSource));
   const [player] = useState(() => new PlayerStore());
   const [tracks] = useState(trackStores);
   usePlayerShortcuts(player);
@@ -66,6 +70,10 @@ export function App(): ReactElement {
   const [country, setCountry] = useStored('chartsCountry', isCountryCode);
 
   const route = currentRoute(navigation);
+  const openedPlaylist =
+    route?.kind === 'browse' && entityKindOf(route.target) === 'playlist'
+      ? route.target.browseId
+      : null;
   const signedIn = hasSession(account);
   const [contentRef, rememberScroll, scrollToTop] = useScrollMemory(
     JSON.stringify([navigation.section, route, homeFilter, country]),
@@ -78,10 +86,12 @@ export function App(): ReactElement {
     pages.clear();
     searches.clear();
     entities.clear();
+    libraries.clear();
+    playlists.clear();
     tracks.details.clear();
     tracks.lyrics.clear();
     tracks.related.clear();
-  }, [signedIn, pages, searches, entities, tracks]);
+  }, [signedIn, pages, searches, entities, libraries, playlists, tracks]);
 
   const open = useCallback((target: BrowseTarget, title: string) => {
     dispatch({ type: 'open', route: { kind: 'browse', target, title } });
@@ -125,8 +135,16 @@ export function App(): ReactElement {
           />
           {sidebar.visible && (
             <Sidebar
-              selected={route?.kind === 'search' ? null : navigation.section}
+              // One thing is marked: the playlist on screen, or else the section.
+              selected={
+                route?.kind === 'search' || (signedIn && openedPlaylist !== null)
+                  ? null
+                  : navigation.section
+              }
+              ready={account.status !== 'checking'}
               signedIn={signedIn}
+              playlists={playlists}
+              openedPlaylist={openedPlaylist}
               onSelect={selectSection}
               onSignIn={signIn}
             />
@@ -146,6 +164,7 @@ export function App(): ReactElement {
                 pages={pages}
                 searches={searches}
                 entities={entities}
+                libraries={libraries}
                 onBack={() => {
                   dispatch({ type: 'back' });
                 }}

@@ -33,6 +33,12 @@ export const commands = {
 	suggestions: (input: Query | null, options?: InvokeOptions) => __TAURI_INVOKE<SuggestReply>("suggestions", { input }, options),
 	/** Has the account forget a past search. */
 	forgetSearch: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("forget_search", { token }, options),
+	/** The playlists for the side of the window. */
+	sidebarPlaylists: (options?: InvokeOptions) => __TAURI_INVOKE<PlaylistsReply>("sidebar_playlists", undefined, options),
+	/** A part of the library; `sort` asks for one of the orders it offers. */
+	library: (section: LibrarySection, sort: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library", { section, sort }, options),
+	/** The next rows of a part of the library. */
+	libraryMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library_more", { token }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -304,6 +310,50 @@ export type Layout =
 /**  A vertical list. */
 "list";
 
+/**  A part of the library, or the next rows of it. */
+export type LibraryPage = {
+	/**  The orders the site offers; empty when it offers none. */
+	sorts: LibrarySort[],
+	/**  What is in it. */
+	items: Item[],
+	/**  Where to go on. */
+	continuation?: Token | null,
+};
+
+/**  A part of the library, or why it cannot be shown. */
+export type LibraryReply = 
+/**  The part. */
+{ kind: "loaded"; 
+/**  What it holds. */
+page: LibraryPage } | 
+/**  Nothing. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
+/**  A part of the signed-in person's library. */
+export type LibrarySection = 
+/**  Their playlists and the ones they saved. */
+"playlists" | 
+/**  The songs they liked. */
+"songs" | 
+/**  The albums they saved. */
+"albums" | 
+/**  The artists whose songs they keep. */
+"artists" | 
+/**  The artists they subscribe to. */
+"subscriptions";
+
+/**  An order the site can list a part of the library in. */
+export type LibrarySort = {
+	/**  What the site calls it. */
+	title: string,
+	/**  What asks for it. */
+	token: Token,
+	/**  Whether this is the order shown. */
+	selected: boolean,
+};
+
 /**  Which list to continue. */
 export type ListKind = 
 /**  The tracks of a playlist. */
@@ -438,6 +488,17 @@ params?: Token | null };
 
 /**  A playlist. */
 export type PlaylistId = string;
+
+/**  The playlists at the side of the window, or why they are not known. */
+export type PlaylistsReply = 
+/**  They are. */
+{ kind: "loaded"; 
+/**  In the site's order. */
+playlists: Item[] } | 
+/**  They are not. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  Something to tell the person, once per number. */
 export type Problem = {
