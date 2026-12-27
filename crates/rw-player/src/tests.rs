@@ -1060,9 +1060,6 @@ fn a_page_that_stops_speaking_while_it_plays_is_loaded_again_where_it_was() {
 #[test]
 fn a_quiet_page_is_left_alone_while_nothing_is_expected_of_it() {
     let mut engine = playing();
-    engine.report(from("a", Report::Buffering { on: true }));
-    assert!(engine.listen().is_none());
-    engine.report(from("a", Report::Buffering { on: false }));
     engine.report(from(
         "a",
         Report::Playback {
@@ -1077,6 +1074,25 @@ fn a_quiet_page_is_left_alone_while_nothing_is_expected_of_it() {
     // A play is answered by a living page.
     engine.command(Command::Toggle);
     assert!(!address(&silent(&mut engine, 3)).is_empty());
+}
+
+#[test]
+fn a_page_that_waits_a_minute_for_its_sound_is_loaded_again() {
+    let mut engine = playing();
+    engine.report(from("a", Report::Time { time: 42.0 }));
+    engine.report(from("a", Report::Buffering { on: true }));
+    // A slow network is given far longer than a frozen page.
+    assert!(silent(&mut engine, 11).is_empty());
+    assert!(!address(&silent(&mut engine, 1)).is_empty());
+}
+
+#[test]
+fn waiting_for_sound_without_a_network_is_left_to_its_return() {
+    let mut engine = playing();
+    engine.report(from("a", Report::Buffering { on: true }));
+    engine.network(false);
+    assert!(silent(&mut engine, 20).is_empty());
+    assert!(!address(&engine.network(true)).is_empty());
 }
 
 #[test]

@@ -22,7 +22,7 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBui
 
 use crate::catalog::{ChangeReply, Failure};
 use crate::tray::Playing;
-use crate::{auth, memory, notify, settings, tray};
+use crate::{auth, diary, memory, notify, settings, tray};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
@@ -560,12 +560,24 @@ fn skip(app: &AppHandle, ticket: u64) {
 /// The page load `load` had its time. A function of its own, because a closure inside the
 /// generic `apply` would make the compiler instantiate it without end.
 fn expire(app: &AppHandle, load: u64) {
-    let _gone = apply(app, |engine| engine.timed_out(load));
+    let _gone = apply(app, |engine| {
+        let effects = engine.timed_out(load);
+        if !effects.is_empty() {
+            diary::note("player: a page did not load in time, tried again");
+        }
+        effects
+    });
 }
 
 /// Its own function, as the one above.
 fn listened(app: &AppHandle) {
-    let _gone = apply(app, Engine::listened);
+    let _gone = apply(app, |engine| {
+        let effects = engine.listened();
+        if !effects.is_empty() {
+            diary::note("player: the page fell silent, loaded again");
+        }
+        effects
+    });
 }
 
 /// Tells the windows what changed. The queue goes apart from the state, which changes many

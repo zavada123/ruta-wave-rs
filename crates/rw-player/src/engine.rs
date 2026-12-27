@@ -31,6 +31,9 @@ const RELOADS: u8 = 2;
 /// Several short turns, so that one long one, as over the sleep of the computer, is not enough.
 const LISTEN_EVERY: Duration = Duration::from_secs(5);
 const SILENT_TURNS: u8 = 3;
+/// The silent turns a page waiting for its sound is allowed: a slow network tells no time
+/// either, but a minute of nothing is a page that will not come back by itself.
+const WAITING_TURNS: u8 = 12;
 /// How long a track that cannot be played stays named before the next one.
 const SKIP_AFTER: Duration = Duration::from_secs(3);
 /// Longer than any track; a larger time is not believed.
@@ -290,7 +293,12 @@ impl Engine {
             return Vec::new();
         }
         self.silent_turns = self.silent_turns.saturating_add(1);
-        if self.silent_turns < SILENT_TURNS {
+        let patience = if self.view.buffering {
+            WAITING_TURNS
+        } else {
+            SILENT_TURNS
+        };
+        if self.silent_turns < patience {
             return Vec::new();
         }
         if self.reloads < RELOADS {
@@ -308,7 +316,8 @@ impl Engine {
     fn expects_word(&self) -> bool {
         self.settled
             && self.view.song.is_some()
-            && !self.view.buffering
+            // Without a network there is nothing to wait for; its return loads again.
+            && !(self.view.buffering && self.dropped)
             && (!self.view.paused || self.asked.is_some())
     }
 

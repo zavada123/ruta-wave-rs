@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 
-use crate::{auth, player};
+use crate::{auth, diary, player};
 
 /// Used when Windows names no region.
 const DEFAULT_REGION: &str = "UA";
@@ -50,6 +50,10 @@ pub(crate) enum Failure {
 
 impl From<Error> for Failure {
     fn from(error: Error) -> Self {
+        // A page that is gone is not a fault.
+        if error != Error::Unavailable {
+            diary::note(format_args!("request: {error}"));
+        }
         match error {
             Error::Status(429) => Self::RateLimited,
             Error::Network | Error::Status(_) => Self::Network,

@@ -5,6 +5,7 @@ mod auth;
 mod calls;
 mod catalog;
 mod closing;
+mod diary;
 mod ipc;
 mod lang;
 mod links;
@@ -59,6 +60,7 @@ pub fn run() -> tauri::Result<()> {
         )
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
+            diary::open(app.handle());
             // Settled before anything that shows or asks for words.
             let language = lang::resolve(settings::saved_language(app.handle()));
             app.manage(language);
