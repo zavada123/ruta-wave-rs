@@ -20,6 +20,7 @@ import type {
   SearchPage,
   Session,
   SignInReply,
+  Subscription,
   Suggestions,
   TrackDetails,
   View,
@@ -201,6 +202,8 @@ interface Options {
   readonly created?: CreateReply;
   /** Fails the request to keep something in the library or give it up. */
   readonly saveFailure?: Failure;
+  /** Says whether the best match of a search, an artist, is followed. */
+  readonly topSubscription?: Subscription;
   /** Fails the request to rate a track. */
   readonly rateFailure?: Failure;
   /** Fails the request to forget a past search. */
@@ -358,8 +361,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           const more = pageFixture('home-continuation');
           return { kind: 'loaded', page: { ...more, continuation: null } };
         }
-        case 'search':
-          return { kind: 'loaded', page: searchReply(args) };
+        case 'search': {
+          const page = searchReply(args);
+          const { topSubscription = null } = options;
+          return { kind: 'loaded', page: topSubscription ? { ...page, topSubscription } : page };
+        }
         case 'search_more': {
           const more = searchFixture('search-songs-more');
           return {

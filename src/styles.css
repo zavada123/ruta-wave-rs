@@ -856,6 +856,20 @@ h2 {
   min-width: 0;
 }
 
+/* Above the button that covers the card. */
+.top-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.top-result > .more {
+  margin-left: auto;
+}
+
 .top-title {
   font-size: 24px;
   font-weight: 700;

@@ -8,7 +8,6 @@ import type {
   SearchSection,
   Subscription,
 } from '../bindings';
-import { FollowButton } from '../entity/FollowButton';
 import { playRequestOf } from '../player/items';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 import { useContextMenu } from '../menu/context';
@@ -22,6 +21,7 @@ import type { PageStore } from './pageStore';
 import { CardGrid, RowList, ShelfView } from './ShelfView';
 import type { SearchRequest } from './sources';
 import { Empty, LoadError, MoreFooter, Skeleton } from './states';
+import { TopActions } from './TopActions';
 import { usePage } from './usePage';
 
 const kindTitles: Readonly<Record<SearchKind, string>> = {
@@ -62,7 +62,7 @@ function TopResult({
           {playable && page === null && <PlayMark state={state} />}
           {playable && page !== null && <PlayButton item={item} place="corner" state={state} />}
         </Artwork>
-        <div>
+        <div className="top-text">
           <span className="title-line">
             <span className="top-title">{item.title}</span>
             {item.explicit && <Explicit />}
@@ -75,13 +75,13 @@ function TopResult({
               />
             </p>
           )}
+          <TopActions item={item} subscription={subscription} />
         </div>
         {page !== null ? (
           <OpenButton page={page} title={item.title} />
         ) : (
           playable && <PlayButton item={item} place="cover" state={state} />
         )}
-        {subscription !== null && <FollowButton subscription={subscription} />}
         <MoreButton subject={subject} />
       </div>
     </section>

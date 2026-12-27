@@ -1,11 +1,11 @@
 import { useCallback, useState, type ReactElement, type ReactNode } from 'react';
 
 import { useOpen } from '../catalog/open';
-import type { Item, PlayRequest } from '../bindings';
+import type { Item } from '../bindings';
 import type { Keeping } from '../library/saves';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { signInToRate } from '../player/rating';
-import { chosenOf } from '../player/store';
+import { useStartFound } from '../player/useStartFound';
 import { usePlaylistPrompts } from '../playlists/context';
 import { AccountPrompt } from '../shell/AccountPrompt';
 import {
@@ -20,8 +20,6 @@ import { MenuContext, type MenuAnchor, type OpenMenu } from './context';
 import { linkOf } from './links';
 import { Popup, type Choice } from './Popup';
 import { enqueueOf, playOf, radioOf, shuffleOf } from './requests';
-
-const cannotPlay = 'Не вдалося відтворити';
 
 interface Shown {
   readonly subject: MenuSubject;
@@ -48,6 +46,7 @@ function ItemMenu({
   readonly onClose: () => void;
 }): ReactElement {
   const store = usePlayerStore();
+  const start = useStartFound();
   const openPage = useOpen();
   const playlists = usePlaylistPrompts();
   // The queue can be changed only when there is one, and not during an advertisement.
@@ -58,18 +57,6 @@ function ItemMenu({
   const { item } = subject;
   const link = linkOf(item);
   const kept = subject.place === 'plain' ? acts.keepingOf(item) : null;
-
-  function start(found: Promise<PlayRequest | null>): void {
-    found.then(
-      (request) => {
-        if (request === null) store.notify(cannotPlay);
-        else store.start(request, chosenOf(item));
-      },
-      () => {
-        store.notify(cannotPlay);
-      },
-    );
-  }
 
   function add(next: boolean): void {
     const failed = (): void => {
@@ -93,13 +80,13 @@ function ItemMenu({
     const { target, album } = item;
     switch (action) {
       case 'play':
-        start(playOf(item));
+        start(item, playOf(item));
         break;
       case 'shuffle':
-        start(shuffleOf(item));
+        start(item, shuffleOf(item));
         break;
       case 'startRadio':
-        start(radioOf(item));
+        start(item, radioOf(item));
         break;
       case 'open':
         if ('page' in target) openPage(target.page, item.title);
