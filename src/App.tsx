@@ -16,6 +16,7 @@ import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
+import { podcastsSource } from './library/podcasts';
 import { Choices } from './library/choices';
 import { followingWords, keepingOf, keepingWords } from './library/saves';
 import { Ownership } from './playlists/ownership';
@@ -65,6 +66,7 @@ export function App(): ReactElement {
   const [searches] = useState(() => new PageStore(searchSource));
   const [entities] = useState(() => new PageStore(entitySource));
   const [libraries] = useState(() => new PageStore(librarySource));
+  const [podcasts] = useState(() => new PageStore(podcastsSource));
   const [playlists] = useState(() => new PageStore(playlistsSource));
   const [player] = useState(() => new PlayerStore());
   const [history] = useState(() => new HistoryStore(player.notices));
@@ -86,6 +88,7 @@ export function App(): ReactElement {
         () => {
           playlists.refresh(sidebarList);
           libraries.clear();
+          podcasts.refresh('shows');
         },
         keepingWords,
       ),
@@ -112,6 +115,7 @@ export function App(): ReactElement {
         commands.setSubscribed,
         () => {
           libraries.clear();
+          podcasts.refresh('channels');
         },
         followingWords,
       ),
@@ -142,6 +146,7 @@ export function App(): ReactElement {
     searches.clear();
     entities.clear();
     libraries.clear();
+    podcasts.clear();
     playlists.clear();
     history.clear();
     edits.clear();
@@ -161,6 +166,7 @@ export function App(): ReactElement {
     searches,
     entities,
     libraries,
+    podcasts,
     playlists,
     history,
     edits,
@@ -279,6 +285,7 @@ export function App(): ReactElement {
                     entities={entities}
                     libraries={libraries}
                     history={history}
+                    podcasts={podcasts}
                     onHistory={() => {
                       dispatch({ type: 'open', route: { kind: 'history' } });
                     }}

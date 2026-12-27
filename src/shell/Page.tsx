@@ -1,6 +1,12 @@
 import type { ReactElement } from 'react';
 
-import type { BrowseTarget, LibraryPage, Page as Catalogue, SearchPage } from '../bindings';
+import type {
+  BrowseTarget,
+  LibraryPage,
+  Page as Catalogue,
+  PodcastSection,
+  SearchPage,
+} from '../bindings';
 import { BrowseView, type BrowseActions } from '../catalog/BrowseView';
 import { chartsPage, entityKindOf, explorePage, homePage } from '../catalog/items';
 import type { PageStore } from '../catalog/pageStore';
@@ -12,6 +18,8 @@ import type { EntityData } from '../entity/source';
 import type { HistoryStore } from '../library/history';
 import { HistoryView } from '../library/HistoryView';
 import { LibraryView } from '../library/LibraryView';
+import type { PodcastPart } from '../library/podcasts';
+import { PodcastsView } from '../library/PodcastsView';
 import type { LibraryRequest } from '../library/source';
 import type { Route } from '../navigation';
 import { sectionInfo, type Section } from '../sections';
@@ -27,6 +35,7 @@ interface Props extends BrowseActions {
   readonly entities: PageStore<BrowseTarget, EntityData>;
   readonly libraries: PageStore<LibraryRequest, LibraryPage>;
   readonly history: HistoryStore;
+  readonly podcasts: PageStore<PodcastSection, PodcastPart>;
   readonly onHistory: () => void;
   readonly onBack: () => void;
   readonly homeFilter: string | null;
@@ -142,10 +151,7 @@ export function Page(props: Props): ReactElement {
       return section === 'library' ? (
         <LibraryView store={props.libraries} onHistory={props.onHistory} />
       ) : (
-        <>
-          <h1>{title}</h1>
-          <p className="pending">Цей розділ ще в роботі.</p>
-        </>
+        <PodcastsView store={props.podcasts} />
       );
   }
 }

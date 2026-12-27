@@ -118,6 +118,15 @@ pub(crate) fn podcast(answer: &Value) -> Option<Entity> {
 
 /// The next rows of a playlist.
 pub(crate) fn more_tracks(answer: &Value) -> Option<ListPart> {
+    let (rows, next) = appended(answer)?;
+    Some(ListPart {
+        items: songs(rows),
+        continuation: next,
+    })
+}
+
+/// The rows a long list of the playlist kind goes on with, and what asks for more.
+pub(crate) fn appended(answer: &Value) -> Option<(&[Value], Option<Token>)> {
     let rows = list(answer, "/onResponseReceivedActions")
         .iter()
         .find_map(|action| {
@@ -134,10 +143,7 @@ pub(crate) fn more_tracks(answer: &Value) -> Option<ListPart> {
             )
         })
         .and_then(|token| token.parse::<Token>().ok());
-    Some(ListPart {
-        items: songs(rows),
-        continuation: next,
-    })
+    Some((rows, next))
 }
 
 /// The next rows of a podcast show.
@@ -155,7 +161,7 @@ fn songs(rows: &[Value]) -> Vec<Item> {
         .collect()
 }
 
-fn episodes(rows: &[Value]) -> Vec<Item> {
+pub(crate) fn episodes(rows: &[Value]) -> Vec<Item> {
     rows.iter()
         .filter_map(|row| item(row).filter(|item| matches!(item.target, Target::Episode { .. })))
         .collect()
@@ -205,7 +211,7 @@ fn two_column_header(answer: &Value) -> Option<&Value> {
     })
 }
 
-fn two_column_sections(answer: &Value) -> Option<&Value> {
+pub(crate) fn two_column_sections(answer: &Value) -> Option<&Value> {
     answer.pointer("/contents/twoColumnBrowseResultsRenderer/secondaryContents/sectionListRenderer")
 }
 

@@ -2,11 +2,13 @@
 
 use rw_domain::artwork::image_url;
 use rw_domain::catalog::{
-    BrowseTarget, HistoryDay, HistoryEntry, Item, LibraryPage, LibrarySort, Target, Token,
+    BrowseTarget, HistoryDay, HistoryEntry, Item, LibraryPage, LibrarySort, PodcastSection, Target,
+    Token,
 };
 use serde_json::Value;
 
-use crate::items::item;
+use crate::entity::{appended, episodes, two_column_sections};
+use crate::items::{channel, item};
 use crate::json::{list, string, text_at};
 use crate::page::{continuation, section_list};
 
@@ -125,6 +127,75 @@ pub(crate) fn more(answer: &Value) -> Option<LibraryPage> {
         items: entries(rows),
         continuation: continuation(node),
     })
+}
+
+/// One part of the podcasts page, from the page the site has for it.
+pub(crate) fn podcasts(section: PodcastSection, answer: &Value) -> Option<LibraryPage> {
+    match section {
+        PodcastSection::Shows => library(answer).map(shows),
+        PodcastSection::Episodes => {
+            // Nothing set aside is a page without a list, not an unreadable one.
+            let sections = two_column_sections(answer).or_else(|| section_list(answer));
+            let rows = sections.and_then(|sections| {
+                list(sections, "/contents")
+                    .iter()
+                    .find_map(|block| block.get("musicPlaylistShelfRenderer"))
+            });
+            Some(part(
+                rows.map_or_else(Vec::new, |rows| episodes(list(rows, "/contents"))),
+                rows.and_then(continuation),
+            ))
+        }
+        PodcastSection::Channels => {
+            // No list means no subscriptions.
+            let rows = list(section_list(answer)?, "/contents")
+                .iter()
+                .find_map(|block| {
+                    block
+                        .pointer("/itemSectionRenderer/contents/0")
+                        .unwrap_or(block)
+                        .get("musicShelfRenderer")
+                });
+            Some(part(
+                rows.map_or_else(Vec::new, |rows| channels(list(rows, "/contents"))),
+                rows.and_then(continuation),
+            ))
+        }
+    }
+}
+
+/// The next rows of one part of the podcasts page.
+pub(crate) fn more_podcasts(section: PodcastSection, answer: &Value) -> Option<LibraryPage> {
+    match section {
+        PodcastSection::Shows => more(answer).map(shows),
+        PodcastSection::Episodes => {
+            let (rows, next) = appended(answer)?;
+            Some(part(episodes(rows), next))
+        }
+        PodcastSection::Channels => {
+            let rows = answer.pointer("/continuationContents/musicShelfContinuation")?;
+            Some(part(channels(list(rows, "/contents")), continuation(rows)))
+        }
+    }
+}
+
+fn shows(mut page: LibraryPage) -> LibraryPage {
+    page.sorts = Vec::new();
+    page.items
+        .retain(|item| matches!(item.target, Target::Podcast { .. }));
+    page
+}
+
+fn channels(rows: &[Value]) -> Vec<Item> {
+    rows.iter().filter_map(channel).collect()
+}
+
+fn part(items: Vec<Item>, continuation: Option<Token>) -> LibraryPage {
+    LibraryPage {
+        sorts: Vec::new(),
+        items,
+        continuation,
+    }
 }
 
 /// The listening history, a shelf per day, in the site's order.

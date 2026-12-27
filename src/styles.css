@@ -348,7 +348,6 @@ h1 {
   clip-path: inset(50%);
 }
 
-.pending,
 .guest p {
   color: var(--text-secondary);
 }
@@ -929,6 +928,25 @@ h2 {
   aspect-ratio: 1;
 }
 
+.section-bones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bone-line {
+  height: 56px;
+}
+
+/* Three lists one under another, closer than the shelves of a catalogue page. */
+.podcasts,
+.podcasts > section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
 .more-footer {
   display: flex;
   justify-content: center;
@@ -1471,12 +1489,14 @@ h2 {
 }
 
 /* Playlists can run to thousands of rows; only those in sight are laid out. */
-.entity .rows > .track {
+.entity .rows > .track,
+.podcasts .rows > .track {
   content-visibility: auto;
   contain-intrinsic-size: auto 64px;
 }
 
-.entity .rows > .track.episode {
+.entity .rows > .track.episode,
+.podcasts .rows > .track.episode {
   align-items: flex-start;
   height: auto;
   padding: 8px;
@@ -1928,6 +1948,13 @@ h2 {
 
 .history-day h2 {
   color: var(--text-secondary);
+}
+
+/* A heading inside a page is as small as a title of a row, as in the original. */
+.history-day h2,
+.podcasts h2 {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .column > h1 + .history-day {

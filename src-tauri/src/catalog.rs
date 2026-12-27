@@ -2,7 +2,8 @@
 
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, HistoryDay, Item, LibraryPage, LibrarySection, ListPart,
-    Lyrics, Page, Query, Rating, Related, SearchPage, Suggestions, Token, TrackDetails,
+    Lyrics, Page, PodcastSection, Query, Rating, Related, SearchPage, Suggestions, Token,
+    TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::{Client, Credentials, Error};
@@ -574,6 +575,34 @@ pub(crate) async fn library_more(app: AppHandle, token: Token) -> LibraryReply {
     async {
         let session = session(&app)?;
         Ok(client.library_more(&token, &session).await?)
+    }
+    .await
+    .into()
+}
+
+/// One part of the podcasts page.
+#[tauri::command]
+pub(crate) async fn podcasts(app: AppHandle, section: PodcastSection) -> LibraryReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.podcasts(section, &session).await?)
+    }
+    .await
+    .into()
+}
+
+/// The next rows of one part of the podcasts page.
+#[tauri::command]
+pub(crate) async fn podcasts_more(
+    app: AppHandle,
+    section: PodcastSection,
+    token: Token,
+) -> LibraryReply {
+    let client = app.state::<Client>();
+    async {
+        let session = session(&app)?;
+        Ok(client.podcasts_more(section, &token, &session).await?)
     }
     .await
     .into()

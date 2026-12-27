@@ -1,0 +1,28 @@
+{
+  "sorts": [],
+  "items": [
+    {
+      "target": {
+        "kind": "artist",
+        "page": {
+          "browseId": "UC3NDbeN0Jq_InNAhiJtvHcQ",
+          "params": null
+        }
+      },
+      "title": "fwdays",
+      "subtitle": "28,9 тис. підписників",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/0vLJCjc2szBHqJqAv4_9igyFFJlYS3PcEAMih-r-Gg17GqE033S1LY3XhFzKikEg9llzCD_uuQ=w120-c-h120-k-c0x00ffffff-no-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": null
+    }
+  ],
+  "continuation": "PLACEHOLDER_CONTINUATION_1"
+}

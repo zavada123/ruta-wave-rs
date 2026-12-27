@@ -8,8 +8,8 @@ use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValu
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, EntityKind, HistoryDay, Item, LibraryPage, LibrarySection,
-    ListPart, Lyrics, Page, Query, Rating, Related, SearchPage, Suggestions, Target, Token,
-    TrackDetails,
+    ListPart, Lyrics, Page, PodcastSection, Query, Rating, Related, SearchPage, Suggestions,
+    Target, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
@@ -540,6 +540,44 @@ impl Client {
         library::more(&answer).ok_or(Error::Unreadable)
     }
 
+    /// One part of the podcasts page.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn podcasts(
+        &self,
+        section: PodcastSection,
+        credentials: &Credentials,
+    ) -> Result<LibraryPage, Error> {
+        let (browse_id, params) = podcast_page(section);
+        let mut body = json!({ "browseId": browse_id });
+        if let Some(params) = params {
+            insert_value(&mut body, "params", json!(params));
+        }
+        let answer = self.post("browse", body, Some(credentials)).await?;
+        if answer.get("contents").is_none() {
+            return Err(Error::Unavailable);
+        }
+        library::podcasts(section, &answer).ok_or(Error::Unreadable)
+    }
+
+    /// The next rows of one part of the podcasts page.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn podcasts_more(
+        &self,
+        section: PodcastSection,
+        token: &Token,
+        credentials: &Credentials,
+    ) -> Result<LibraryPage, Error> {
+        let body = json!({ "continuation": token.as_str() });
+        let answer = self.post("browse", body, Some(credentials)).await?;
+        library::more_podcasts(section, &answer).ok_or(Error::Unreadable)
+    }
+
     /// Forgets the guest identity, so nothing of one session follows into the next.
     pub fn forget(&self) {
         *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = None;
@@ -685,6 +723,18 @@ const fn section_id(section: LibrarySection) -> &'static str {
         LibrarySection::Albums => "FEmusic_liked_albums",
         LibrarySection::Artists => "FEmusic_library_corpus_track_artists",
         LibrarySection::Subscriptions => "FEmusic_library_corpus_artists",
+    }
+}
+
+/// The page a part of the podcasts is read from.
+fn podcast_page(section: PodcastSection) -> (&'static str, Option<&'static str>) {
+    match section {
+        PodcastSection::Shows => ("FEmusic_library_non_music_audio_list", None),
+        PodcastSection::Episodes => ("VLSE", None),
+        PodcastSection::Channels => (
+            "FEmusic_library_non_music_audio_channels_list",
+            Some("ggMCCAQ%3D"),
+        ),
     }
 }
 

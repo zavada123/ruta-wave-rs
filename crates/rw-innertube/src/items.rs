@@ -29,6 +29,27 @@ pub(crate) fn item(block: &Value) -> Option<Item> {
     }
 }
 
+/// A channel the account subscribes to. Only the list of them has these: anywhere else a
+/// person's profile leads nowhere.
+pub(crate) fn channel(block: &Value) -> Option<Item> {
+    let row = block.get("musicResponsiveListItemRenderer")?;
+    let browse = row.pointer("/navigationEndpoint/browseEndpoint")?;
+    if page_type(browse) != Some("MUSIC_PAGE_TYPE_USER_CHANNEL") {
+        return None;
+    }
+    let page = browse_target(browse).filter(|page| page.browse_id.as_str().starts_with("UC"))?;
+    let mut columns = list(row, "/flexColumns")
+        .iter()
+        .filter_map(|column| column.pointer("/musicResponsiveListItemFlexColumnRenderer/text"));
+    let title = text(columns.next()?)?;
+    let subtitle = columns.filter_map(text).collect::<Vec<_>>().join(" • ");
+    Some(Item {
+        subtitle: (!subtitle.is_empty()).then_some(subtitle),
+        thumbnail: row.get("thumbnail").and_then(thumbnail),
+        ..bare(Target::Artist { page }, title, row)
+    })
+}
+
 /// Whether the account follows a channel, as its subscribe button says.
 pub(crate) fn subscription(button: &Value) -> Option<Subscription> {
     Some(Subscription {

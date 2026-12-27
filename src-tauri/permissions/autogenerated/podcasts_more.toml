@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-podcasts-more"
+description = "Enables the podcasts_more command without any pre-configured scope."
+commands.allow = ["podcasts_more"]
+
+[[permission]]
+identifier = "deny-podcasts-more"
+description = "Denies the podcasts_more command without any pre-configured scope."
+commands.deny = ["podcasts_more"]

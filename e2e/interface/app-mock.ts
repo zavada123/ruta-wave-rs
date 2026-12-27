@@ -15,6 +15,7 @@ import type {
   Lyrics,
   Page as Catalogue,
   PlayReply,
+  PodcastSection,
   Queue,
   Related,
   SearchPage,
@@ -154,6 +155,23 @@ function libraryReply(args: string): LibraryPage {
   return args.includes('"sort":null') ? page : { ...page, items: page.items.toReversed() };
 }
 
+/** A part of the podcasts page, or the next rows of the channels, which alone have more. */
+function podcastReply(command: string, args: string, options: Options): unknown {
+  const sections = ['shows', 'episodes', 'channels'] as const;
+  const section =
+    sections.find((name) => args.includes(`"section":"${name}"`)) ?? ('shows' as const);
+  const failure = options.podcastFailures?.indexOf(section) ?? -1;
+  if (failure >= 0) {
+    options.podcastFailures?.splice(failure, 1);
+    return { kind: 'failed', reason: 'network' };
+  }
+  if (options.emptyPodcasts === true) {
+    return { kind: 'loaded', page: { sorts: [], items: [], continuation: null } };
+  }
+  const more = command === 'podcasts_more' ? '-more' : '';
+  return { kind: 'loaded', page: fixture(`podcasts-${section}${more}`) };
+}
+
 /** The page of its own that matches the identifier's prefix. */
 function entityFor(args: string, own: boolean): Entity {
   for (const [prefix, name] of [
@@ -191,6 +209,10 @@ interface Options {
   readonly related?: Related;
   /** Fails this many requests for the library before answering. */
   readonly libraryFailures?: { count: number };
+  /** Each part named fails once before it answers. */
+  readonly podcastFailures?: PodcastSection[];
+  /** Nothing is saved, set aside or subscribed to. */
+  readonly emptyPodcasts?: boolean;
   /** Fails this many requests for the side list before answering. */
   readonly sidebarFailures?: { count: number };
   /** Fails the request to take a listen out of the history. */
@@ -315,6 +337,9 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           const added = libraryFixture('albums').items.slice(0, 1);
           return { kind: 'loaded', page: { sorts: [], items: added, continuation: null } };
         }
+        case 'podcasts':
+        case 'podcasts_more':
+          return podcastReply(command, args, options);
         case 'history':
           return { kind: 'loaded', days: historyFixture() };
         case 'remove_from_history':

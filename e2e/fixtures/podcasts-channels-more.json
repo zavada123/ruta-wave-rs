@@ -1,0 +1,28 @@
+{
+  "sorts": [],
+  "items": [
+    {
+      "target": {
+        "kind": "artist",
+        "page": {
+          "browseId": "UC6If-LcFxUDJhgL9dmB8oMA",
+          "params": null
+        }
+      },
+      "title": "DOU",
+      "subtitle": "104 тис. підписників",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w120-c-h120-k-c0x00ffffff-no-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": null
+    }
+  ],
+  "continuation": null
+}

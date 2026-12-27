@@ -21,6 +21,8 @@
     "allow-sidebar-playlists",
     "allow-library",
     "allow-library-more",
+    "allow-podcasts",
+    "allow-podcasts-more",
     "allow-history",
     "allow-remove-from-history",
     "allow-rate",

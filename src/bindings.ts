@@ -39,6 +39,10 @@ export const commands = {
 	library: (section: LibrarySection, sort: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library", { section, sort }, options),
 	/** The next rows of a part of the library. */
 	libraryMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("library_more", { token }, options),
+	/** One part of the podcasts page. */
+	podcasts: (section: PodcastSection, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("podcasts", { section }, options),
+	/** The next rows of one part of the podcasts page. */
+	podcastsMore: (section: PodcastSection, token: Token, options?: InvokeOptions) => __TAURI_INVOKE<LibraryReply>("podcasts_more", { section, token }, options),
 	/** What the account listened to. */
 	history: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryReply>("history", undefined, options),
 	/** Takes listens out of the history. */
@@ -665,6 +669,15 @@ playlists: Item[] } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  A part of what the signed-in person keeps of podcasts. */
+export type PodcastSection = 
+/**  The shows they saved. */
+"shows" | 
+/**  The episodes they set aside to hear later. */
+"episodes" | 
+/**  The channels they subscribe to for their podcasts. */
+"channels";
 
 /**  Who can see a playlist. */
 export type Privacy = 

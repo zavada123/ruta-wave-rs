@@ -748,6 +748,18 @@ pub enum LibrarySection {
     Subscriptions,
 }
 
+/// A part of what the signed-in person keeps of podcasts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PodcastSection {
+    /// The shows they saved.
+    Shows,
+    /// The episodes they set aside to hear later.
+    Episodes,
+    /// The channels they subscribe to for their podcasts.
+    Channels,
+}
+
 /// An order the site can list a part of the library in.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

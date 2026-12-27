@@ -9,8 +9,8 @@ use std::fs;
 use std::path::Path;
 
 use rw_domain::catalog::{
-    Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Rating, Results, SearchKind,
-    SearchPage, SearchSection, Shelf, Suggestions, Target, Token,
+    Entity, Header, Item, Layout, LibraryPage, Lyrics, Page, PlainLyrics, PodcastSection, Rating,
+    Results, SearchKind, SearchPage, SearchSection, Shelf, Suggestions, Target, Token,
 };
 use serde_json::{Value, json};
 
@@ -593,6 +593,83 @@ fn a_show_has_episodes_with_what_was_heard_of_them() {
     assert_eq!(next.items.len(), 3);
 }
 
+#[test]
+fn the_podcasts_page_has_shows_episodes_set_aside_and_channels() {
+    let shows = podcasts(
+        PodcastSection::Shows,
+        include_str!("../tests/fixtures/library-podcasts.json"),
+    );
+    let titles: Vec<_> = shows.items.iter().map(|item| item.title.as_str()).collect();
+    // The automatic lists among the cards are not shows.
+    assert_eq!(titles, ["DOU News", "DOU Podcast"]);
+    assert!(shows.sorts.is_empty());
+
+    let later = podcasts(
+        PodcastSection::Episodes,
+        include_str!("../tests/fixtures/episodes-for-later.json"),
+    );
+    assert_eq!(later.items.len(), 1);
+    assert_eq!(later.items[0].duration.as_deref(), Some("1:59:28"));
+    assert_eq!(later.continuation, None);
+    let mixed = podcasts(
+        PodcastSection::Episodes,
+        include_str!("../tests/fixtures/episodes-for-later-mixed.json"),
+    );
+    // Only episodes, whatever else the list holds.
+    assert!(
+        mixed
+            .items
+            .iter()
+            .all(|item| matches!(item.target, Target::Episode { .. }))
+    );
+    assert_eq!(mixed.items.len(), 2);
+    assert!(mixed.continuation.is_some());
+    let none = podcasts(
+        PodcastSection::Episodes,
+        include_str!("../tests/fixtures/episodes-for-later-empty.json"),
+    );
+    assert!(none.items.is_empty() && none.continuation.is_none());
+
+    let channels = podcasts(
+        PodcastSection::Channels,
+        include_str!("../tests/fixtures/library-podcast-channels.json"),
+    );
+    assert_eq!(channels.items[0].title, "fwdays");
+    assert!(matches!(channels.items[0].target, Target::Artist { .. }));
+    assert!(channels.continuation.is_some());
+}
+
+#[test]
+fn each_part_of_the_podcasts_page_goes_on_in_its_own_way() {
+    let episodes = library::more_podcasts(
+        PodcastSection::Episodes,
+        &answer(include_str!(
+            "../tests/fixtures/episodes-for-later-continuation.json"
+        )),
+    )
+    .unwrap();
+    assert_eq!(episodes.items.len(), 1);
+    let channels = library::more_podcasts(
+        PodcastSection::Channels,
+        &answer(include_str!(
+            "../tests/fixtures/library-podcast-channels-continuation.json"
+        )),
+    )
+    .unwrap();
+    assert_eq!(channels.items[0].title, "DOU");
+    for section in [
+        PodcastSection::Shows,
+        PodcastSection::Episodes,
+        PodcastSection::Channels,
+    ] {
+        assert_eq!(library::more_podcasts(section, &answer("{}")), None);
+    }
+}
+
+fn podcasts(section: PodcastSection, text: &str) -> LibraryPage {
+    library::podcasts(section, &answer(text)).unwrap()
+}
+
 /// The interface tests show what the app would send for these answers. CI fails if the
 /// committed files are out of date.
 #[test]
@@ -687,6 +764,41 @@ fn export_pages_for_the_interface_tests() {
     write(
         "playlist-more",
         serde_json::to_string_pretty(&entity::more_tracks(&answer(tracks)).unwrap()).unwrap(),
+    );
+}
+
+/// What the podcasts page is sent, for the same tests.
+#[test]
+fn export_the_podcasts_page_for_the_interface_tests() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures");
+    let write = |name: &str, json: String| {
+        fs::write(folder.join(format!("{name}.json")), json + "\n").unwrap();
+    };
+    for (name, section, text) in [
+        (
+            "podcasts-shows",
+            PodcastSection::Shows,
+            include_str!("../tests/fixtures/library-podcasts.json"),
+        ),
+        (
+            "podcasts-episodes",
+            PodcastSection::Episodes,
+            include_str!("../tests/fixtures/episodes-for-later.json"),
+        ),
+        (
+            "podcasts-channels",
+            PodcastSection::Channels,
+            include_str!("../tests/fixtures/library-podcast-channels.json"),
+        ),
+    ] {
+        let page = podcasts(section, text);
+        write(name, serde_json::to_string_pretty(&page).unwrap());
+    }
+    let channels = include_str!("../tests/fixtures/library-podcast-channels-continuation.json");
+    let more = library::more_podcasts(PodcastSection::Channels, &answer(channels)).unwrap();
+    write(
+        "podcasts-channels-more",
+        serde_json::to_string_pretty(&more).unwrap(),
     );
 }
 

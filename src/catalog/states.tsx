@@ -27,6 +27,35 @@ export function Skeleton(): ReactElement {
   );
 }
 
+/** Shapes for one part of a page that has others. */
+export function SectionSkeleton({ shape }: { readonly shape: 'cards' | 'rows' }): ReactElement {
+  return (
+    <div className="section-bones" role="status" aria-label="Завантаження">
+      {shape === 'cards' ? (
+        <span className="bone-row" aria-hidden>
+          {[0, 1, 2, 3, 4].map((card) => (
+            <span key={card} className="bone bone-card" />
+          ))}
+        </span>
+      ) : (
+        [0, 1, 2, 3].map((row) => <span key={row} className="bone bone-line" aria-hidden />)
+      )}
+    </div>
+  );
+}
+
+/** A part that did not come, said where it would have been. */
+export function InlineError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
+  return (
+    <p className="more-footer">
+      Не вдалося завантажити більше
+      <button type="button" className="pill" onClick={onRetry}>
+        Повторити
+      </button>
+    </p>
+  );
+}
+
 export function LoadError({
   title,
   reason,
@@ -93,16 +122,7 @@ export function MoreFooter({
   }, [element, waiting, onMore]);
 
   if (next === null) return null;
-  if (state === 'failed') {
-    return (
-      <p className="more-footer">
-        Не вдалося завантажити більше
-        <button type="button" className="pill" onClick={onMore}>
-          Повторити
-        </button>
-      </p>
-    );
-  }
+  if (state === 'failed') return <InlineError onRetry={onMore} />;
   return (
     <div className="more-footer" ref={setElement}>
       {state === 'loading' && <span className="spinner" role="status" aria-label="Завантаження" />}

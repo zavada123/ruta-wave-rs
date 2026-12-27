@@ -23,6 +23,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "sidebar_playlists",
         "library",
         "library_more",
+        "podcasts",
+        "podcasts_more",
         "history",
         "remove_from_history",
         "rate",

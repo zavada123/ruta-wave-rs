@@ -1,0 +1,66 @@
+{
+  "sorts": [],
+  "items": [
+    {
+      "target": {
+        "kind": "podcast",
+        "page": {
+          "browseId": "MPSPPLwj_3ikgO3CJ2h89RxKvgGBo2g7L6RULh",
+          "params": null
+        }
+      },
+      "title": "DOU News",
+      "subtitle": "DOU",
+      "artists": [
+        {
+          "name": "DOU",
+          "page": {
+            "browseId": "UC6If-LcFxUDJhgL9dmB8oMA",
+            "params": null
+          }
+        }
+      ],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": null
+    },
+    {
+      "target": {
+        "kind": "podcast",
+        "page": {
+          "browseId": "MPSPPLwj_3ikgO3CK7mV-cgtj7AXkkFFp3wDl9",
+          "params": null
+        }
+      },
+      "title": "DOU Podcast",
+      "subtitle": "DOU",
+      "artists": [
+        {
+          "name": "DOU",
+          "page": {
+            "browseId": "UC6If-LcFxUDJhgL9dmB8oMA",
+            "params": null
+          }
+        }
+      ],
+      "album": null,
+      "thumbnail": "https://yt3.googleusercontent.com/ytc/AIdro_kVgppRLwZ9lBjeXJGj9PdX1uu6PjPNOVkpeKbThuRIZw=w544-c-h544-k-c0x00ffffff-no-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": null
+    }
+  ],
+  "continuation": null
+}
