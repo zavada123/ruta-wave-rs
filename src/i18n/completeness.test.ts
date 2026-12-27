@@ -78,3 +78,12 @@ test('the English of a text takes the same values', () => {
 
   expect(differ).toEqual([]);
 });
+
+test('no English is cut short of how its text ends', () => {
+  const ending = (text: string): string => /[.!?…:]?$/.exec(text)?.[0] ?? '';
+  const cut = Object.entries(english).filter(
+    ([ukrainian, translation]) => ending(ukrainian) !== ending(translation),
+  );
+
+  expect(cut).toEqual([]);
+});

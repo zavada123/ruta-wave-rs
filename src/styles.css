@@ -2735,6 +2735,8 @@ textarea.field {
 }
 
 .settings .group {
+  /* Not the top bar's pill of the same name, which is only as wide as what it holds. */
+  justify-self: stretch;
   display: flex;
   flex-direction: column;
   flex: none;
@@ -2866,6 +2868,10 @@ textarea.field {
   min-height: 48px;
   padding: 0 12px 0 16px;
   border-bottom: 1px solid var(--stroke-subtle);
+}
+
+.settings .exceptions:last-child li:last-child {
+  border-bottom: 0;
 }
 
 .settings th,

@@ -5,7 +5,7 @@ export const english = {
   'Завантаження…': 'Loading…',
   'Немає з’єднання': "You're offline",
   'Відкриті сторінки залишаються доступними. Усе оновиться, щойно з’явиться мережа.':
-    "Pages you've opened stay available. Everything reloads when ",
+    "Pages you've opened stay available. Everything reloads when the network is back.",
   'Інтерфейс не може зв’язатися з програмою.': "The interface can't reach the app.",
   'Google відхилив вхід у вікні програми.': "Google refused to sign in inside the app's window.",
   'Вікно входу вже відкрите.': 'The sign-in window is already open.',
@@ -17,7 +17,7 @@ export const english = {
   'Не вдалося завантажити огляд': "Couldn't load Explore",
   'Наразі нічого переглядати': 'Nothing to explore right now',
   'Тут з’являтимуться новинки, чарти й настрої. Спробуйте пізніше.':
-    'New releases, charts and moods will show up here. Try again ',
+    'New releases, charts and moods will show up here. Try again later.',
   'Не вдалося завантажити чарти': "Couldn't load Charts",
   'Для цієї країни немає чартів': 'No charts for this country',
   'Виберіть іншу країну вгорі.': 'Pick another country above.',
@@ -85,7 +85,7 @@ export const english = {
   'Видалено з вподобаної музики': 'Removed from Liked music',
   'Поставити «Не подобається» всім пісням?': 'Dislike all songs?',
   'Ваші вподобання цих пісень буде замінено. Це не можна скасувати.':
-    "Your current likes on these songs are replaced. This can't b",
+    "Your current likes on these songs are replaced. This can't be undone.",
   'Не подобається все': 'Dislike all',
   'У цьому альбомі немає доступних пісень': 'This album has no songs available',
   'Цей плейлист порожній': 'This playlist is empty',
@@ -304,7 +304,7 @@ export const english = {
   'Показувати кнопку дизлайка': 'Show the dislike button',
   'Пауза під час дзвінків': 'Pause during calls',
   'Коли інший застосунок записує з мікрофона, наприклад під час дзвінка.':
-    'Pauses when another app records from the microphone, as in a',
+    'Pauses when another app records from the microphone, as in a call.',
   'Продовжити після дзвінка': 'Resume after the call',
   'Лише якщо паузу поставив RutaWave і ви не керували відтворенням.':
     "Only if RutaWave paused it and you didn't control playback.",
@@ -357,7 +357,7 @@ export const english = {
   'Насолоджуйтеся улюбленою музикою': 'Enjoy your favourite music',
   'Увійдіть, щоб бачити історію прослуховування.': 'Sign in to see your listening history.',
   'Увійдіть, щоб бачити плейлисти, пісні, альбоми та виконавців в одному місці.':
-    'Sign in to see your playlists, songs, albums and artists in ',
+    'Sign in to see your playlists, songs, albums and artists in one place.',
   'Увійдіть, щоб бачити збережені подкасти та епізоди на потім.':
     'Sign in to see your saved podcasts and Episodes for Later.',
   'Завантаження плейлистів': 'Loading playlists',
@@ -369,7 +369,7 @@ export const english = {
   Розділи: 'Sections',
   'Новий плейлист (Ctrl+N)': 'New playlist (Ctrl+N)',
   'Увійдіть, щоб створювати й зберігати плейлисти та бачити свою бібліотеку.':
-    'Sign in to create and save playlists, and to see your librar',
+    'Sign in to create and save playlists, and to see your library.',
   'Увійдіть у вікні Google, що відкрилося.': 'Sign in in the Google window that opened.',
   Перейти: 'Go',
   'Налаштування (Ctrl+,)': 'Settings (Ctrl+,)',
