@@ -13,6 +13,7 @@ mod settings;
 mod tray;
 
 use tauri::{AppHandle, Manager, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
 
 /// Label of the app's own window, as in `tauri.conf.json`.
 const MAIN_WINDOW: &str = "main";
@@ -28,6 +29,14 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main(app);
         }))
+        // Where the app's window and the mini player were left, and how large. Not whether
+        // they were shown: one put away in the tray must still appear at the next start.
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .with_filter(|label| label == MAIN_WINDOW || label == mini::MINI_WINDOW)
+                .build(),
+        )
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
             app.manage(catalog::client()?);
