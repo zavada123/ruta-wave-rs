@@ -1,0 +1,14 @@
+{
+  "history": [
+    {
+      "query": "placeholder query 1",
+      "token": "PLACEHOLDER_FEEDBACK_1"
+    },
+    {
+      "query": "placeholder query 2",
+      "token": "PLACEHOLDER_FEEDBACK_2"
+    }
+  ],
+  "queries": [],
+  "items": []
+}

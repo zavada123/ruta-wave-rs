@@ -15,6 +15,7 @@ import type {
   SearchPage,
   Session,
   SignInReply,
+  Suggestions,
   TrackDetails,
   View,
 } from '../../src/bindings';
@@ -85,6 +86,16 @@ function isRelated(value: unknown): value is Related {
   return typeof value === 'object' && value !== null && 'about' in value;
 }
 
+function isSuggestions(value: unknown): value is Suggestions {
+  return typeof value === 'object' && value !== null && 'queries' in value;
+}
+
+export function suggestionsFixture(name: 'suggestions' | 'suggestions-history'): Suggestions {
+  const value = fixture(name);
+  if (!isSuggestions(value)) throw new Error(`${name} is not an offer`);
+  return value;
+}
+
 export function detailsFixture(): TrackDetails {
   const value = fixture('track-details');
   if (!isDetails(value)) throw new Error('track-details is not about a track');
@@ -138,6 +149,8 @@ interface Options {
   readonly details?: TrackDetails;
   readonly lyrics?: Lyrics;
   readonly related?: Related;
+  /** Fails the request to forget a past search. */
+  readonly forgetFailure?: Failure;
   /** Fails this many requests of the player page's tabs before answering. */
   readonly tabFailures?: { count: number; readonly command: string };
 }
@@ -210,6 +223,17 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         case 'lyrics':
         case 'related':
           return tabReply(command, options);
+        case 'suggestions':
+          return {
+            kind: 'loaded',
+            suggestions: suggestionsFixture(
+              args.includes('"input":null') ? 'suggestions-history' : 'suggestions',
+            ),
+          };
+        case 'forget_search':
+          return options.forgetFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.forgetFailure };
         case 'player_play':
           return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':

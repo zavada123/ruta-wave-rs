@@ -114,6 +114,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             catalog::track_details,
             catalog::lyrics,
             catalog::related,
+            catalog::suggestions,
+            catalog::forget_search,
             player::player_subscribe,
             player::player_play,
             player::player_command,

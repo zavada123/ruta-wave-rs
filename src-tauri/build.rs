@@ -18,6 +18,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "track_details",
         "lyrics",
         "related",
+        "suggestions",
+        "forget_search",
         "player_subscribe",
         "player_play",
         "player_command",

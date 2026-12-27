@@ -149,8 +149,100 @@ svg {
   color: var(--text-tertiary);
 }
 
+.search {
+  position: relative;
+}
+
 .search:focus-within {
   border-color: var(--stroke-focus);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search .clear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: -1px;
+  left: -1px;
+  z-index: 10;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: 8px 0;
+  border: 1px solid var(--stroke-subtle);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  color: var(--text-primary);
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+}
+
+.suggestions li[data-divided='true'] {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--stroke-subtle);
+}
+
+.suggestion {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.suggestion[data-kind='item'] {
+  height: 56px;
+}
+
+.suggestion > .artwork {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+}
+
+.suggestion > .artwork[data-round='true'] {
+  border-radius: 50%;
+}
+
+.suggestion > svg {
+  color: var(--text-tertiary);
+}
+
+.suggestion:hover,
+.suggestion[aria-selected='true'] {
+  background: var(--surface-fill);
+}
+
+.suggestion-text {
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.suggestion-text .rest {
+  color: var(--text-secondary);
+}
+
+.suggestions .forget {
+  flex: none;
+  margin-right: 8px;
+  color: var(--text-secondary);
 }
 
 .search input {

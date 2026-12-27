@@ -1,8 +1,8 @@
 //! Browsing and searching, as the signed-in person or as a guest.
 
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, ListPart, Lyrics, Page, Query, Related, SearchPage, Token,
-    TrackDetails,
+    BrowseTarget, CountryCode, Entity, ListPart, Lyrics, Page, Query, Related, SearchPage,
+    Suggestions, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::{Client, Error};
@@ -177,6 +177,46 @@ pub(crate) enum RelatedReply {
         /// Why.
         reason: Failure,
     },
+}
+
+/// What the search field offers, or why it offers nothing.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum SuggestReply {
+    /// The offer.
+    Loaded {
+        /// Past searches, words and results.
+        suggestions: Box<Suggestions>,
+    },
+    /// No offer.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// Whether something on the account was changed.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum ChangeReply {
+    /// It was.
+    Done,
+    /// It was not.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+impl From<Result<Suggestions, Failure>> for SuggestReply {
+    fn from(outcome: Result<Suggestions, Failure>) -> Self {
+        match outcome {
+            Ok(suggestions) => Self::Loaded {
+                suggestions: Box::new(suggestions),
+            },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
 }
 
 impl From<Result<TrackDetails, Failure>> for DetailsReply {
@@ -389,4 +429,37 @@ pub(crate) async fn related(app: AppHandle, target: BrowseTarget) -> RelatedRepl
     }
     .await
     .into()
+}
+
+/// What to offer for what is typed; without it, the searches the account remembers.
+#[tauri::command]
+pub(crate) async fn suggestions(app: AppHandle, input: Option<Query>) -> SuggestReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        // A guest has no searches remembered, so there is nothing to ask for.
+        if input.is_none() && session.is_none() {
+            return Ok(Suggestions::default());
+        }
+        Ok(client.suggestions(input.as_ref(), session.as_ref()).await?)
+    }
+    .await
+    .into()
+}
+
+/// Has the account forget a past search.
+#[tauri::command]
+pub(crate) async fn forget_search(app: AppHandle, token: Token) -> ChangeReply {
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = auth::credentials(&app)
+            .map_err(|_cause| Failure::Unexpected)?
+            .ok_or(Failure::SessionEnded)?;
+        Ok(client.forget_search(&token, &session).await?)
+    }
+    .await;
+    match outcome {
+        Ok(()) => ChangeReply::Done,
+        Err(reason) => ChangeReply::Failed { reason },
+    }
 }

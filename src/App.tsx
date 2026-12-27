@@ -30,6 +30,7 @@ import { trackStores } from './player/tracks';
 import { usePlayerShortcuts } from './player/usePlayerShortcuts';
 import type { Section } from './sections';
 import { Page } from './shell/Page';
+import type { SearchHandle } from './shell/SearchBox';
 import { Sidebar } from './shell/Sidebar';
 import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
@@ -48,7 +49,7 @@ export function App(): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
   const [navigation, dispatch] = useReducer(navigate, initialNavigation);
   const sidebar = useSidebar();
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<SearchHandle>(null);
   useShortcuts(dispatch, searchRef);
   useNativeFeel();
 
@@ -106,6 +107,8 @@ export function App(): ReactElement {
             canGoBack={canGoBack(navigation)}
             canGoForward={canGoForward(navigation)}
             searchRef={searchRef}
+            shownQuery={route?.kind === 'search' ? route.query : ''}
+            place={JSON.stringify([navigation.section, route])}
             onToggleSidebar={sidebar.toggle}
             onSelectSection={selectSection}
             onBack={() => {

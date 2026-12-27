@@ -1,16 +1,9 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleUserRound,
-  LogOut,
-  PanelLeft,
-  Search,
-} from 'lucide-react';
-import { useState, type ReactElement, type RefObject } from 'react';
+import { ChevronLeft, ChevronRight, CircleUserRound, LogOut, PanelLeft } from 'lucide-react';
+import type { ReactElement, RefObject } from 'react';
 
 import { hasSession, type Account } from '../account';
-import { searchQuery } from '../navigation';
 import { sectionInfo, sections, type Section } from '../sections';
+import { SearchBox, type SearchHandle } from './SearchBox';
 
 interface Props {
   readonly account: Account;
@@ -18,7 +11,10 @@ interface Props {
   readonly sidebarVisible: boolean;
   readonly canGoBack: boolean;
   readonly canGoForward: boolean;
-  readonly searchRef: RefObject<HTMLInputElement | null>;
+  readonly searchRef: RefObject<SearchHandle | null>;
+  /** What the shown page searched for, and which page that is. */
+  readonly shownQuery: string;
+  readonly place: string;
   readonly onToggleSidebar: () => void;
   readonly onSelectSection: (section: Section) => void;
   readonly onBack: () => void;
@@ -113,6 +109,8 @@ export function TopBar({
   canGoBack,
   canGoForward,
   searchRef,
+  shownQuery,
+  place,
   onToggleSidebar,
   onSelectSection,
   onBack,
@@ -121,8 +119,6 @@ export function TopBar({
   onSignIn,
   onSignOut,
 }: Props): ReactElement {
-  const [text, setText] = useState('');
-
   return (
     <header className="topbar">
       <div className="group">
@@ -155,30 +151,13 @@ export function TopBar({
           <ChevronRight aria-hidden />
         </button>
       </div>
-      <form
-        role="search"
-        className="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const query = searchQuery(text);
-          if (query !== null) onSearch(query);
-        }}
-      >
-        <Search aria-hidden />
-        <input
-          ref={searchRef}
-          type="search"
-          aria-label="Пошук"
-          placeholder="Шукайте пісні, альбоми, виконавців"
-          maxLength={200}
-          autoComplete="off"
-          spellCheck={false}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
-      </form>
+      <SearchBox
+        ref={searchRef}
+        shownQuery={shownQuery}
+        place={place}
+        signedIn={hasSession(account)}
+        onSearch={onSearch}
+      />
       <div className="trailing">
         <AccountButton account={account} onSignIn={onSignIn} onSignOut={onSignOut} />
       </div>

@@ -8,7 +8,7 @@ use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValu
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, EntityKind, ListPart, Lyrics, Page, Query, Related,
-    SearchPage, Token, TrackDetails,
+    SearchPage, Suggestions, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
@@ -206,6 +206,47 @@ impl Client {
         insert(&mut body, "params", filter);
         let answer = self.post("search", body, credentials).await?;
         search::search(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// What to offer for `input`; without one, the searches the account remembers.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn suggestions(
+        &self,
+        input: Option<&Query>,
+        credentials: Option<&Credentials>,
+    ) -> Result<Suggestions, Error> {
+        let body = json!({ "input": input.map_or("", Query::as_str) });
+        let answer = self
+            .post("music/get_search_suggestions", body, credentials)
+            .await?;
+        Ok(search::suggestions(&answer))
+    }
+
+    /// Has the account forget a search it offered.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unreadable` when the site does not say it is done.
+    pub async fn forget_search(
+        &self,
+        token: &Token,
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let body = json!({ "feedbackTokens": [token.as_str()] });
+        let answer = self.post("feedback", body, Some(credentials)).await?;
+        let done = answer
+            .get("feedbackResponses")
+            .and_then(Value::as_array)
+            .is_some_and(|all| {
+                !all.is_empty()
+                    && all
+                        .iter()
+                        .all(|one| one.get("isProcessed").and_then(Value::as_bool) == Some(true))
+            });
+        done.then_some(()).ok_or(Error::Unreadable)
     }
 
     /// The next part of a filtered list of results.

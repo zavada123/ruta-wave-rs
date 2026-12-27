@@ -15,7 +15,13 @@ function textField(target: EventTarget | null): boolean {
 export function useNativeFeel(): void {
   useEffect(() => {
     function onMouseDown(event: MouseEvent): void {
-      if (!(event.target instanceof Element) || event.target.closest(CONTROLS) === null) return;
+      if (!(event.target instanceof Element)) return;
+      // What belongs to a text field, such as its list of offers, leaves the field its focus.
+      if (event.target.closest('[data-keeps-focus]') !== null) {
+        event.preventDefault();
+        return;
+      }
+      if (event.target.closest(CONTROLS) === null) return;
       event.preventDefault();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }

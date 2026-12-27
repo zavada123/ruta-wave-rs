@@ -1,7 +1,8 @@
 //! Search results.
 
 use rw_domain::catalog::{
-    Correction, Item, Results, SearchFilter, SearchKind, SearchPage, SearchSection, Target, Token,
+    Correction, Item, PastSearch, Results, SearchFilter, SearchKind, SearchPage, SearchSection,
+    Suggestions, Target, Token,
 };
 use serde_json::Value;
 
@@ -159,4 +160,38 @@ fn correction(block: &Value) -> Option<Correction> {
         original_params: string(renderer, "/originalQueryEndpoint/searchEndpoint/params")
             .and_then(|params| params.parse().ok()),
     })
+}
+
+/// What the search field offers. An answer with nothing in it offers nothing.
+pub(crate) fn suggestions(answer: &Value) -> Suggestions {
+    let mut found = Suggestions::default();
+    let blocks = list(answer, "/contents")
+        .iter()
+        .flat_map(|section| list(section, "/searchSuggestionsSectionRenderer/contents"));
+    for block in blocks {
+        if let Some(renderer) = block.get("searchSuggestionRenderer") {
+            found.queries.extend(suggested(renderer));
+        } else if let Some(renderer) = block.get("historySuggestionRenderer") {
+            let token = renderer
+                .pointer("/serviceEndpoint/feedbackEndpoint/feedbackToken")
+                .and_then(Value::as_str)
+                .and_then(|token| token.parse().ok());
+            // Without its token a search could not be forgotten.
+            if let (Some(query), Some(token)) = (suggested(renderer), token) {
+                found.history.push(PastSearch { query, token });
+            }
+        } else if let Some(item) = item(block) {
+            found.items.push(item);
+        }
+    }
+    found
+}
+
+fn suggested(renderer: &Value) -> Option<String> {
+    renderer
+        .pointer("/navigationEndpoint/searchEndpoint/query")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| text_at(renderer, "/suggestion"))
+        .filter(|query| !query.is_empty())
 }

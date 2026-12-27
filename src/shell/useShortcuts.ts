@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react';
 
 import type { NavigationAction } from '../navigation';
 import { sections } from '../sections';
+import type { SearchHandle } from './SearchBox';
 
 /** The action a key stands for. Uses physical keys, so it works with a Ukrainian layout too. */
 function keyAction(event: KeyboardEvent): NavigationAction | 'search' | null {
@@ -20,14 +21,14 @@ function keyAction(event: KeyboardEvent): NavigationAction | 'search' | null {
 
 export function useShortcuts(
   dispatch: (action: NavigationAction) => void,
-  search: RefObject<HTMLInputElement | null>,
+  search: RefObject<SearchHandle | null>,
 ): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
       const action = keyAction(event);
       if (action === null) return;
       event.preventDefault();
-      if (action === 'search') search.current?.select();
+      if (action === 'search') search.current?.open();
       else dispatch(action);
     }
     // The side buttons of a mouse go back and forward.

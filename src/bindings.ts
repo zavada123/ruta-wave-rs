@@ -29,6 +29,10 @@ export const commands = {
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
 	related: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<RelatedReply>("related", { target }, options),
+	/** What to offer for what is typed; without it, the searches the account remembers. */
+	suggestions: (input: Query | null, options?: InvokeOptions) => __TAURI_INVOKE<SuggestReply>("suggestions", { input }, options),
+	/** Has the account forget a past search. */
+	forgetSearch: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("forget_search", { token }, options),
 	/** Sends the state of the player and its queue now and on every change. */
 	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
@@ -83,6 +87,15 @@ export type BrowseTarget = {
 	/**  Which variant: a filter, a mood, a sort order. */
 	params?: Token | null,
 };
+
+/**  Whether something on the account was changed. */
+export type ChangeReply = 
+/**  It was. */
+{ kind: "done" } | 
+/**  It was not. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  A filter button above a page. */
 export type Chip = {
@@ -378,6 +391,14 @@ page: Page } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  A search made before, which the account remembers. */
+export type PastSearch = {
+	/**  What was searched for. */
+	query: string,
+	/**  What has it forgotten. */
+	token: Token,
+};
 
 /**  The words of a song as one text. */
 export type PlainLyrics = {
@@ -714,6 +735,27 @@ export type Song = {
 	artwork?: string | null,
 	/**  In milliseconds; zero when unknown, as for a live stream. */
 	durationMs: number,
+};
+
+/**  What the search field offers, or why it offers nothing. */
+export type SuggestReply = 
+/**  The offer. */
+{ kind: "loaded"; 
+/**  Past searches, words and results. */
+suggestions: Suggestions } | 
+/**  No offer. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
+/**  What the search field offers while one types. */
+export type Suggestions = {
+	/**  Searches made before, newest first. */
+	history: PastSearch[],
+	/**  What may be being typed. */
+	queries: string[],
+	/**  Ready results. */
+	items: Item[],
 };
 
 /**  What choosing an item leads to. */

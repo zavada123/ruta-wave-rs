@@ -16,6 +16,8 @@
     "allow-track-details",
     "allow-lyrics",
     "allow-related",
+    "allow-suggestions",
+    "allow-forget-search",
     "allow-player-subscribe",
     "allow-player-play",
     "allow-player-command"

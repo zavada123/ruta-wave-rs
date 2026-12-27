@@ -1,0 +1,99 @@
+{
+  "history": [],
+  "queries": [
+    "radiohead",
+    "radioactive",
+    "radio"
+  ],
+  "items": [
+    {
+      "target": {
+        "kind": "artist",
+        "page": {
+          "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+          "params": null
+        }
+      },
+      "title": "Radiohead",
+      "subtitle": "207M monthly audience",
+      "artists": [],
+      "album": null,
+      "thumbnail": "https://lh3.googleusercontent.com/G-Vsaq4pw6Bl5Ny4p_wV9obzu_eyZxynQycvCvQru4Wglzfxg4NO9owDKnSlKys_-WRzPEc0O6ydGA=w120-h120-p-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "R_BO8C05XLA",
+        "playlistId": null,
+        "video": false
+      },
+      "title": "Radioactive",
+      "subtitle": "Song • Imagine Dragons • 2.4B plays • Night Visions",
+      "artists": [
+        {
+          "name": "Imagine Dragons",
+          "page": {
+            "browseId": "UC0aXrjVxG5pZr99v77wZdPQ",
+            "params": null
+          }
+        }
+      ],
+      "album": {
+        "name": "Night Visions",
+        "page": {
+          "browseId": "MPREb_jsrcqx9Rvjl",
+          "params": null
+        }
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/q5PWa2JVJApX31A7QU2vE4RY8i5S_ofYbfpxgDjhz5fagMAxv8ROkEpUr2OAYgYrhzYqJpv0bV94DRCb=w120-h120-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    },
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "xR1cVBlFXIw",
+        "playlistId": null,
+        "video": false
+      },
+      "title": "Radio",
+      "subtitle": "Song • Rammstein • 151M plays • Rammstein",
+      "artists": [
+        {
+          "name": "Rammstein",
+          "page": {
+            "browseId": "UCs6GGpd9zvsYghuYe0VDFUQ",
+            "params": null
+          }
+        }
+      ],
+      "album": {
+        "name": "Rammstein",
+        "page": {
+          "browseId": "MPREb_pHn32Q6RzS3",
+          "params": null
+        }
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/aWn4ooF_qURGaKd-cZJKNYVYcY0FuhrsiXOAOCiFIUIbU8UylRCY1r7G_6Mv4CfBti0Xj8Mk5gZbCjQ5kw=w120-h120-l90-rj",
+      "explicit": false,
+      "duration": null,
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null
+    }
+  ]
+}

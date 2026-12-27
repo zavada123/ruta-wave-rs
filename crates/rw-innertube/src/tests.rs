@@ -10,7 +10,7 @@ use std::path::Path;
 
 use rw_domain::catalog::{
     Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Results, SearchKind, SearchPage,
-    SearchSection, Shelf, Target, Token,
+    SearchSection, Shelf, Suggestions, Target, Token,
 };
 use serde_json::Value;
 
@@ -327,6 +327,39 @@ fn timed_words_are_in_order_and_each_line_ends() {
 }
 
 #[test]
+fn a_guest_is_offered_words_and_ready_results() {
+    let found = search::suggestions(&answer(include_str!("../tests/fixtures/suggestions.json")));
+    assert_eq!(found.queries, ["radiohead", "radioactive", "radio"]);
+    assert!(found.history.is_empty());
+    let names: Vec<_> = found.items.iter().map(|item| item.title.as_str()).collect();
+    assert_eq!(names.len(), 3);
+    assert_eq!(&names[..2], ["Radiohead", "Radioactive"]);
+}
+
+#[test]
+fn past_searches_come_with_what_forgets_them() {
+    let text = include_str!("../tests/fixtures/suggestions-history.json");
+    let found = search::suggestions(&answer(text));
+    let past: Vec<_> = found
+        .history
+        .iter()
+        .map(|past| (past.query.as_str(), past.token.as_str()))
+        .collect();
+    assert_eq!(
+        past,
+        [
+            ("placeholder query 1", "PLACEHOLDER_FEEDBACK_1"),
+            ("placeholder query 2", "PLACEHOLDER_FEEDBACK_2"),
+        ]
+    );
+    let untold = r#"{"contents":[{"searchSuggestionsSectionRenderer":{"contents":[
+        {"historySuggestionRenderer":{"navigationEndpoint":{"searchEndpoint":{"query":"q"}}}},
+        {"unknownRenderer":{}}]}}]}"#;
+    assert_eq!(search::suggestions(&answer(untold)), Suggestions::default());
+    assert_eq!(search::suggestions(&answer("{}")), Suggestions::default());
+}
+
+#[test]
 fn related_music_comes_in_shelves_with_a_word_about_the_artist() {
     let related = next::related(&answer(include_str!("../tests/fixtures/related.json"))).unwrap();
     assert!(related.shelves.len() >= 3);
@@ -639,6 +672,21 @@ fn export_pages_for_the_interface_tests() {
         "playlist-more",
         serde_json::to_string_pretty(&entity::more_tracks(&answer(tracks)).unwrap()).unwrap(),
     );
+}
+
+/// What the search field and the player page are sent, for the same tests.
+#[test]
+fn export_what_surrounds_a_search_and_a_track_for_the_interface_tests() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures");
+    let write = |name: &str, json: String| {
+        fs::write(folder.join(format!("{name}.json")), json + "\n").unwrap();
+    };
+    let typed = include_str!("../tests/fixtures/suggestions.json");
+    let past = include_str!("../tests/fixtures/suggestions-history.json");
+    for (name, text) in [("suggestions", typed), ("suggestions-history", past)] {
+        let found = search::suggestions(&answer(text));
+        write(name, serde_json::to_string_pretty(&found).unwrap());
+    }
     let radio = include_str!("../tests/fixtures/next-radio.json");
     write(
         "track-details",

@@ -663,6 +663,28 @@ pub struct SearchPage {
     pub results: Results,
 }
 
+/// A search made before, which the account remembers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PastSearch {
+    /// What was searched for.
+    pub query: String,
+    /// What has it forgotten.
+    pub token: Token,
+}
+
+/// What the search field offers while one types.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Suggestions {
+    /// Searches made before, newest first.
+    pub history: Vec<PastSearch>,
+    /// What may be being typed.
+    pub queries: Vec<String>,
+    /// Ready results.
+    pub items: Vec<Item>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
