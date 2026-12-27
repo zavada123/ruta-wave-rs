@@ -100,11 +100,19 @@ fn due(checked_at: Option<u32>) -> bool {
         .is_none_or(|(checked, now)| now.saturating_sub(checked) >= DAY)
 }
 
+/// The version with the number of the build that made it, when the builder gave one.
+fn shown(version: String, build: Option<&str>) -> String {
+    match build {
+        Some(build) if !build.is_empty() => format!("{version} ({build})"),
+        _ => version,
+    }
+}
+
 fn info(app: &AppHandle) -> UpdateInfo {
     let current = &app.package_info().version;
     let kept: Kept = memory::read(app, FILE);
     UpdateInfo {
-        version: current.to_string(),
+        version: shown(current.to_string(), option_env!("RUTAWAVE_BUILD")),
         checked_at: kept.checked_at,
         newer: kept.newer.filter(|release| release.is_after(current)),
     }
@@ -180,4 +188,16 @@ fn announce(app: &AppHandle) {
     notify::tell(app, "update", &title, line, None, move || {
         settings::show_updates(&clicked);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown;
+
+    #[test]
+    fn the_build_follows_the_version() {
+        assert_eq!(shown("0.1.0".to_owned(), Some("42")), "0.1.0 (42)");
+        assert_eq!(shown("0.1.0".to_owned(), Some("")), "0.1.0");
+        assert_eq!(shown("0.1.0".to_owned(), None), "0.1.0");
+    }
 }

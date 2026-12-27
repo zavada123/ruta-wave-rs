@@ -57,6 +57,9 @@ jobs:
         run: git diff --exit-code -- src/bindings.ts e2e/fixtures src-tauri/player
 
       - name: Build the app and its installer
+        env:
+          # Shown after the version in the settings.
+          RUTAWAVE_BUILD: ${{ github.run_number }}
         run: pnpm tauri build -- --locked
       # WebView2 ignores the debugging variable the test sets when the app runs elevated, as it does
       # on this runner, but still takes the machine policy.
