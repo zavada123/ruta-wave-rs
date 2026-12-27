@@ -1018,3 +1018,87 @@ fn what_played_when_the_network_went_is_loaded_again_where_it_was() {
     engine.network(false);
     assert!(engine.network(true).is_empty());
 }
+
+/// Lets `turns` turns of listening pass, with nothing said by the page.
+fn silent(engine: &mut Engine, turns: u8) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    for _ in 0..turns {
+        engine.listen();
+        effects.extend(engine.listened());
+    }
+    effects
+}
+
+#[test]
+fn a_page_that_stops_speaking_while_it_plays_is_loaded_again_where_it_was() {
+    let mut engine = playing();
+    engine.report(from("a", Report::Time { time: 42.0 }));
+    assert!(matches!(engine.listen(), Some(Effect::Listen { .. })));
+    // Asked for once at a time.
+    assert!(engine.listen().is_none());
+    // The page spoke since, so all is well.
+    engine.report(from("a", Report::Time { time: 43.0 }));
+    assert!(engine.listened().is_empty());
+    assert!(silent(&mut engine, 2).is_empty());
+
+    let effects = silent(&mut engine, 1);
+    assert_eq!(
+        address(&effects),
+        "https://music.youtube.com/watch?v=one&list=RDAMVMone"
+    );
+    engine.report(from("b", Report::Ready));
+    let effects = engine.report(from("b", song("one")));
+    assert_eq!(
+        scripts(&effects),
+        [
+            "window.__rwBridge?.run(\"seekTo\",43)",
+            "window.__rwBridge?.run(\"play\",null)"
+        ]
+    );
+}
+
+#[test]
+fn a_quiet_page_is_left_alone_while_nothing_is_expected_of_it() {
+    let mut engine = playing();
+    engine.report(from("a", Report::Buffering { on: true }));
+    assert!(engine.listen().is_none());
+    engine.report(from("a", Report::Buffering { on: false }));
+    engine.report(from(
+        "a",
+        Report::Playback {
+            paused: true,
+            time: 7.0,
+        },
+    ));
+    assert!(engine.listen().is_none());
+    // A pause of what is paused changes nothing, so no answer is due.
+    engine.command(Command::Pause);
+    assert!(engine.listen().is_none());
+    // A play is answered by a living page.
+    engine.command(Command::Toggle);
+    assert!(!address(&silent(&mut engine, 3)).is_empty());
+}
+
+#[test]
+fn a_page_that_freezes_again_and_again_is_given_up() {
+    let mut engine = playing();
+    for doc in ["b", "c"] {
+        assert!(!address(&silent(&mut engine, 3)).is_empty());
+        engine.report(from(doc, Report::Ready));
+        engine.report(from(doc, song("one")));
+        engine.report(from(
+            doc,
+            Report::Playback {
+                paused: false,
+                time: 0.0,
+            },
+        ));
+    }
+    assert!(silent(&mut engine, 3).is_empty());
+    assert!(engine.view().paused);
+    assert_eq!(
+        engine.view().problem.as_ref().map(|problem| problem.kind),
+        Some(ProblemKind::Timeout)
+    );
+    assert!(engine.listen().is_none());
+}

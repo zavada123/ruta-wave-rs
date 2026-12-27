@@ -384,7 +384,8 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
     let (effects, tray, news) = {
         let player = app.state::<Player>();
         let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let effects = change(&mut shared.engine);
+        let mut effects = change(&mut shared.engine);
+        effects.extend(shared.engine.listen());
         publish(&mut shared);
         if !shared.writing && shared.engine.kept().1 != shared.written {
             shared.writing = true;
@@ -421,6 +422,13 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(after).await;
                     skip(&app, ticket);
+                });
+            }
+            Effect::Listen { after } => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(after).await;
+                    listened(&app);
                 });
             }
             Effect::Watch { load, after } => {
@@ -469,6 +477,11 @@ fn skip(app: &AppHandle, ticket: u64) {
 /// generic `apply` would make the compiler instantiate it without end.
 fn expire(app: &AppHandle, load: u64) {
     let _gone = apply(app, |engine| engine.timed_out(load));
+}
+
+/// Its own function, as the one above.
+fn listened(app: &AppHandle) {
+    let _gone = apply(app, Engine::listened);
 }
 
 /// Tells the windows what changed. The queue goes apart from the state, which changes many

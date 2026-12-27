@@ -24,6 +24,11 @@ use crate::view::{
 const PAGE_TIMEOUT: Duration = Duration::from_secs(15);
 /// How often a load is tried again before giving up.
 const RELOADS: u8 = 2;
+/// How often a page that should be speaking is listened for, and how many silent turns in a
+/// row mean that it froze or crashed. A page that plays tells its time several times a second.
+/// Several short turns, so that one long one, as over the sleep of the computer, is not enough.
+const LISTEN_EVERY: Duration = Duration::from_secs(5);
+const SILENT_TURNS: u8 = 3;
 /// How long a track that cannot be played stays named before the next one.
 const SKIP_AFTER: Duration = Duration::from_secs(3);
 /// Longer than any track; a larger time is not believed.
@@ -49,6 +54,11 @@ pub enum Effect {
     Watch {
         /// Tells this load apart from later ones.
         load: u64,
+        /// How long to wait.
+        after: Duration,
+    },
+    /// Call [`Engine::listened`] after the given time.
+    Listen {
         /// How long to wait.
         after: Duration,
     },
@@ -86,6 +96,14 @@ pub struct Engine {
     /// Whether the current load has named its track or failed.
     settled: bool,
     reloads: u8,
+    /// Reports taken from the page, counted.
+    heard: u32,
+    /// The count when the page was last listened for, while it is.
+    listening: Option<u32>,
+    silent_turns: u8,
+    /// Whether a play or a pause was asked of the page and nothing has come back since: `true`
+    /// for a play.
+    asked: Option<bool>,
     /// Numbers the moves past a track that cannot be played; the latest one may be awaited.
     skip: u64,
     skipping: bool,
@@ -237,15 +255,64 @@ impl Engine {
         if !std::mem::take(&mut self.dropped) || self.view.paused || self.view.ad {
             return Vec::new();
         }
+        self.reloads = 0;
+        self.load_again(true)
+    }
+
+    /// Whether to wake for [`Engine::listened`]: asked after every change, it says so once at
+    /// a time, and only while a living page would have something to say.
+    pub fn listen(&mut self) -> Option<Effect> {
+        (self.listening.is_none() && self.expects_word()).then(|| {
+            self.listening = Some(self.heard);
+            Effect::Listen {
+                after: LISTEN_EVERY,
+            }
+        })
+    }
+
+    /// The time to listen is over. A page that should be heard and has been silent for several
+    /// turns froze or crashed, and is loaded again where it was.
+    pub fn listened(&mut self) -> Vec<Effect> {
+        let Some(then) = self.listening.take() else {
+            return Vec::new();
+        };
+        if !self.expects_word() || self.heard != then {
+            self.silent_turns = 0;
+            return Vec::new();
+        }
+        self.silent_turns = self.silent_turns.saturating_add(1);
+        if self.silent_turns < SILENT_TURNS {
+            return Vec::new();
+        }
+        if self.reloads < RELOADS {
+            self.reloads += 1;
+            // A pause the page never answered is still meant.
+            return self.load_again(self.asked != Some(false));
+        }
+        self.silent_turns = 0;
+        self.asked = None;
+        self.view.paused = true;
+        self.fail(ProblemKind::Timeout);
+        Vec::new()
+    }
+
+    fn expects_word(&self) -> bool {
+        self.settled
+            && self.view.song.is_some()
+            && !self.view.buffering
+            && (!self.view.paused || self.asked.is_some())
+    }
+
+    /// Loads the current track again where it is, to be heard or to stay paused.
+    fn load_again(&mut self, to_play: bool) -> Vec<Effect> {
         if self.view.elapsed_ms > 0 {
             self.resume = Resume::Going {
                 at_ms: self.view.elapsed_ms,
                 sought: false,
             };
         }
-        self.reloads = 0;
-        self.wants_play = true;
-        self.holds_pause = false;
+        self.wants_play = to_play;
+        self.holds_pause = !to_play;
         self.navigate()
     }
 
@@ -351,6 +418,12 @@ impl Engine {
             return Vec::new();
         }
         self.remember_choice(&command);
+        // Only what changes something is answered by the page.
+        match command {
+            Command::Play if self.view.paused => self.asked = Some(true),
+            Command::Pause if !self.view.paused => self.asked = Some(false),
+            _ => {}
+        }
         let run = |operation, value| vec![Effect::Run(call(operation, value))];
         match command {
             // `Toggle` was turned into one of the first two above.
@@ -446,6 +519,7 @@ impl Engine {
             return Vec::new();
         }
         if matches!(report, Report::Ready) {
+            self.spoke();
             self.document = Some(doc);
             self.view.ad = false;
             self.view.buffering = false;
@@ -457,6 +531,7 @@ impl Engine {
         if self.document.as_ref() != Some(&doc) {
             return Vec::new();
         }
+        self.spoke();
         match report {
             Report::Ready => {}
             Report::Song {
@@ -530,6 +605,12 @@ impl Engine {
             }
         }
         Vec::new()
+    }
+
+    /// The page said something.
+    fn spoke(&mut self) {
+        self.heard = self.heard.wrapping_add(1);
+        self.asked = None;
     }
 
     fn playback(&mut self, paused: bool, time: f64) -> Vec<Effect> {
@@ -634,6 +715,8 @@ impl Engine {
         }
         self.load = self.load.wrapping_add(1);
         self.settled = false;
+        self.silent_turns = 0;
+        self.asked = None;
         self.view.paused = true;
         self.view.ad = false;
         self.view.buffering = false;
