@@ -81,7 +81,8 @@ test('the library has its parts, and remembers the one looked at', async ({ page
   await tab(page, 'Плейлисти').focus();
   await page.keyboard.press('ArrowRight');
   await expect(tab(page, 'Пісні')).toBeFocused();
-  await expect(panel(page).locator('.track')).toHaveCount(libraryFixture('songs').items.length);
+  // The list is short, so its next part, one row, is fetched at once.
+  await expect(panel(page).locator('.track')).toHaveCount(libraryFixture('songs').items.length + 1);
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(tab(page, 'Підписки')).toHaveAttribute('aria-selected', 'true');
