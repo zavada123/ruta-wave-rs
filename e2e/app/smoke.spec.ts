@@ -268,6 +268,17 @@ async function opensMiniPlayer(browser: Browser, page: Page): Promise<void> {
   await expect.poll(() => mini.isClosed()).toBe(true);
 }
 
+/** A second start with a link hands it to the app already running, and ends. */
+async function followsLinks(page: Page): Promise<void> {
+  const second = spawn(exe, ['rutawave://charts'], { stdio: 'ignore' });
+  await expect.poll(() => second.exitCode, { timeout: 30_000 }).toBe(0);
+  await expect(page.getByRole('main').getByRole('combobox', { name: 'Країна' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.keyboard.press('Control+Digit1');
+  await page.keyboard.press('Control+Digit1');
+}
+
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
 async function showsMusic(page: Page): Promise<void> {
   const main = page.getByRole('main');
@@ -340,6 +351,7 @@ test('the built app opens, shows music and its sign-in button works', async () =
       await page.screenshot({ path: test.info().outputPath('failure.png') });
       throw error;
     }
+    await followsLinks(page);
     // Above all, the player page must not ask to be kept when the app changes the track.
     expect(asked).toEqual([]);
 
