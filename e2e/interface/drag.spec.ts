@@ -31,6 +31,8 @@ const queue: Queue = {
 async function opened(page: Page, heading: string | RegExp): Promise<void> {
   await page.goto('/');
   await page.locator('.sidebar').getByRole('button', { name: 'Placeholder playlist 1' }).click();
+  // The playlist's own page, not the one left behind it.
+  await expect(page.getByRole('main').locator('.entity')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
 }
 
