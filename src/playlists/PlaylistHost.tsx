@@ -4,6 +4,7 @@ import type { PlaylistDraft } from '../bindings';
 import type { Choices } from '../library/choices';
 import { likedBrowseId } from '../library/liked';
 import { useOpen } from '../catalog/open';
+import { expectPage } from '../entity/source';
 import { usePlayerStore } from '../player/context';
 import type { MenuAnchor } from '../menu/context';
 import { AccountPrompt } from '../shell/AccountPrompt';
@@ -143,6 +144,7 @@ export function PlaylistHost({
       setShown((current) => (current?.kind === 'create' ? null : current));
       if (creation.kind !== 'created') return;
       const { playlistId, title } = creation.playlist;
+      expectPage(`VL${playlistId}`);
       open({ browseId: `VL${playlistId}`, params: null }, title);
     });
   }

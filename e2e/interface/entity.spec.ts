@@ -168,6 +168,20 @@ test('a page that is gone says so and leads back', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Альбоми' })).toBeVisible();
 });
 
+test('a page that was not there is asked for again on coming back to it', async ({ page }) => {
+  const called = await mockApp(page, { entityLate: { count: 1 } });
+  await searched(page);
+  const album = page
+    .getByRole('region', { name: 'Альбоми' })
+    .getByRole('button', { name: 'Відкрити: OK Computer' });
+  await album.click();
+  await expect(page.getByRole('alert')).toContainText('Цей альбом недоступний');
+  await page.getByRole('alert').getByRole('button', { name: 'Назад' }).click();
+  await album.click();
+  await expect(page.getByRole('main').locator('.entity')).toBeVisible();
+  expect(count(called, 'entity')).toBe(2);
+});
+
 test('the pages fit the smallest window', async ({ page }) => {
   await mockApp(page);
   await page.setViewportSize({ width: 720, height: 600 });

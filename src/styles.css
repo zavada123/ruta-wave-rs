@@ -2546,6 +2546,16 @@ textarea.field {
   gap: 12px;
 }
 
+/* A dialog without a form spaces what it says and its buttons itself. */
+.dialog > p {
+  margin-top: 12px;
+  color: var(--text-secondary);
+}
+
+.dialog > .dialog-actions {
+  margin-top: 24px;
+}
+
 .new-card button {
   display: flex;
   flex-direction: column;

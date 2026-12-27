@@ -105,3 +105,14 @@ test('a guest is asked to sign in, and an advertisement is not rated', async ({ 
   await expect(dislike(page)).toBeDisabled();
   expect(count(called, 'rate')).toBe(0);
 });
+
+test('a newly liked song brings the list of liked songs up to date', async ({ page }) => {
+  const called = await mockApp(page, signedIn);
+  await play(page);
+  await page.locator('.sidebar').getByRole('button', { name: 'Вподобана музика' }).click();
+  await expect(page.getByRole('main').locator('.entity')).toBeVisible();
+  expect(count(called, 'entity')).toBe(1);
+
+  await like(page).click();
+  await expect.poll(() => count(called, 'entity')).toBe(2);
+});

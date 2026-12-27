@@ -17,6 +17,7 @@ import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
+import { likedBrowseId } from './library/liked';
 import { podcastsSource } from './library/podcasts';
 import { Choices } from './library/choices';
 import { followingWords, keepingOf, keepingWords } from './library/saves';
@@ -61,6 +62,9 @@ import { linkedTitle, useLinks } from './useLinks';
 import { useScrollMemory } from './useScrollMemory';
 import { useStored } from './useStored';
 import { t } from './i18n';
+
+/** How long the site may take to list what was just liked. */
+const LIKED_SETTLES = 1500;
 
 function isCountryCode(text: string): boolean {
   return /^[A-Z]{2}$/.test(text);
@@ -137,6 +141,23 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
         },
         followingWords,
       ),
+  );
+  // A newly liked song is not in the list of liked ones that has already come.
+  useEffect(
+    () =>
+      player.ratings.onLiked((videoId) => {
+        const target = { browseId: likedBrowseId, params: null };
+        const page = entities.get(target);
+        if (page?.status !== 'loaded' || page.data.entity.kind !== 'playlist') return;
+        const listed = page.data.entity.tracks.some(
+          (track) => track.target.kind === 'song' && track.target.videoId === videoId,
+        );
+        if (listed) return;
+        window.setTimeout(() => {
+          entities.refresh(target);
+        }, LIKED_SETTLES);
+      }),
+    [player, entities],
   );
   // `null` while the settings are closed; else the looks for updates asked for since they opened.
   const [settingsAsked, setSettingsAsked] = useState<number | null>(null);

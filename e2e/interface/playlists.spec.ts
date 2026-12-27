@@ -230,6 +230,16 @@ test('a new playlist is asked for, listed at once and opened', async ({ page }) 
     .toEqual([{ target: { browseId: 'VLPLnew', params: null } }]);
 });
 
+test('a playlist just made is waited for until the site has it', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn, entityLate: { count: 2 } });
+  await page.goto('/');
+  await page.locator('.sidebar').getByRole('button', { name: 'Новий плейлист' }).click();
+  await dialog(page).getByRole('textbox', { name: 'Назва' }).fill('Дорога');
+  await dialog(page).getByRole('button', { name: 'Створити' }).click();
+  await expect(page.getByRole('main').locator('.entity')).toBeVisible();
+  expect(count(called, 'entity')).toBe(3);
+});
+
 const unmade: readonly {
   readonly name: string;
   readonly created: CreateReply;

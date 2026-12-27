@@ -77,6 +77,7 @@ export class Ratings {
   #run = 0;
   #runs: Promise<void> = Promise.resolve();
   readonly #listeners = new Set<() => void>();
+  readonly #likedListeners = new Set<(videoId: string) => void>();
 
   constructor(notices: Notices) {
     this.#notices = notices;
@@ -91,6 +92,14 @@ export class Ratings {
 
   readonly snapshot = (): ReadonlyMap<string, Rating> => this.#chosen;
 
+  /** Tells of each track the site is known to have as liked from now on. */
+  readonly onLiked = (listener: (videoId: string) => void): (() => void) => {
+    this.#likedListeners.add(listener);
+    return () => {
+      this.#likedListeners.delete(listener);
+    };
+  };
+
   get(videoId: string): Rating | undefined {
     return this.#chosen.get(videoId);
   }
@@ -102,6 +111,7 @@ export class Ratings {
   learned(videoId: string, rating: Rating): void {
     if (!this.#flying.has(videoId) && this.#chosen.get(videoId) !== rating) {
       this.#choose(videoId, rating);
+      if (rating === 'like') this.#tellLiked(videoId);
     }
   }
 
@@ -116,6 +126,7 @@ export class Ratings {
     };
     void this.#send(videoId, rating).then((reply) => {
       if (reply.kind === 'failed') failed();
+      else if (rating === 'like' && this.#latest.get(videoId) === request) this.#tellLiked(videoId);
     });
   }
 
@@ -154,7 +165,10 @@ export class Ratings {
       if (reply.kind === 'done') {
         done += 1;
         // Unless it was rated by hand while this was on its way.
-        if (this.#latest.get(videoId) === request) this.#choose(videoId, rating);
+        if (this.#latest.get(videoId) === request) {
+          this.#choose(videoId, rating);
+          if (rating === 'like') this.#tellLiked(videoId);
+        }
       } else if (reply.reason === 'rateLimited' || reply.reason === 'sessionEnded') {
         limited = reply.reason === 'rateLimited';
         break;
@@ -189,5 +203,9 @@ export class Ratings {
 
   #notify(): void {
     for (const listener of this.#listeners) listener();
+  }
+
+  #tellLiked(videoId: string): void {
+    for (const listener of this.#likedListeners) listener(videoId);
   }
 }

@@ -228,6 +228,8 @@ interface Options {
   readonly play?: PlayReply;
   /** Fails every album, artist, playlist or show page. */
   readonly entityFailure?: Failure;
+  /** Says this many times that such a page is unavailable, as of one just made. */
+  readonly entityLate?: { count: number };
   /** The page for a browse request, in place of the fixtures. */
   readonly browse?: (args: string) => Catalogue | null;
   /** What comes below a playlist. */
@@ -491,6 +493,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           }
           return { kind: 'loaded', page: options.browse?.(args) ?? browseFixture(args) };
         case 'entity':
+          if (options.entityLate !== undefined && options.entityLate.count > 0) {
+            options.entityLate.count -= 1;
+            return { kind: 'failed', reason: 'unavailable' };
+          }
           return options.entityFailure === undefined
             ? { kind: 'loaded', entity: entityFor(args, options.ownPlaylist === true) }
             : { kind: 'failed', reason: options.entityFailure };
