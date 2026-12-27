@@ -12,10 +12,11 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react';
-import { useState, type ReactElement, useSyncExternalStore } from 'react';
+import { useRef, useState, type ReactElement, useSyncExternalStore } from 'react';
 
-import type { Command, Repeat as RepeatMode } from '../bindings';
+import type { Command, QueueEntry, Repeat as RepeatMode } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
+import { CreditLink, CreditList } from '../catalog/Credits';
 import { DRAG } from '../drag/payload';
 import { useDropTarget } from '../drag/useDropTarget';
 import { useContextMenu } from '../menu/context';
@@ -120,6 +121,29 @@ function PlayPause(): ReactElement {
   );
 }
 
+/** The artists and the album of the track that plays, as links where the queue names their pages. */
+function Byline({
+  artist,
+  row,
+}: {
+  readonly artist: string;
+  readonly row: QueueEntry | null;
+}): ReactElement {
+  const artists = row?.artists ?? [];
+  const album = row?.album ?? null;
+  return (
+    <span className="track-byline">
+      {artists.length > 0 ? <CreditList credits={artists} /> : artist}
+      {album !== null && (
+        <>
+          {(artists.length > 0 || artist !== '') && ' • '}
+          <CreditLink credit={album} />
+        </>
+      )}
+    </span>
+  );
+}
+
 function NowPlaying({
   onPage,
   children,
@@ -131,7 +155,6 @@ function NowPlaying({
   const song = usePlayer((snapshot) => snapshot.view?.song ?? null);
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
   const title = pending?.title ?? (ad ? t('Реклама') : (song?.title ?? ''));
-  const byline = pending !== null ? pending.subtitle : ad ? null : (song?.artist ?? null);
   const artwork = pending !== null ? pending.artwork : (song?.artwork ?? null);
   const row = usePlayer(
     (snapshot) =>
@@ -181,7 +204,11 @@ function NowPlaying({
         <button type="button" className="title now-title" title={title} onClick={onPage}>
           {title}
         </button>
-        {byline !== null && <span className="track-byline">{byline}</span>}
+        {pending !== null ? (
+          <span className="track-byline">{pending.subtitle}</span>
+        ) : (
+          !ad && song !== null && <Byline artist={song.artist} row={row} />
+        )}
       </div>
       {children}
       {subject !== null && <MoreButton subject={subject} />}
@@ -255,6 +282,14 @@ interface Props {
   readonly onSignIn: () => void;
 }
 
+/** Whether a press landed on the bar itself, not on something in it. */
+function onBare(target: EventTarget): boolean {
+  return (
+    target instanceof Element &&
+    target.closest('button, input, [role="slider"], [popover]') === null
+  );
+}
+
 /** The bar at the bottom, there only while something plays or is about to. */
 export function PlayerBar(props: Props): ReactElement | null {
   const { pageOpen, pageTab, stores, onTogglePage } = props;
@@ -265,6 +300,8 @@ export function PlayerBar(props: Props): ReactElement | null {
   const repeat = usePlayer((snapshot) => snapshot.view?.repeat ?? 'off');
   const shuffle = usePlayer((snapshot) => snapshot.view?.shuffle === true);
   const store = usePlayerStore();
+  // A press that began on a control and was let go beside it is not a press on the bar.
+  const bare = useRef(false);
   // Tracks dropped on the bar play next.
   const drop = useDropTarget(
     (kinds) => !ad && kinds.includes(DRAG.any),
@@ -279,6 +316,12 @@ export function PlayerBar(props: Props): ReactElement | null {
       aria-label={t('Програвач')}
       data-over={drop.over || undefined}
       {...drop.handlers}
+      onPointerDown={(event) => {
+        bare.current = onBare(event.target);
+      }}
+      onClick={(event) => {
+        if (bare.current && onBare(event.target)) onTogglePage(null);
+      }}
     >
       <ProgressLine />
       <div className="transport">

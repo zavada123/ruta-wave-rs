@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 
 import type { View } from '../../src/bindings';
-import { count, expect, mockApp, searchFixture, sendView, test, type Call } from './app-mock';
+import {
+  count,
+  expect,
+  mockApp,
+  searchFixture,
+  sendQueue,
+  sendView,
+  test,
+  type Call,
+} from './app-mock';
 
 const idle: View = {
   paused: true,
@@ -203,9 +212,10 @@ test('leaves every row reachable above the bar, down to the smallest window', as
     await searched(page);
     await sendView(page, playing);
     await expect(bar(page)).toBeVisible();
+    // The bar floats 8px in from the sides and the foot of the window.
     const box = await bar(page).boundingBox();
-    expect(box?.width).toBe(size.width);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(size.height);
+    expect(box?.width).toBe(size.width - 16);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(size.height - 8);
 
     // The list ends above the bar when scrolled to the end.
     const main = page.locator('main');
@@ -240,4 +250,84 @@ test('a narrow window keeps the repeat and the shuffle in the menu of the track'
   await bar(page).getByRole('button', { name: 'Більше дій' }).click();
   await page.getByRole('menuitem', { name: 'Перемішати' }).click();
   await expect.poll(() => commands(called)).toContain('{"command":{"kind":"toggleShuffle"}}');
+});
+
+test('names the artists and the album of the track as links to their pages', async ({ page }) => {
+  await mockApp(page);
+  await page.goto('/');
+  await sendView(page, playing);
+  await sendQueue(page, {
+    offset: 0,
+    entries: [
+      {
+        videoId: 'abc',
+        title: 'Обійми',
+        artist: 'Океан Ельзи',
+        artists: [{ name: 'Океан Ельзи', page: { browseId: 'UCoe', params: null } }],
+        album: { name: 'Без меж', page: { browseId: 'MPREb_bezmezh', params: null } },
+        artwork: null,
+        length: '4:00',
+        selected: true,
+      },
+    ],
+  });
+  await expect(bar(page).locator('.track-byline')).toHaveText('Океан Ельзи • Без меж');
+
+  // The page of what plays gives way to the page that was asked for.
+  await bar(page).getByRole('button', { name: 'Черга' }).click();
+  const sheet = page.getByRole('region', { name: 'Сторінка програвача' });
+  await expect(sheet).toBeVisible();
+  await bar(page).getByRole('button', { name: 'Без меж' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Назад' })).toBeEnabled();
+});
+
+test('opens and closes the page of what plays by a press on the bar itself', async ({ page }) => {
+  await mockApp(page);
+  await page.goto('/');
+  await sendView(page, playing);
+  const sheet = page.getByRole('region', { name: 'Сторінка програвача' });
+  // What is on the bar keeps its own presses.
+  await bar(page).getByRole('button', { name: 'Пауза' }).click();
+  await bar(page).getByRole('slider', { name: 'Позиція відтворення' }).click();
+  await bar(page).getByRole('slider', { name: 'Гучність' }).click();
+  await expect(sheet).toBeHidden();
+
+  const bare = { position: { x: 4, y: 32 } };
+  await bar(page).locator('.now').click(bare);
+  await expect(sheet).toBeVisible();
+  await bar(page).locator('.now').click(bare);
+  await expect(sheet).toBeHidden();
+});
+
+test("shows a video's picture wide, in the bar and on the page of what plays", async ({ page }) => {
+  await mockApp(page);
+  await page.route('https://lh3.googleusercontent.com/video', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"/>',
+    }),
+  );
+  await page.goto('/');
+  await sendView(page, {
+    ...playing,
+    song: {
+      videoId: 'abc',
+      title: 'Обійми',
+      artist: 'Океан Ельзи',
+      artwork: 'https://lh3.googleusercontent.com/video',
+      durationMs: 240_000,
+    },
+  });
+  const small = bar(page).locator('.now-cover > .artwork');
+  await expect.poll(async () => (await small.boundingBox())?.width).toBe(71);
+
+  await bar(page).getByRole('button', { name: 'Черга' }).click();
+  const large = page.locator('.page-cover');
+  await expect
+    .poll(async () => {
+      const box = await large.boundingBox();
+      return box === null ? 0 : Math.round((box.width / box.height) * 100);
+    })
+    .toBe(178);
 });

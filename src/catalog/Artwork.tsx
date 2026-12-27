@@ -12,8 +12,14 @@ interface Props {
 /** A cover, over a note that shows while it loads or when there is none. */
 export function Artwork({ src, round, children }: Props): ReactElement {
   const [broken, setBroken] = useState<string | null>(null);
+  // A video's picture is wider than a cover, and is shown so where there is room.
+  const [wide, setWide] = useState<string | null>(null);
   return (
-    <span className="artwork" data-round={round}>
+    <span
+      className="artwork"
+      data-round={round}
+      data-wide={(src !== null && src === wide) || undefined}
+    >
       <Music aria-hidden />
       {src !== null && src !== broken && (
         <img
@@ -23,6 +29,10 @@ export function Artwork({ src, round, children }: Props): ReactElement {
           decoding="async"
           referrerPolicy="no-referrer"
           draggable={false}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalWidth > naturalHeight * 1.2) setWide(src);
+          }}
           onError={() => {
             setBroken(src);
           }}
