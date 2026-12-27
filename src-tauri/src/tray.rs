@@ -72,6 +72,10 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
             &PredefinedMenuItem::separator(app)?,
             &entry("mini", words("Міні-плеєр", "Mini player"))?,
             &entry("show", words("Показати RutaWave", "Show RutaWave"))?,
+            &entry(
+                "updates",
+                words("Перевірити оновлення…", "Check for updates…"),
+            )?,
             &entry("quit", words("Вийти з RutaWave", "Quit RutaWave"))?,
         ],
     )?;
@@ -92,6 +96,7 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
                 });
             }
             "show" => show_main(app),
+            "updates" => settings::show_updates(app),
             "quit" => crate::quit(app),
             _ => {}
         })

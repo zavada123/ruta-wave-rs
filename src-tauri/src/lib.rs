@@ -16,6 +16,7 @@ mod playlists;
 mod settings;
 mod theme;
 mod tray;
+mod updates;
 mod window;
 
 use std::path::Path;
@@ -42,6 +43,7 @@ pub fn run() -> tauri::Result<()> {
         ))
         .manage(links::Links::default())
         .manage(closing::Closing::default())
+        .manage(updates::Updates::default())
         // Where the app's window and the mini player were left, and how large. Not whether
         // they were shown: one put away in the tray must still appear at the next start.
         .plugin(
@@ -66,6 +68,7 @@ pub fn run() -> tauri::Result<()> {
             window::create(app)?;
             settings::restore(app.handle())?;
             calls::watch(app.handle());
+            updates::watch(app.handle());
             // The link the app was started with, if it was started with one.
             let arguments: Vec<String> = std::env::args_os()
                 .map(|argument| argument.to_string_lossy().into_owned())

@@ -2932,6 +2932,7 @@ version = "0.1.0"
 dependencies = [
  "auto-launch",
  "image",
+ "reqwest",
  "rw-domain",
  "rw-innertube",
  "rw-player",
@@ -2956,6 +2957,7 @@ dependencies = [
 name = "rw-domain"
 version = "0.1.0"
 dependencies = [
+ "semver",
  "serde",
  "serde_json",
  "specta",

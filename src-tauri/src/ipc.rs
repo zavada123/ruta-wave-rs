@@ -11,7 +11,7 @@ use tauri_specta::{Builder, collect_commands};
 
 use crate::{
     MAIN_WINDOW, account, auth, calls, catalog, closing, lang, links, mini, notify, player,
-    playlists, settings, theme,
+    playlists, settings, theme, updates,
 };
 
 /// Whether someone is signed in.
@@ -127,6 +127,9 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             catalog::search_more,
             catalog::track_details,
             calls::call_apps,
+            updates::update_info,
+            updates::check_updates,
+            updates::open_update,
             closing::closing_subscribe,
             closing::closing_done,
             notify::notifications_blocked,

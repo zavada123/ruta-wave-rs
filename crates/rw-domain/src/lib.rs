@@ -7,6 +7,7 @@ mod google_domains;
 mod id;
 mod link;
 pub mod playlist;
+pub mod release;
 pub mod sign_in;
 pub mod tint;
 

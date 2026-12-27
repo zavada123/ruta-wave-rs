@@ -15,6 +15,7 @@ import type {
   ListPart,
   Lyrics,
   MusicLink,
+  UpdateInfo,
   Page as Catalogue,
   PlayReply,
   PodcastSection,
@@ -210,6 +211,8 @@ interface Options {
   readonly settings?: Partial<Settings>;
   /** Whether Windows has the app's notes turned off. */
   readonly notificationsBlocked?: boolean;
+  /** What a look for updates finds; `null` is a failed one. */
+  readonly updates?: UpdateInfo | null;
   readonly session?: Session;
   /** What the account menu is answered, one answer for each request, the last one kept. */
   readonly account?: AccountMenu[];
@@ -330,6 +333,9 @@ const defaultSettings: Settings = {
   notify: true,
   artworkColors: true,
   karaoke: false,
+  checkUpdates: true,
+  notifyUpdates: true,
+  betaUpdates: false,
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
@@ -364,6 +370,14 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.session?.kind === 'signedIn'
             ? { kind: 'loaded', account: signedInUser.account }
             : { kind: 'signedOut' };
+        case 'update_info':
+          return { version: '0.1.0', checkedAt: null, newer: null };
+        case 'check_updates':
+          return options.updates === undefined
+            ? { version: '0.1.0', checkedAt: 1_800_000_000, newer: null }
+            : options.updates;
+        case 'open_update':
+          return null;
         case 'closing_subscribe':
         case 'closing_done':
           return null;

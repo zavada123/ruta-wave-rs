@@ -52,6 +52,9 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       notify: false,
       artworkColors: true,
       karaoke: true,
+      checkUpdates: true,
+      notifyUpdates: true,
+      betaUpdates: false,
       pauseDuringCalls: true,
       resumeAfterCall: true,
       callExceptions: [],
@@ -61,6 +64,8 @@ test('the settings window sets what the app keeps', async ({ page }) => {
   await page.getByRole('tab', { name: 'Відтворення' }).press('ArrowRight');
   await expect(page.getByRole('switch', { name: 'Караоке-тексти' })).toBeChecked();
   await page.getByRole('tab', { name: 'Додатково' }).press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Перевірити зараз' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Оновлення' }).press('ArrowRight');
   await expect(page.getByRole('table', { name: 'Клавіші' })).toContainText('Ctrl+Shift+F');
 });
 
@@ -74,6 +79,42 @@ test('notes that Windows keeps back are said to be, with a way to allow them', a
   // With the notes not wanted there is nothing to warn of.
   await page.getByRole('switch', { name: 'Сповіщати про зміну треку' }).uncheck();
   await expect(page.getByRole('status')).toHaveCount(0);
+});
+
+test('updates are looked for on request, and a new release is offered', async ({ page }) => {
+  const newer = { version: '0.2.0', page: 'https://github.com/zavada123/ruta-wave-rs/releases/' };
+  const called = await mockApp(page, {
+    window: 'settings',
+    updates: { version: '0.1.0', checkedAt: 1_800_000_000, newer },
+  });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Оновлення' }).click();
+  await expect(page.getByText('Версія 0.1.0')).toBeVisible();
+  await expect(page.getByText('Ще не перевірялося')).toBeVisible();
+  await page.getByRole('button', { name: 'Перевірити зараз' }).click();
+  await expect(page.getByRole('status')).toContainText('Доступна RutaWave 0.2.0');
+  await expect(page.getByText(/^Остання перевірка: .*2027/)).toBeVisible();
+  await page.getByRole('button', { name: 'Завантажити' }).click();
+  await expect.poll(() => count(called, 'open_update')).toBe(1);
+
+  await page.getByRole('combobox', { name: 'Канал' }).selectOption('beta');
+  await expect.poll(() => sent(called, 'check_updates').at(-1)).toEqual({ betas: true });
+  // Without the looks there is nothing to notify of.
+  await page.getByRole('switch', { name: 'Перевіряти автоматично' }).uncheck();
+  await expect(page.getByRole('switch', { name: 'Сповіщати про нові версії' })).toBeDisabled();
+});
+
+test('the menu by the clock opens the settings on a look for updates', async ({ page }) => {
+  const called = await mockApp(page, { window: 'settings', updates: null });
+  await page.goto('/');
+  await expect(page.getByRole('tab', { name: 'Загальні' })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('rw-check-updates')));
+  await expect(page.getByRole('tab', { name: 'Оновлення' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('status')).toContainText('Не вдалося перевірити оновлення');
+  await expect.poll(() => count(called, 'check_updates')).toBe(1);
 });
 
 test('apps can be left out of what counts as a call', async ({ page }) => {

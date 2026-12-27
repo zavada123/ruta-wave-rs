@@ -13,14 +13,23 @@ import { sectionInfo, sections } from '../sections';
 import { AccountTab } from './AccountTab';
 import { ExtrasTab } from './ExtrasTab';
 import { Toggle, type Change, type PanelProps } from './Toggle';
+import { UpdatesTab } from './UpdatesTab';
 import { keys, mouse, type Shortcut } from './shortcuts';
 import type { SettingsStore } from './store';
 import { t } from '../i18n';
+
+declare global {
+  interface Window {
+    /** Set by the Rust side on a window made to look for updates. */
+    readonly __rwCheckUpdates?: unknown;
+  }
+}
 
 const tabs = [
   ['general', t('Загальні')],
   ['playback', t('Відтворення')],
   ['extras', t('Додатково')],
+  ['updates', t('Оновлення')],
   ['shortcuts', t('Скорочення')],
   ['account', t('Акаунт')],
 ] as const;
@@ -309,7 +318,11 @@ function Lines({
 /** What the settings window shows. */
 export function SettingsWindow({ store }: { readonly store: SettingsStore }): ReactElement {
   const settings = useSyncExternalStore(store.subscribe, store.snapshot);
-  const [tab, setTab] = useState<Tab>('general');
+  const [tab, setTab] = useState<Tab>(() =>
+    window.__rwCheckUpdates === true ? 'updates' : 'general',
+  );
+  /** Counts the times a look for updates was asked for from outside the window. */
+  const [asked, setAsked] = useState(() => (window.__rwCheckUpdates === true ? 1 : 0));
   const [lost, setLost] = useState(false);
   const list = useRef<HTMLDivElement>(null);
 
@@ -318,6 +331,17 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
       setLost(!kept);
     });
   };
+
+  useEffect(() => {
+    function show(): void {
+      setTab('updates');
+      setAsked((count) => count + 1);
+    }
+    window.addEventListener('rw-check-updates', show);
+    return () => {
+      window.removeEventListener('rw-check-updates', show);
+    };
+  }, []);
 
   // Arrows move between the tabs, which the Tab key passes as one.
   function step(event: KeyboardEvent): void {
@@ -346,6 +370,8 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
             tabIndex={each === tab ? 0 : -1}
             onClick={() => {
               setTab(each);
+              // A look asked for from outside is not made again on the way back.
+              setAsked(0);
             }}
           >
             {title}
@@ -356,6 +382,9 @@ export function SettingsWindow({ store }: { readonly store: SettingsStore }): Re
         {tab === 'general' && <General settings={settings} onChange={change} />}
         {tab === 'playback' && <Playback settings={settings} onChange={change} />}
         {tab === 'extras' && <ExtrasTab settings={settings} onChange={change} />}
+        {tab === 'updates' && (
+          <UpdatesTab key={asked} settings={settings} onChange={change} checkNow={asked > 0} />
+        )}
         {tab === 'shortcuts' && (
           <>
             <Lines title={t('Клавіші')} lines={keys} />

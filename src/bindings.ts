@@ -27,6 +27,12 @@ export const commands = {
 	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
 	/** The apps that have ever used the microphone, by name. */
 	callApps: (options?: InvokeOptions) => __TAURI_INVOKE<CallApp[]>("call_apps", undefined, options),
+	/** What is known without asking anyone. */
+	updateInfo: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo>("update_info", undefined, options),
+	/** Looks at the releases now; `None` when they cannot be read. */
+	checkUpdates: (betas: boolean, options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo | null>("check_updates", { betas }, options),
+	/** Opens the page of the newer release in the browser. */
+	openUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<void>("open_update", undefined, options),
 	/** The page says how to tell it that the app is quitting. */
 	closingSubscribe: (closing: Channel<null>, options?: InvokeOptions) => __TAURI_INVOKE<null>("closing_subscribe", { closing }, options),
 	/** Nothing more waits to be sent; the app, asked to quit, can go. */
@@ -989,6 +995,14 @@ related: Related } |
 /**  Why. */
 reason: Failure };
 
+/**  A published release of the app. */
+export type Release = {
+	/**  Its version, without the `v` of its tag. */
+	version: string,
+	/**  The page to get it from. */
+	page: string,
+};
+
 /**  Whether the queue or the track starts over. */
 export type Repeat = 
 /**  Playback ends with the queue. */
@@ -1197,6 +1211,12 @@ export type Settings = {
 	artworkColors: boolean,
 	/**  Whether each word of a song's text lights up as it is sung. */
 	karaoke: boolean,
+	/**  Whether releases are looked at once a day. */
+	checkUpdates: boolean,
+	/**  Whether a note tells of a new release while the app is not in front. */
+	notifyUpdates: boolean,
+	/**  Whether unfinished releases are offered too. */
+	betaUpdates: boolean,
 	/**  Whether another app's call pauses the music. */
 	pauseDuringCalls: boolean,
 	/**  Whether it plays again after the call, if the pause was the app's own. */
@@ -1371,6 +1391,16 @@ export type Trend =
 "down" | 
 /**  Where it was. */
 "same";
+
+/**  What the settings window shows of updates. */
+export type UpdateInfo = {
+	/**  The version in use. */
+	version: string,
+	/**  When releases were last looked at, in seconds since 1970. */
+	checkedAt?: number | null,
+	/**  The release to move to. */
+	newer?: Release | null,
+};
 
 /**  A single track or video. */
 export type VideoId = string;

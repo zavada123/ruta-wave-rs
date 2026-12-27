@@ -67,6 +67,12 @@ pub(crate) struct Settings {
     pub(crate) artwork_colors: bool,
     /// Whether each word of a song's text lights up as it is sung.
     pub(crate) karaoke: bool,
+    /// Whether releases are looked at once a day.
+    pub(crate) check_updates: bool,
+    /// Whether a note tells of a new release while the app is not in front.
+    pub(crate) notify_updates: bool,
+    /// Whether unfinished releases are offered too.
+    pub(crate) beta_updates: bool,
     /// Whether another app's call pauses the music.
     pub(crate) pause_during_calls: bool,
     /// Whether it plays again after the call, if the pause was the app's own.
@@ -91,6 +97,9 @@ impl Default for Settings {
             notify: true,
             artwork_colors: true,
             karaoke: false,
+            check_updates: true,
+            notify_updates: true,
+            beta_updates: false,
             pause_during_calls: true,
             resume_after_call: true,
             call_exceptions: Vec::new(),
@@ -211,10 +220,26 @@ fn open_at_login(app: &AppHandle, wanted: &mut bool) -> bool {
 /// Opens the settings window, or brings it to the front.
 #[tauri::command]
 pub(crate) async fn open_settings(app: AppHandle) -> bool {
-    show(&app).is_ok()
+    show(&app, "").is_ok()
 }
 
-fn show(app: &AppHandle) -> tauri::Result<()> {
+/// Opens the settings on the updates, which look for a new release at once.
+pub(crate) fn show_updates(app: &AppHandle) {
+    let app = app.clone();
+    // Not on the main thread, where making a window deadlocks on Windows.
+    tauri::async_runtime::spawn(async move {
+        // A window that is there is told; a new one reads it as it starts. Failing to make
+        // one leaves the menu to ask again.
+        let _gone = match app.get_webview_window(SETTINGS_WINDOW) {
+            Some(window) => window
+                .eval("window.dispatchEvent(new Event('rw-check-updates'))")
+                .and_then(|()| show(&app, "")),
+            None => show(&app, "window.__rwCheckUpdates = true;"),
+        };
+    });
+}
+
+fn show(app: &AppHandle, script: &str) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
         window.unminimize()?;
         return window.set_focus();
@@ -223,6 +248,7 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
         WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("index.html".into()))
             .title(lang::current(app).pick("Налаштування", "Settings"))
             .initialization_script(lang::current(app).script())
+            .initialization_script(script)
             .inner_size(480.0, 600.0)
             .resizable(false)
             .maximizable(false)

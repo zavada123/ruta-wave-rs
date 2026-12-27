@@ -62,16 +62,23 @@ async fn announce(app: &AppHandle, song: Song) {
         return;
     }
     let cover = cover.and_then(|picture| save(app, &picture));
-    show(app, &song, cover);
+    let clicked = app.clone();
+    // One note for all tracks: the next takes the place of this one.
+    tell(app, "track", &song.title, &song.artist, cover, move || {
+        crate::show_main(&clicked);
+    });
 }
 
 /// Whether there is to be a note at all.
 fn wanted(app: &AppHandle) -> bool {
-    settings::current(app).notify
-        && !app
-            .webview_windows()
-            .values()
-            .any(|window| window.is_focused().unwrap_or(false))
+    settings::current(app).notify && !in_front(app)
+}
+
+/// Whether the person is looking at the app.
+pub(crate) fn in_front(app: &AppHandle) -> bool {
+    app.webview_windows()
+        .values()
+        .any(|window| window.is_focused().unwrap_or(false))
 }
 
 /// Windows takes the picture of a note from a file.
@@ -83,22 +90,31 @@ fn save(app: &AppHandle, picture: &Picture) -> Option<PathBuf> {
     Some(file)
 }
 
+/// Shows a note, in place of an earlier one with the same `tag`; a click on it calls `clicked`.
 #[cfg(windows)]
-fn show(app: &AppHandle, song: &Song, cover: Option<PathBuf>) {
-    let clicked = app.clone();
+pub(crate) fn tell(
+    app: &AppHandle,
+    tag: &str,
+    title: &str,
+    line: &str,
+    picture: Option<PathBuf>,
+    clicked: impl Fn() + Send + 'static,
+) {
     // The installer gives the app's shortcut this identity; without an install there is none,
     // and Windows shows nothing. A note that cannot be shown is no reason to disturb.
-    let _gone = toast::show(
-        &app.config().identifier,
-        &song.title,
-        &song.artist,
-        cover,
-        move || crate::show_main(&clicked),
-    );
+    let _gone = toast::show(&app.config().identifier, tag, title, line, picture, clicked);
 }
 
 #[cfg(not(windows))]
-fn show(_app: &AppHandle, _song: &Song, _cover: Option<PathBuf>) {}
+pub(crate) fn tell(
+    _app: &AppHandle,
+    _tag: &str,
+    _title: &str,
+    _line: &str,
+    _picture: Option<PathBuf>,
+    _clicked: impl Fn() + Send + 'static,
+) {
+}
 
 #[cfg(windows)]
 mod toast {
@@ -121,8 +137,9 @@ mod toast {
     /// document, never into its markup.
     pub(super) fn show(
         app_id: &str,
+        tag: &str,
         title: &str,
-        artist: &str,
+        line: &str,
         cover: Option<PathBuf>,
         clicked: impl Fn() + Send + 'static,
     ) -> Result<()> {
@@ -132,7 +149,7 @@ mod toast {
         ))?;
         let texts = document.GetElementsByTagName(h!("text"))?;
         texts.Item(0)?.SetInnerText(&HSTRING::from(title))?;
-        texts.Item(1)?.SetInnerText(&HSTRING::from(artist))?;
+        texts.Item(1)?.SetInnerText(&HSTRING::from(line))?;
         let image = document.GetElementsByTagName(h!("image"))?.Item(0)?;
         match cover {
             Some(file) => image.cast::<XmlElement>()?.SetAttribute(
@@ -144,8 +161,7 @@ mod toast {
             }
         }
         let toast = ToastNotification::CreateToastNotification(&document)?;
-        // One note for all tracks: the next takes the place of this one.
-        toast.SetTag(h!("track"))?;
+        toast.SetTag(&HSTRING::from(tag))?;
         toast.Activated(&TypedEventHandler::new(move |_, _| {
             clicked();
             Ok(())
