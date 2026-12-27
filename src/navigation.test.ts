@@ -8,6 +8,8 @@ import {
   initialNavigation,
   navigate,
   searchQuery,
+  startingNavigation,
+  storable,
   type Navigation,
   type NavigationAction,
 } from './navigation';
@@ -104,4 +106,33 @@ test('back closes the player page before it leaves the page under it', () => {
   expect(back.playerPage.open).toBe(false);
   expect(currentRoute(back)).toEqual(chartsRoute);
   expect(run({ type: 'togglePlayer', tab: null }, charts).playerPage.open).toBe(false);
+});
+
+test('the section and its pages come back, the history does not', () => {
+  const left = run({ type: 'select', section: 'library' }, charts, {
+    type: 'open',
+    route: { kind: 'history' },
+  });
+  const back = startingNavigation('lastPage', storable(left));
+  expect(back.section).toBe('library');
+  expect(back.histories.library.pages).toEqual([
+    { ...chartsRoute, target: { browseId: 'FEmusic_charts', params: null } },
+  ]);
+  // A chosen section starts at its first page.
+  expect(startingNavigation('explore', storable(left))).toEqual({
+    ...initialNavigation,
+    section: 'explore',
+  });
+});
+
+test('what was stored is believed only when it makes sense', () => {
+  for (const stored of [null, 'no', '1', '{"section":"elsewhere","pages":{"home":[{}]}}']) {
+    expect(startingNavigation('lastPage', stored)).toEqual(initialNavigation);
+  }
+});
+
+test('forgetting drops the opened pages and keeps the section', () => {
+  const state = run({ type: 'select', section: 'explore' }, charts, { type: 'forget' });
+  expect(state.section).toBe('explore');
+  expect(currentRoute(state)).toBeNull();
 });

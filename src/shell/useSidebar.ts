@@ -1,5 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 
+import { useStored } from '../useStored';
+
 // Below this width the sidebar folds away, as in the original.
 const narrowQuery = '(max-width: 1099px)';
 
@@ -17,7 +19,8 @@ function isNarrow(): boolean {
 
 export function useSidebar(): { readonly visible: boolean; readonly toggle: () => void } {
   const narrow = useSyncExternalStore(subscribe, isNarrow);
-  const [collapsed, setCollapsed] = useState(false);
+  const [kept, keep] = useStored('sidebar', (value) => value === 'folded' || value === 'open');
+  const collapsed = kept === 'folded';
   const [shownWhileNarrow, setShownWhileNarrow] = useState(false);
   const [wasNarrow, setWasNarrow] = useState(narrow);
   if (narrow !== wasNarrow) {
@@ -29,7 +32,7 @@ export function useSidebar(): { readonly visible: boolean; readonly toggle: () =
 
   function toggle(): void {
     if (narrow) setShownWhileNarrow(!visible);
-    else setCollapsed(visible);
+    else keep(visible ? 'folded' : 'open');
   }
 
   return { visible, toggle };

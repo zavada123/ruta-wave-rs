@@ -1,4 +1,12 @@
-import { ChevronLeft, ChevronRight, CircleUserRound, LogOut, PanelLeft } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleUserRound,
+  History,
+  LogOut,
+  PanelLeft,
+  Settings,
+} from 'lucide-react';
 import type { ReactElement, RefObject } from 'react';
 
 import { hasSession, type Account } from '../account';
@@ -22,6 +30,8 @@ interface Props {
   readonly onSearch: (query: string) => void;
   readonly onSignIn: () => void;
   readonly onSignOut: () => void;
+  readonly onHistory: () => void;
+  readonly onSettings: () => void;
 }
 
 function GoMenu({
@@ -62,17 +72,30 @@ function AccountButton({
   account,
   onSignIn,
   onSignOut,
-}: Pick<Props, 'account' | 'onSignIn' | 'onSignOut'>): ReactElement {
+  onHistory,
+  onSettings,
+}: Pick<Props, 'account' | 'onSignIn' | 'onSignOut' | 'onHistory' | 'onSettings'>): ReactElement {
   if (!hasSession(account)) {
     return (
-      <button
-        type="button"
-        className="pill prominent"
-        disabled={account.status !== 'signedOut'}
-        onClick={onSignIn}
-      >
-        {account.status === 'signingIn' ? 'Вхід…' : 'Увійти'}
-      </button>
+      <>
+        <button
+          type="button"
+          className="icon"
+          aria-label="Налаштування"
+          title="Налаштування (Ctrl+,)"
+          onClick={onSettings}
+        >
+          <Settings aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="pill prominent"
+          disabled={account.status !== 'signedOut'}
+          onClick={onSignIn}
+        >
+          {account.status === 'signingIn' ? 'Вхід…' : 'Увійти'}
+        </button>
+      </>
     );
   }
   return (
@@ -86,6 +109,26 @@ function AccountButton({
         <CircleUserRound aria-hidden />
       </button>
       <div id="account-menu" className="menu menu-account" popover="auto">
+        <button
+          type="button"
+          className="row"
+          popoverTarget="account-menu"
+          popoverTargetAction="hide"
+          onClick={onHistory}
+        >
+          <History aria-hidden />
+          Історія
+        </button>
+        <button
+          type="button"
+          className="row"
+          popoverTarget="account-menu"
+          popoverTargetAction="hide"
+          onClick={onSettings}
+        >
+          <Settings aria-hidden />
+          Налаштування…
+        </button>
         <button
           type="button"
           className="row"
@@ -118,6 +161,8 @@ export function TopBar({
   onSearch,
   onSignIn,
   onSignOut,
+  onHistory,
+  onSettings,
 }: Props): ReactElement {
   return (
     <header className="topbar">
@@ -159,7 +204,13 @@ export function TopBar({
         onSearch={onSearch}
       />
       <div className="trailing">
-        <AccountButton account={account} onSignIn={onSignIn} onSignOut={onSignOut} />
+        <AccountButton
+          account={account}
+          onSignIn={onSignIn}
+          onSignOut={onSignOut}
+          onHistory={onHistory}
+          onSettings={onSettings}
+        />
       </div>
     </header>
   );

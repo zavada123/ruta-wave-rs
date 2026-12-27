@@ -59,6 +59,7 @@ function mockApp(replies: Replies = {}): string[] {
       case 'search':
         return { kind: 'loaded', page: nothingFound } satisfies SearchReply;
       case 'player_subscribe':
+      case 'settings_subscribe':
         return undefined;
       case 'sidebar_playlists':
         return { kind: 'loaded', playlists: [] } satisfies PlaylistsReply;
@@ -82,6 +83,7 @@ async function ready(): Promise<void> {
 afterEach(() => {
   cleanup();
   clearMocks();
+  window.localStorage.clear();
 });
 
 test('starts as a guest, without asking to sign in', async () => {

@@ -2465,3 +2465,134 @@ textarea.field {
 .column > h1:not(.hidden-title) + .selection-tip + .history {
   margin-top: -24px;
 }
+
+/* The settings window. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 16px;
+  gap: 16px;
+}
+
+.settings [role='tablist'] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.settings [role='tab'][aria-selected='true'] {
+  background: var(--surface-inverse);
+  color: var(--text-on-inverse);
+}
+
+.settings [role='tabpanel'] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settings .group {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-fill);
+}
+
+.settings .setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 16px;
+}
+
+.settings .setting + .setting {
+  border-top: 1px solid var(--stroke-subtle);
+}
+
+.settings .setting small {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.settings select {
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+}
+
+.settings input[role='switch'] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.settings input[role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  transition: translate 0.15s;
+}
+
+.settings input[role='switch']:checked {
+  background: var(--accent);
+}
+
+.settings input[role='switch']:checked::before {
+  translate: 20px;
+}
+
+.settings table.group {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settings caption {
+  padding: 0 16px 8px;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.settings th,
+.settings td {
+  padding: 8px 16px;
+  text-align: left;
+  font-weight: 400;
+}
+
+.settings td {
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.settings tr + tr {
+  border-top: 1px solid var(--stroke-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings input[role='switch']::before {
+    transition: none;
+  }
+}

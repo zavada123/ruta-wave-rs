@@ -1,0 +1,94 @@
+import type { Page } from '@playwright/test';
+
+import { count, expect, mockApp, test, type Call } from './app-mock';
+
+const signedIn = { kind: 'signedIn' } as const;
+
+async function opened(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Розділи' })).toBeVisible();
+}
+
+function sent(called: readonly Call[], command: string): unknown[] {
+  return called
+    .filter((call) => call.command === command)
+    .map((call): unknown => JSON.parse(call.args));
+}
+
+test('the settings window sets what the app keeps', async ({ page }) => {
+  const called = await mockApp(page, { window: 'settings' });
+  await page.goto('/');
+  await expect(page.getByRole('tab', { name: 'Загальні' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByRole('combobox', { name: 'Відкривати на' }).selectOption('library');
+  await page.getByRole('switch', { name: 'Тримати вікно поверх інших' }).check();
+  await page.getByRole('tab', { name: 'Відтворення' }).click();
+  await page.getByRole('switch', { name: 'Показувати кнопку дизлайка' }).uncheck();
+  await expect.poll(() => count(called, 'settings_set')).toBe(3);
+  expect(sent(called, 'settings_set').at(-1)).toEqual({
+    settings: {
+      openingPage: 'library',
+      alwaysOnTop: true,
+      resumeOnStart: true,
+      showDislikeButton: false,
+    },
+  });
+  // The arrows move between the tabs.
+  await page.getByRole('tab', { name: 'Відтворення' }).press('ArrowRight');
+  await expect(page.getByRole('table', { name: 'Клавіші' })).toContainText('Ctrl+Shift+F');
+});
+
+test('the account menu and Ctrl+, open the settings', async ({ page }) => {
+  const called = await mockApp(page, { session: signedIn });
+  await opened(page);
+  await page.keyboard.press('Control+,');
+  await expect.poll(() => count(called, 'open_settings')).toBe(1);
+  await page.getByRole('button', { name: 'Обліковий запис' }).click();
+  await page.getByRole('button', { name: 'Налаштування…' }).click();
+  await expect.poll(() => count(called, 'open_settings')).toBe(2);
+  await page.getByRole('button', { name: 'Обліковий запис' }).click();
+  await page.getByRole('button', { name: 'Історія' }).click();
+  await expect(page.getByRole('heading', { name: 'Історія', level: 1 })).toBeVisible();
+});
+
+test('a guest has the settings beside the way in', async ({ page }) => {
+  const called = await mockApp(page);
+  await opened(page);
+  await page.getByRole('button', { name: 'Налаштування' }).click();
+  await expect.poll(() => count(called, 'open_settings')).toBe(1);
+});
+
+test('the app opens where it was left, or where the settings say', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await opened(page);
+  const nav = page.getByRole('navigation', { name: 'Розділи' });
+  await nav.getByRole('button', { name: 'Бібліотека' }).click();
+  await expect(nav.getByRole('button', { name: 'Бібліотека' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.reload();
+  await expect(nav.getByRole('button', { name: 'Бібліотека' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('the chosen page wins over the last one', async ({ page }) => {
+  await mockApp(page, { session: signedIn, settings: { openingPage: 'explore' } });
+  await opened(page);
+  const nav = page.getByRole('navigation', { name: 'Розділи' });
+  await expect(nav.getByRole('button', { name: 'Огляд' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('a guest is not started on a page of an account', async ({ page }) => {
+  await mockApp(page, { settings: { openingPage: 'library' } });
+  await opened(page);
+  const nav = page.getByRole('navigation', { name: 'Розділи' });
+  await expect(nav.getByRole('button', { name: 'Головна' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});

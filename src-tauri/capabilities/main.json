@@ -38,6 +38,8 @@
     "allow-player-play",
     "allow-player-command",
     "allow-player-enqueue",
+    "allow-settings-subscribe",
+    "allow-open-settings",
     "core:window:allow-set-fullscreen"
   ]
 }

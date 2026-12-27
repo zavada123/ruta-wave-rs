@@ -15,3 +15,20 @@ export function useStored(
   }
   return [value, store];
 }
+
+/**
+ * Signing out clears all that the web view stores. This reads the interface's own choices, all
+ * but `left`, and answers how to put them back.
+ */
+export function keepStored(left: readonly string[]): () => void {
+  const kept = Array.from({ length: window.localStorage.length }, (_, index) =>
+    window.localStorage.key(index),
+  ).flatMap((key) => {
+    if (key === null || left.includes(key)) return [];
+    const value = window.localStorage.getItem(key);
+    return value === null ? [] : [[key, value] as const];
+  });
+  return () => {
+    for (const [key, value] of kept) window.localStorage.setItem(key, value);
+  };
+}

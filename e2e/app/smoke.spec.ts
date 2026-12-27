@@ -221,6 +221,21 @@ async function opensPages(page: Page, sound: boolean): Promise<void> {
   await back.click();
 }
 
+/** The real settings window, with its own permissions: what it sets is kept and told on. */
+async function opensSettings(browser: Browser, page: Page): Promise<void> {
+  const before = new Set(pages(browser));
+  await page.keyboard.press('Control+Comma');
+  await expect.poll(() => pages(browser).some((open) => !before.has(open))).toBe(true);
+  const settings = pages(browser).find((open) => !before.has(open));
+  if (settings === undefined) throw new Error('the settings window is gone');
+  await settings.getByRole('tab', { name: 'Відтворення' }).click();
+  const dislike = settings.getByRole('switch', { name: 'Показувати кнопку дизлайка' });
+  await expect(dislike).toBeChecked();
+  await dislike.uncheck();
+  await expect(settings.getByRole('alert')).toHaveCount(0);
+  await dislike.check();
+}
+
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
 async function showsMusic(page: Page): Promise<void> {
   const main = page.getByRole('main');
@@ -282,6 +297,8 @@ test('the built app opens, shows music and its sign-in button works', async () =
     // "Share" is offered only where the web view can open the system's window.
     const shares = await page.evaluate(() => 'share' in navigator);
     process.stdout.write(`Web Share in this WebView2: ${String(shares)}\n`);
+    await opensSettings(browser, page);
+    await page.bringToFront();
     try {
       await showsMusic(page);
     } catch (error) {

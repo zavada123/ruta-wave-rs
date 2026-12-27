@@ -1,0 +1,201 @@
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactElement,
+} from 'react';
+
+import type { OpeningPage, Settings } from '../bindings';
+import { sectionInfo, sections } from '../sections';
+import { keys, mouse, type Shortcut } from './shortcuts';
+import type { SettingsStore } from './store';
+
+const tabs = [
+  ['general', 'Загальні'],
+  ['playback', 'Відтворення'],
+  ['shortcuts', 'Скорочення'],
+] as const;
+
+type Tab = (typeof tabs)[number][0];
+
+type Change = (change: Partial<Settings>) => void;
+
+interface PanelProps {
+  readonly settings: Settings;
+  readonly onChange: Change;
+}
+
+const openingPages: readonly (readonly [OpeningPage, string])[] = [
+  ['lastPage', 'Остання сторінка'],
+  ...sections.map((section) => [section, sectionInfo[section].title] as const),
+];
+
+function Toggle({
+  title,
+  hint,
+  checked,
+  onChange,
+}: {
+  readonly title: string;
+  readonly hint?: string;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+}): ReactElement {
+  return (
+    <label className="setting">
+      <span>
+        {title}
+        {hint !== undefined && <small>{hint}</small>}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={title}
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+    </label>
+  );
+}
+
+function General({ settings, onChange }: PanelProps): ReactElement {
+  return (
+    <>
+      <div className="group">
+        <label className="setting">
+          <span>Відкривати на</span>
+          <select
+            value={settings.openingPage}
+            onChange={(event) => {
+              const chosen = openingPages.find(([page]) => page === event.target.value);
+              if (chosen !== undefined) onChange({ openingPage: chosen[0] });
+            }}
+          >
+            {openingPages.map(([page, title]) => (
+              <option key={page} value={page}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="group">
+        <Toggle
+          title="Тримати вікно поверх інших"
+          checked={settings.alwaysOnTop}
+          onChange={(alwaysOnTop) => {
+            onChange({ alwaysOnTop });
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function Playback({ settings, onChange }: PanelProps): ReactElement {
+  return (
+    <div className="group">
+      <Toggle
+        title="Відновлювати останній трек при запуску"
+        hint="Трек відкривається на паузі там, де ви зупинилися."
+        checked={settings.resumeOnStart}
+        onChange={(resumeOnStart) => {
+          onChange({ resumeOnStart });
+        }}
+      />
+      <Toggle
+        title="Показувати кнопку дизлайка"
+        checked={settings.showDislikeButton}
+        onChange={(showDislikeButton) => {
+          onChange({ showDislikeButton });
+        }}
+      />
+    </div>
+  );
+}
+
+function Lines({
+  title,
+  lines,
+}: {
+  readonly title: string;
+  readonly lines: readonly Shortcut[];
+}): ReactElement {
+  return (
+    <table className="group">
+      <caption>{title}</caption>
+      <tbody>
+        {lines.map(([does, how]) => (
+          <tr key={does}>
+            <th scope="row">{does}</th>
+            <td>{how}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** What the settings window shows. */
+export function SettingsWindow({ store }: { readonly store: SettingsStore }): ReactElement {
+  const settings = useSyncExternalStore(store.subscribe, store.snapshot);
+  const [tab, setTab] = useState<Tab>('general');
+  const [lost, setLost] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+
+  const change: Change = (changed) => {
+    void store.change(changed).then((kept) => {
+      setLost(!kept);
+    });
+  };
+
+  // Arrows move between the tabs, which the Tab key passes as one.
+  function step(event: KeyboardEvent): void {
+    const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (by === 0) return;
+    event.preventDefault();
+    const at = tabs.findIndex(([each]) => each === tab);
+    const next = tabs[(at + by + tabs.length) % tabs.length];
+    if (next === undefined) return;
+    setTab(next[0]);
+    list.current?.querySelector<HTMLElement>(`#tab-${next[0]}`)?.focus();
+  }
+
+  return (
+    <main className="settings">
+      <div role="tablist" aria-label="Налаштування" ref={list} onKeyDown={step}>
+        {tabs.map(([each, title]) => (
+          <button
+            key={each}
+            id={`tab-${each}`}
+            type="button"
+            role="tab"
+            className="pill"
+            aria-selected={each === tab}
+            aria-controls="settings-panel"
+            tabIndex={each === tab ? 0 : -1}
+            onClick={() => {
+              setTab(each);
+            }}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === 'general' && <General settings={settings} onChange={change} />}
+        {tab === 'playback' && <Playback settings={settings} onChange={change} />}
+        {tab === 'shortcuts' && (
+          <>
+            <Lines title="Клавіші" lines={keys} />
+            <Lines title="Миша" lines={mouse} />
+          </>
+        )}
+        {lost && <p role="alert">Не вдалося зберегти налаштування</p>}
+      </div>
+    </main>
+  );
+}

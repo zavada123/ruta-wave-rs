@@ -156,6 +156,7 @@ test('rows of the queue change places', async ({ page }) => {
 test('a file dropped on the window is not opened', async ({ page }) => {
   await mockApp(page, { session: signedIn });
   await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Розділи' })).toBeVisible();
   const refused = await page.evaluate(() => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(['x'], 'x.txt'));

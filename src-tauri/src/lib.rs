@@ -6,6 +6,7 @@ mod ipc;
 mod memory;
 mod player;
 mod playlists;
+mod settings;
 
 use tauri::{Manager, WindowEvent};
 
@@ -22,7 +23,11 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(ipc::builder().invoke_handler())
         .setup(|app| {
             app.manage(catalog::client()?);
-            app.manage(player::Player::restored(memory::read(app.handle())));
+            app.manage(player::Player::restored(memory::read(
+                app.handle(),
+                player::KEPT_FILE,
+            )));
+            settings::restore(app.handle())?;
             Ok(())
         })
         // Closing the app's own window quits, even with a sign-in window still open.

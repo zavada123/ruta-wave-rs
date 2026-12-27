@@ -41,6 +41,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         "player_command",
         "player_enqueue",
         "player_report",
+        "settings_subscribe",
+        "settings_set",
+        "open_settings",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))?;
     Ok(())

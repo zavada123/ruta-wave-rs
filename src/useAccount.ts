@@ -9,6 +9,7 @@ import {
   type Account,
 } from './account';
 import { commands } from './bindings';
+import { keepStored } from './useStored';
 
 export interface AccountControls {
   readonly account: Account;
@@ -52,14 +53,19 @@ export function useAccount(): AccountControls {
   function signOut(): void {
     if (account.status !== 'signedIn') return;
     setAccount({ status: 'signingOut' });
-    commands.signOut().then(
-      (session) => {
-        setAccount(afterSignOut(session));
-      },
-      () => {
-        setAccount({ status: 'signedIn', notice: unreachable });
-      },
-    );
+    // The pages that were open were the account's; the other choices are the person's.
+    const restore = keepStored(['navigation']);
+    commands
+      .signOut()
+      .finally(restore)
+      .then(
+        (session) => {
+          setAccount(afterSignOut(session));
+        },
+        () => {
+          setAccount({ status: 'signedIn', notice: unreachable });
+        },
+      );
   }
 
   function dismissNotice(): void {

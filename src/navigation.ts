@@ -1,5 +1,5 @@
-import type { BrowseTarget } from './bindings';
-import type { Section } from './sections';
+import type { BrowseTarget, OpeningPage } from './bindings';
+import { sections, type Section } from './sections';
 
 /** A page opened on top of a section. */
 export type Route =
@@ -38,7 +38,9 @@ export type NavigationAction =
   /** Opens the player page on a tab, or closes it when it already shows that tab. */
   | { readonly type: 'togglePlayer'; readonly tab: PlayerTab | null }
   | { readonly type: 'playerTab'; readonly tab: PlayerTab }
-  | { readonly type: 'closePlayer' };
+  | { readonly type: 'closePlayer' }
+  /** Drops every page opened on a section: they were seen by an account that is gone. */
+  | { readonly type: 'forget' };
 
 export const historyLimit = 32;
 const queryLimit = 200;
@@ -50,6 +52,60 @@ export const initialNavigation: Navigation = {
   histories: { home: empty, explore: empty, library: empty, podcasts: empty },
   playerPage: { open: false, tab: 'upNext' },
 };
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+/** A page read back from where it was stored, or `null` when it is not one. */
+function storedRoute(value: unknown): Route | null {
+  if (!isRecord(value)) return null;
+  if (value['kind'] === 'search') {
+    const { query, filter } = value;
+    return typeof query === 'string' && (filter === null || typeof filter === 'string')
+      ? { kind: 'search', query, filter }
+      : null;
+  }
+  const { title, target } = value;
+  if (value['kind'] !== 'browse' || typeof title !== 'string' || !isRecord(target)) return null;
+  const { browseId, params = null } = target;
+  return typeof browseId === 'string' && (params === null || typeof params === 'string')
+    ? { kind: 'browse', title, target: { browseId, params } }
+    : null;
+}
+
+/** What of the navigation comes back at the next launch. The history is left out. */
+export function storable(state: Navigation): string {
+  const pages = Object.fromEntries(
+    sections.map((section) => [
+      section,
+      state.histories[section].pages.filter((route) => route.kind !== 'history'),
+    ]),
+  );
+  return JSON.stringify({ section: state.section, pages });
+}
+
+/** Where to start: at the chosen section, or where the app was left. */
+export function startingNavigation(opening: OpeningPage, stored: string | null): Navigation {
+  if (opening !== 'lastPage') return { ...initialNavigation, section: opening };
+  let value: unknown;
+  try {
+    value = JSON.parse(stored ?? 'null');
+  } catch {
+    return initialNavigation;
+  }
+  if (!isRecord(value)) return initialNavigation;
+  const { pages } = value;
+  const histories = { ...initialNavigation.histories };
+  for (const section of sections) {
+    const list = isRecord(pages) ? pages[section] : null;
+    if (!Array.isArray(list)) continue;
+    const routes = list.map(storedRoute).filter((route) => route !== null);
+    histories[section] = { pages: routes.slice(-historyLimit), ahead: [] };
+  }
+  const section = sections.find((each) => each === value['section']) ?? 'home';
+  return { ...initialNavigation, section, histories };
+}
 
 export function currentRoute(state: Navigation): Route | null {
   return state.histories[state.section].pages.at(-1) ?? null;
@@ -94,6 +150,8 @@ export function navigate(state: Navigation, action: NavigationAction): Navigatio
       return { ...state, playerPage: { ...state.playerPage, tab: action.tab } };
     case 'closePlayer':
       return closed(state);
+    case 'forget':
+      return { ...state, histories: initialNavigation.histories };
     case 'back':
       return state.playerPage.open ? closed(state) : walk(state, action);
     case 'select':

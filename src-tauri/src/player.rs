@@ -18,13 +18,16 @@ use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::catalog::{ChangeReply, Failure};
-use crate::{auth, memory};
+use crate::{auth, memory, settings};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
 
 /// The script that runs in the player page, built from `player/`.
 const BRIDGE: &str = include_str!("../player/bridge.js");
+
+/// Where the choices and the last track are kept.
+pub(crate) const KEPT_FILE: &str = "playback.json";
 
 /// Changes of what is kept are gathered for this long, so that a dragged slider writes once.
 const KEEP_AFTER: Duration = Duration::from_secs(1);
@@ -140,6 +143,9 @@ pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>, queued: C
 }
 
 fn resume(app: &AppHandle) {
+    if !settings::current(app).resume_on_start {
+        return;
+    }
     // Without knowing the account, the track is better left alone.
     let Ok(session) = auth::credentials(app) else {
         return;
@@ -295,7 +301,7 @@ pub(crate) fn keep(app: &AppHandle) {
 fn write(app: &AppHandle, shared: &mut Shared) {
     let (kept, change) = shared.engine.kept();
     // A failed write is tried again with the next change.
-    if change != shared.written && memory::write(app, kept).is_ok() {
+    if change != shared.written && memory::write(app, KEPT_FILE, kept).is_ok() {
         shared.written = change;
     }
 }

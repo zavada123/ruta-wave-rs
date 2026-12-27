@@ -18,17 +18,18 @@ const buttons: readonly {
 interface Props {
   readonly stores: TrackStores;
   readonly signedIn: boolean;
+  readonly showDislike: boolean;
   readonly onSignIn: () => void;
 }
 
 /** Like and dislike for the track that plays. */
-export function RatingButtons({ stores, signedIn, onSignIn }: Props): ReactElement {
+export function RatingButtons({ stores, signedIn, showDislike, onSignIn }: Props): ReactElement {
   const { ratings } = usePlayerStore();
   const { videoId, rating } = useCurrentRating(stores);
   const [asked, setAsked] = useState<Rating>('like');
   return (
     <div className="ratings">
-      {buttons.map(({ rating: each, label, Icon }) => (
+      {buttons.slice(0, showDislike ? buttons.length : 1).map(({ rating: each, label, Icon }) => (
         <button
           key={each}
           type="button"

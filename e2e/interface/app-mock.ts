@@ -20,6 +20,7 @@ import type {
   Related,
   SearchPage,
   Session,
+  Settings,
   SignInReply,
   Subscription,
   Suggestions,
@@ -30,6 +31,8 @@ import type {
 declare global {
   interface Window {
     readonly appCommand: (command: string, args: unknown) => Promise<unknown>;
+    readonly sendSettings: (settings: unknown) => void;
+    playerAsked?: boolean;
     /** Sends the interface the player's state and queue, as the Rust side does. */
     readonly sendPlayerView: (view: unknown) => void;
     readonly sendPlayerQueue: (queue: unknown) => void;
@@ -192,6 +195,10 @@ export interface Call {
 }
 
 interface Options {
+  /** Which of the app's windows the page is; the main one unless said. */
+  readonly window?: 'settings';
+  /** What the app has kept, over the defaults. */
+  readonly settings?: Partial<Settings>;
   readonly session?: Session;
   readonly signIn?: SignInReply;
   readonly signOut?: Session;
@@ -287,6 +294,13 @@ const pixel = Buffer.from(
 );
 
 /** Plays the Rust side: answers the app's commands and records which ones were called. */
+const defaultSettings: Settings = {
+  openingPage: 'lastPage',
+  alwaysOnTop: false,
+  resumeOnStart: true,
+  showDislikeButton: true,
+};
+
 export async function mockApp(page: Page, options: Options = {}): Promise<Call[]> {
   const called: Call[] = [];
   await page.route(
@@ -424,12 +438,24 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         }
         case 'plugin:window|set_fullscreen':
           return null;
+        case 'settings_subscribe':
+          await page.evaluate(
+            (settings) => {
+              window.sendSettings(settings);
+            },
+            { ...defaultSettings, ...options.settings },
+          );
+          return null;
+        case 'settings_set':
+          return true;
+        case 'open_settings':
+          return true;
         default:
           throw new Error(`unexpected command ${command}`);
       }
     },
   );
-  await page.addInitScript(() => {
+  await page.addInitScript((label) => {
     // Enough of Tauri's channels for the player: numbered callbacks, numbered messages.
     const callbacks = new Map<number, (message: unknown) => void>();
     const channels = new Map<string, { readonly id: number; sent: number }>();
@@ -441,7 +467,9 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     }
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       value: {
-        metadata: { currentWindow: { label: 'main' } },
+        metadata: {
+          currentWindow: { label },
+        },
         transformCallback: (callback: (message: unknown) => void) => {
           callbacks.set(callbacks.size + 1, callback);
           return callbacks.size;
@@ -450,7 +478,9 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         invoke: async (command: string, args: unknown) => {
           // As Tauri does: a channel goes over as its name.
           const plain: unknown = JSON.parse(JSON.stringify(args ?? {}));
-          if (command === 'player_subscribe' && typeof plain === 'object' && plain !== null) {
+          const subscribes = command === 'player_subscribe' || command === 'settings_subscribe';
+          if (command === 'player_subscribe') window.playerAsked = true;
+          if (subscribes && typeof plain === 'object' && plain !== null) {
             for (const [name, value] of Object.entries(plain)) {
               const id = Number(/__CHANNEL__:(\d+)/.exec(String(value))?.[1]);
               channels.set(name, { id, sent: 0 });
@@ -458,6 +488,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           }
           return window.appCommand(command, plain);
         },
+      },
+    });
+    Object.defineProperty(window, 'sendSettings', {
+      value: (settings: unknown) => {
+        send('settings', settings);
       },
     });
     Object.defineProperty(window, 'sendPlayerView', {
@@ -470,17 +505,24 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         send('queued', queue);
       },
     });
-  });
+  }, options.window ?? 'main');
   return called;
 }
 
+/** What is sent before the app has asked for it would be lost, as with the real app. */
+async function subscribed(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.playerAsked === true);
+}
+
 export async function sendView(page: Page, view: View): Promise<void> {
+  await subscribed(page);
   await page.evaluate((sent) => {
     window.sendPlayerView(sent);
   }, view);
 }
 
 export async function sendQueue(page: Page, queue: Queue): Promise<void> {
+  await subscribed(page);
   await page.evaluate((sent) => {
     window.sendPlayerQueue(sent);
   }, queue);

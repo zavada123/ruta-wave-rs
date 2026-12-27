@@ -5,6 +5,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactElement,
 } from 'react';
 
@@ -26,8 +27,9 @@ import {
   canGoBack,
   canGoForward,
   currentRoute,
-  initialNavigation,
   navigate,
+  startingNavigation,
+  storable,
   type PlayerTab,
 } from './navigation';
 import { PlayerContext } from './player/context';
@@ -36,6 +38,7 @@ import { PlaylistHost } from './playlists/PlaylistHost';
 import { PlayerBar } from './player/PlayerBar';
 import { PlayerPage } from './player/PlayerPage';
 import { PlayerStore } from './player/store';
+import { SettingsStore } from './settings/store';
 import { trackStores } from './player/tracks';
 import { usePlayerShortcuts } from './player/usePlayerShortcuts';
 import type { Section } from './sections';
@@ -57,9 +60,13 @@ function isCountryCode(text: string): boolean {
   return /^[A-Z]{2}$/.test(text);
 }
 
-export function App(): ReactElement {
+export function App({ settings: given }: { readonly settings?: SettingsStore }): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
-  const [navigation, dispatch] = useReducer(navigate, initialNavigation);
+  const [settings] = useState(() => given ?? new SettingsStore());
+  const { showDislikeButton } = useSyncExternalStore(settings.subscribe, settings.snapshot);
+  const [navigation, dispatch] = useReducer(navigate, null, () =>
+    startingNavigation(settings.snapshot().openingPage, window.localStorage.getItem('navigation')),
+  );
   const sidebar = useSidebar();
   const searchRef = useRef<SearchHandle>(null);
   useNativeFeel();
@@ -122,8 +129,22 @@ export function App(): ReactElement {
         followingWords,
       ),
   );
-  useShortcuts(dispatch, searchRef, player.notices);
+  const openSettings = useCallback(() => {
+    const failed = (): void => {
+      player.notify('Не вдалося відкрити налаштування');
+    };
+    commands.openSettings().then((opened) => {
+      if (!opened) failed();
+    }, failed);
+  }, [player]);
+  useShortcuts(dispatch, searchRef, player.notices, openSettings);
   usePlayerShortcuts(player, tracks, hasSession(account));
+  useEffect(() => {
+    void settings.connect();
+  }, [settings]);
+  useEffect(() => {
+    window.localStorage.setItem('navigation', storable(navigation));
+  }, [navigation]);
   useEffect(() => {
     player.connect();
   }, [player]);
@@ -136,6 +157,16 @@ export function App(): ReactElement {
       ? route.target.browseId
       : null;
   const signedIn = hasSession(account);
+  // A guest is not started on a page that only asks to sign in; and the pages opened with an
+  // account do not stay behind when it leaves.
+  const known = account.status !== 'checking';
+  const [seen, setSeen] = useState<boolean | null>(null);
+  if (known && seen !== signedIn) {
+    setSeen(signedIn);
+    if (seen === true) dispatch({ type: 'forget' });
+    const ofAccount = navigation.section === 'library' || navigation.section === 'podcasts';
+    if (seen === null && !signedIn && ofAccount) dispatch({ type: 'select', section: 'home' });
+  }
   const online = useOnline();
   const [contentRef, rememberScroll, scrollToTop] = useScrollMemory(
     JSON.stringify([navigation.section, route, homeFilter, country]),
@@ -254,6 +285,10 @@ export function App(): ReactElement {
                 }}
                 onSignIn={signIn}
                 onSignOut={signOut}
+                onHistory={() => {
+                  dispatch({ type: 'open', route: { kind: 'history' } });
+                }}
+                onSettings={openSettings}
               />
               {sidebar.visible && (
                 <Sidebar
@@ -334,6 +369,7 @@ export function App(): ReactElement {
                 pageTab={navigation.playerPage.tab}
                 stores={tracks}
                 signedIn={signedIn}
+                showDislike={showDislikeButton}
                 onSignIn={signIn}
                 onTogglePage={(tab) => {
                   dispatch({ type: 'togglePlayer', tab });

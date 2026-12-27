@@ -217,6 +217,7 @@ interface Props {
   readonly stores: TrackStores;
   readonly onTogglePage: (tab: PlayerTab | null) => void;
   readonly signedIn: boolean;
+  readonly showDislike: boolean;
   readonly onSignIn: () => void;
 }
 
@@ -271,7 +272,12 @@ export function PlayerBar(props: Props): ReactElement | null {
           onTogglePage(null);
         }}
       >
-        <RatingButtons stores={stores} signedIn={props.signedIn} onSignIn={props.onSignIn} />
+        <RatingButtons
+          stores={stores}
+          signedIn={props.signedIn}
+          showDislike={props.showDislike}
+          onSignIn={props.onSignIn}
+        />
       </NowPlaying>
       <div className="options">
         <VolumeControl />
