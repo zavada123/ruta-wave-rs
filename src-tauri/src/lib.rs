@@ -5,6 +5,7 @@ mod auth;
 mod calls;
 mod catalog;
 mod ipc;
+mod links;
 mod memory;
 mod mini;
 mod notify;
@@ -12,6 +13,8 @@ mod player;
 mod playlists;
 mod settings;
 mod tray;
+
+use std::path::Path;
 
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -27,9 +30,13 @@ const MAIN_WINDOW: &str = "main";
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         // First, so that a second start gets no further than showing the first one.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app);
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            |app, arguments, cwd| match links::asked(&arguments, Path::new(&cwd)) {
+                Some(link) => links::open(app, link),
+                None => show_main(app),
+            },
+        ))
+        .manage(links::Links::default())
         // Where the app's window and the mini player were left, and how large. Not whether
         // they were shown: one put away in the tray must still appear at the next start.
         .plugin(
@@ -49,6 +56,13 @@ pub fn run() -> tauri::Result<()> {
             account::restore(app.handle());
             settings::restore(app.handle())?;
             calls::watch(app.handle());
+            // The link the app was started with, if it was started with one.
+            let arguments: Vec<String> = std::env::args_os()
+                .map(|argument| argument.to_string_lossy().into_owned())
+                .collect();
+            if let Some(link) = links::asked(&arguments, Path::new(".")) {
+                links::open(app.handle(), link);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

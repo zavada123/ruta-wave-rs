@@ -37,6 +37,9 @@
       }
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["rutawave"] } }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],

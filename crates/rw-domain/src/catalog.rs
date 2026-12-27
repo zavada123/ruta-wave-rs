@@ -64,8 +64,8 @@ impl From<Token> for String {
 const MAX_QUERY_LEN: usize = 200;
 
 /// What a person typed to search for.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
-#[serde(try_from = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(try_from = "String", into = "String")]
 #[specta(type = String)]
 pub struct Query(Box<str>);
 
@@ -79,6 +79,12 @@ impl Query {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl From<Query> for String {
+    fn from(query: Query) -> Self {
+        query.0.into()
     }
 }
 

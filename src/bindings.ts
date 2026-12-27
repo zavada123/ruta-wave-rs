@@ -31,6 +31,8 @@ export const commands = {
 	accountMenu: (options?: InvokeOptions) => __TAURI_INVOKE<AccountMenu>("account_menu", undefined, options),
 	/** Changes the profile or channel the app acts as. The interface starts over after it. */
 	accountSwitch: (channel: BrandChannel | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("account_switch", { channel }, options),
+	/** Sends the links that ask the app to open something, now and as they come. */
+	linksSubscribe: (links: Channel<MusicLink>, options?: InvokeOptions) => __TAURI_INVOKE<void>("links_subscribe", { links }, options),
 	/** The words behind a track's lyrics tab. */
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
@@ -561,6 +563,17 @@ export type LibrarySort = {
 	selected: boolean,
 };
 
+/**  A section of the app. */
+export type LinkSection = 
+/**  Home. */
+"home" | 
+/**  Explore. */
+"explore" | 
+/**  The library. */
+"library" | 
+/**  Podcasts. */
+"podcasts";
+
 /**  Which list to continue. */
 export type ListKind = 
 /**  The tracks of a playlist. */
@@ -605,6 +618,41 @@ lyrics: Lyrics } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  What a link asks for. */
+export type MusicLink = 
+/**  A section of the app. */
+{ kind: "section"; 
+/**  Which one. */
+section: LinkSection } | 
+/**  What was listened to. */
+{ kind: "history" } | 
+/**  A page of the catalogue. */
+{ kind: "page"; 
+/**  Which page. */
+browseId: BrowseId } | 
+/**  What a search finds. */
+{ kind: "search"; 
+/**  The words. */
+query: Query } | 
+/**  A track, to be played. */
+{ kind: "track"; 
+/**  The track. */
+videoId: VideoId; 
+/**  The list it is played from. */
+playlistId?: PlaylistId | null } | 
+/**  A podcast episode, to be played. */
+{ kind: "episode"; 
+/**  The track. */
+videoId: VideoId } | 
+/**  A mix, which has no page of its own and plays at once. */
+{ kind: "mix"; 
+/**  The mix. */
+playlistId: PlaylistId } | 
+/**  Something only the site shows. */
+{ kind: "browser"; 
+/**  Its address. */
+url: string };
 
 /**  The page the app opens on. */
 export type OpeningPage = 

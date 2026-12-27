@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { hasSession } from './account';
-import { commands, type BrowseTarget, type Item } from './bindings';
+import { commands, type BrowseTarget, type Item, type MusicLink } from './bindings';
 import { entityKindOf } from './catalog/items';
 import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
@@ -53,6 +53,7 @@ import { WindowShortcuts } from './shell/WindowShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
 import { useOnline } from './shell/online';
+import { linkedTitle, useLinks } from './useLinks';
 import { useScrollMemory } from './useScrollMemory';
 import { useStored } from './useStored';
 
@@ -245,6 +246,47 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
     if (section === navigation.section) scrollToTop();
     dispatch({ type: 'select', section });
   }
+
+  // What a link asks for. A link is someone else's choice of what to look at: nothing here
+  // changes anything of the account.
+  function openLink(link: MusicLink): void {
+    const unnamed = { title: 'Завантаження…', subtitle: null, artwork: null };
+    switch (link.kind) {
+      case 'section':
+        if (link.section !== navigation.section) {
+          dispatch({ type: 'select', section: link.section });
+        } else {
+          dispatch({ type: 'closePlayer' });
+        }
+        break;
+      case 'history':
+        if (signedIn) dispatch({ type: 'open', route: { kind: 'history' } });
+        else signIn();
+        break;
+      case 'page':
+        open({ browseId: link.browseId, params: null }, linkedTitle(link.browseId));
+        break;
+      case 'search':
+        dispatch({ type: 'open', route: { kind: 'search', query: link.query, filter: null } });
+        break;
+      case 'track':
+        player.start(
+          { kind: 'track', videoId: link.videoId, playlistId: link.playlistId ?? null },
+          unnamed,
+        );
+        break;
+      case 'episode':
+        player.start({ kind: 'episode', videoId: link.videoId }, unnamed);
+        break;
+      case 'mix':
+        player.start({ kind: 'list', playlistId: link.playlistId }, unnamed);
+        break;
+      case 'browser':
+        // Rust opens these itself.
+        break;
+    }
+  }
+  useLinks(known, openLink);
 
   return (
     <PlayerContext value={player}>

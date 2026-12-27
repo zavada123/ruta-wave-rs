@@ -14,6 +14,7 @@ import type {
   LibraryPage,
   ListPart,
   Lyrics,
+  MusicLink,
   Page as Catalogue,
   PlayReply,
   PodcastSection,
@@ -34,6 +35,9 @@ declare global {
     readonly appCommand: (command: string, args: unknown) => Promise<unknown>;
     readonly sendSettings: (settings: unknown) => void;
     playerAsked?: boolean;
+    linksAsked?: boolean;
+    /** Passes the interface a link, as the Rust side does. */
+    readonly sendLink: (link: unknown) => void;
     /** Sends the interface the player's state and queue, as the Rust side does. */
     readonly sendPlayerView: (view: unknown) => void;
     readonly sendPlayerQueue: (queue: unknown) => void;
@@ -346,6 +350,8 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         }
         case 'account_switch':
           return true;
+        case 'links_subscribe':
+          return null;
         case 'player_subscribe':
         case 'player_command':
           return null;
@@ -513,7 +519,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         invoke: async (command: string, args: unknown) => {
           // As Tauri does: a channel goes over as its name.
           const plain: unknown = JSON.parse(JSON.stringify(args ?? {}));
-          const subscribes = command === 'player_subscribe' || command === 'settings_subscribe';
+          const subscribes = ['player_subscribe', 'settings_subscribe', 'links_subscribe'].includes(
+            command,
+          );
+          if (command === 'links_subscribe') window.linksAsked = true;
           if (command === 'player_subscribe') window.playerAsked = true;
           if (subscribes && typeof plain === 'object' && plain !== null) {
             for (const [name, value] of Object.entries(plain)) {
@@ -528,6 +537,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     Object.defineProperty(window, 'sendSettings', {
       value: (settings: unknown) => {
         send('settings', settings);
+      },
+    });
+    Object.defineProperty(window, 'sendLink', {
+      value: (link: unknown) => {
+        send('links', link);
       },
     });
     Object.defineProperty(window, 'sendPlayerView', {
@@ -561,6 +575,13 @@ export async function sendQueue(page: Page, queue: Queue): Promise<void> {
   await page.evaluate((sent) => {
     window.sendPlayerQueue(sent);
   }, queue);
+}
+
+export async function sendLink(page: Page, link: MusicLink): Promise<void> {
+  await page.waitForFunction(() => window.linksAsked === true);
+  await page.evaluate((sent) => {
+    window.sendLink(sent);
+  }, link);
 }
 
 /** How often a command was called. */
