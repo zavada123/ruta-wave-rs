@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 
-use crate::auth;
+use crate::{auth, player};
 
 /// The language of titles and of the site's own texts; the interface is Ukrainian.
 const LANGUAGE: &str = "uk";
@@ -649,7 +649,9 @@ pub(crate) async fn rate(app: AppHandle, video_id: VideoId, rating: Rating) -> C
     let client = app.state::<Client>();
     let outcome: Result<(), Failure> = async {
         let session = session(&app)?;
-        Ok(client.rate(&video_id, rating, &session).await?)
+        client.rate(&video_id, rating, &session).await?;
+        player::rated(&app, &video_id, rating);
+        Ok(())
     }
     .await;
     outcome.into()

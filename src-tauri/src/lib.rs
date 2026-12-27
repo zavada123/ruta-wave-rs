@@ -4,6 +4,7 @@ mod auth;
 mod catalog;
 mod ipc;
 mod memory;
+mod mini;
 mod player;
 mod playlists;
 mod settings;
@@ -32,19 +33,28 @@ pub fn run() -> tauri::Result<()> {
             settings::restore(app.handle())?;
             Ok(())
         })
-        // Closing the app's own window quits, even with a sign-in window still open; with an
-        // icon in the tray the music plays on and the window is only put away.
         .on_window_event(|window, event| {
-            if window.label() == MAIN_WINDOW
-                && let WindowEvent::CloseRequested { api, .. } = event
-            {
-                if settings::current(window.app_handle()).tray {
-                    api.prevent_close();
-                    // Failing to hide leaves the window where it can be closed again.
-                    let _gone = window.hide();
-                } else {
-                    quit(window.app_handle());
+            let WindowEvent::CloseRequested { api, .. } = event else {
+                return;
+            };
+            let app = window.app_handle();
+            let tray = settings::current(app).tray;
+            match window.label() {
+                // Closing the app's own window quits, even with a sign-in window still open.
+                // With an icon in the tray or the mini player up, there is a way back: the
+                // music plays on and the window is only put away.
+                MAIN_WINDOW => {
+                    if tray || app.get_webview_window(mini::MINI_WINDOW).is_some() {
+                        api.prevent_close();
+                        // Failing to hide leaves the window where it can be closed again.
+                        let _gone = window.hide();
+                    } else {
+                        quit(app);
+                    }
                 }
+                // Without the icon, the app's window is all that would be left to come back to.
+                mini::MINI_WINDOW if !tray => show_main(app),
+                _ => {}
             }
         })
         .run(tauri::generate_context!())

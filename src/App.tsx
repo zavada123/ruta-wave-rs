@@ -48,7 +48,7 @@ import { Sidebar } from './shell/Sidebar';
 import { Toasts } from './shell/Toasts';
 import { TopBar } from './shell/TopBar';
 import { useNativeFeel } from './shell/useNativeFeel';
-import { useShortcuts } from './shell/useShortcuts';
+import { useShortcuts, type OwnWindow } from './shell/useShortcuts';
 import { WindowShortcuts } from './shell/WindowShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
@@ -129,15 +129,21 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
         followingWords,
       ),
   );
-  const openSettings = useCallback(() => {
-    const failed = (): void => {
-      player.notify('Не вдалося відкрити налаштування');
-    };
-    commands.openSettings().then((opened) => {
-      if (!opened) failed();
-    }, failed);
-  }, [player]);
-  useShortcuts(dispatch, searchRef, player.notices, openSettings);
+  const openWindow = useCallback(
+    (which: OwnWindow) => {
+      const failed = (): void => {
+        player.notify(
+          which === 'mini' ? 'Не вдалося відкрити міні-плеєр' : 'Не вдалося відкрити налаштування',
+        );
+      };
+      const open = which === 'mini' ? commands.openMiniPlayer : commands.openSettings;
+      open().then((opened) => {
+        if (!opened) failed();
+      }, failed);
+    },
+    [player],
+  );
+  useShortcuts(dispatch, searchRef, player.notices, openWindow);
   usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
     void settings.connect();
@@ -288,7 +294,9 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
                 onHistory={() => {
                   dispatch({ type: 'open', route: { kind: 'history' } });
                 }}
-                onSettings={openSettings}
+                onSettings={() => {
+                  openWindow('settings');
+                }}
               />
               {sidebar.visible && (
                 <Sidebar

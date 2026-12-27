@@ -7,7 +7,7 @@ use std::time::Duration;
 pub use memory::{Kept, Last};
 use memory::{Resume, Untold};
 use rw_domain::artwork::image_url;
-use rw_domain::catalog::{BrowseTarget, Credit};
+use rw_domain::catalog::{BrowseTarget, Credit, Rating};
 use rw_domain::{PlaylistId, VideoId};
 use url::Url;
 
@@ -232,6 +232,18 @@ impl Engine {
         }
     }
 
+    /// The account rated a track; told on when it is the one that plays.
+    pub fn rated(&mut self, video: &VideoId, rating: Rating) {
+        if self
+            .view
+            .song
+            .as_ref()
+            .is_some_and(|song| song.video_id == *video)
+        {
+            self.view.rated = Some(rating);
+        }
+    }
+
     /// Adds tracks to the queue, after the current one or at its end. The page says how it
     /// went; without a queue to add to, that is known at once.
     pub fn enqueue(&mut self, videos: &[VideoId], next: bool) -> Vec<Effect> {
@@ -421,6 +433,7 @@ impl Engine {
             .as_ref()
             .is_none_or(|current| current.video_id != song.video_id);
         if is_new {
+            self.view.rated = None;
             self.view.elapsed_ms = 0;
             self.reloads = 0;
         }

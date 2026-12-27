@@ -1,10 +1,12 @@
 import './harden';
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { StrictMode } from 'react';
+import { StrictMode, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { MiniPlayer } from './mini/MiniPlayer';
+import { PlayerStore } from './player/store';
 import { SettingsWindow } from './settings/SettingsWindow';
 import { SettingsStore } from './settings/store';
 import './styles.css';
@@ -18,18 +20,19 @@ if (container === null) {
 const SETTINGS_WAIT = 1000;
 
 const root = createRoot(container);
-const settings = new SettingsStore();
-const forSettings = getCurrentWindow().label === 'settings';
+const show = (page: ReactElement): void => {
+  root.render(<StrictMode>{page}</StrictMode>);
+};
 
-function render(): void {
-  root.render(
-    <StrictMode>
-      {forSettings ? <SettingsWindow store={settings} /> : <App settings={settings} />}
-    </StrictMode>,
-  );
+// One page serves every window of the app; the window's label says which it is.
+const label = getCurrentWindow().label;
+if (label === 'mini') show(<MiniPlayer player={new PlayerStore()} />);
+else {
+  const settings = new SettingsStore();
+  void Promise.race([
+    settings.connect(),
+    new Promise<void>((resolve) => window.setTimeout(resolve, SETTINGS_WAIT)),
+  ]).then(() => {
+    show(label === 'settings' ? <SettingsWindow store={settings} /> : <App settings={settings} />);
+  });
 }
-
-void Promise.race([
-  settings.connect(),
-  new Promise<void>((resolve) => window.setTimeout(resolve, SETTINGS_WAIT)),
-]).then(render);

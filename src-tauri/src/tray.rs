@@ -10,7 +10,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::{player, settings, show_main};
+use crate::{mini, player, settings, show_main};
 
 const ID: &str = "tray";
 /// Longer names would make the menu as wide as the screen.
@@ -68,6 +68,7 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
             &built.previous,
             &built.next,
             &PredefinedMenuItem::separator(app)?,
+            &entry("mini", "Міні-плеєр")?,
             &entry("show", "Показати RutaWave")?,
             &entry("quit", "Вийти з RutaWave")?,
         ],
@@ -80,6 +81,14 @@ pub(crate) fn set(app: &AppHandle, shown: bool, click_toggles: bool) -> tauri::R
             "toggle" => player::command(app, Command::Toggle),
             "previous" => player::command(app, Command::Previous),
             "next" => player::command(app, Command::Next),
+            "mini" => {
+                // Not here on the main thread, where making a window deadlocks on Windows.
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    // Failing to make it leaves the menu to ask again.
+                    let _gone = mini::show(&app);
+                });
+            }
             "show" => show_main(app),
             "quit" => crate::quit(app),
             _ => {}

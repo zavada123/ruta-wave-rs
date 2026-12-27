@@ -242,6 +242,18 @@ async function opensSettings(browser: Browser, page: Page): Promise<void> {
   await dislike.check();
 }
 
+/** The mini player in its own window: it hears the player, and closes itself. */
+async function opensMiniPlayer(browser: Browser, page: Page): Promise<void> {
+  const before = new Set(pages(browser));
+  await page.keyboard.press('Control+Shift+M');
+  await expect.poll(() => pages(browser).some((open) => !before.has(open))).toBe(true);
+  const mini = pages(browser).find((open) => !before.has(open));
+  if (mini === undefined) throw new Error('the mini player is gone');
+  await expect(mini.getByText('Нічого не грає')).toBeVisible();
+  await mini.getByRole('button', { name: 'Закрити міні-плеєр' }).click();
+  await expect.poll(() => mini.isClosed()).toBe(true);
+}
+
 /** Reads the real site, as a guest or as whoever is signed in. It changes nothing there. */
 async function showsMusic(page: Page): Promise<void> {
   const main = page.getByRole('main');
@@ -304,6 +316,7 @@ test('the built app opens, shows music and its sign-in button works', async () =
     const shares = await page.evaluate(() => 'share' in navigator);
     process.stdout.write(`Web Share in this WebView2: ${String(shares)}\n`);
     await opensSettings(browser, page);
+    await opensMiniPlayer(browser, page);
     await page.bringToFront();
     try {
       await showsMusic(page);

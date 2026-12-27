@@ -41,6 +41,8 @@ export function ratedMessage(
 export class Ratings {
   readonly #notices: Notices;
   #chosen: ReadonlyMap<string, Rating> = new Map();
+  /** How many requests for each track have not been answered. */
+  readonly #flying = new Map<string, number>();
   /** The latest request for each track: an older one that fails no longer matters. */
   readonly #latest = new Map<string, number>();
   #requests = 0;
@@ -66,6 +68,16 @@ export class Ratings {
     return this.#chosen.get(videoId);
   }
 
+  /**
+   * Takes in a rating that the site has accepted, made here or in another window. While one of
+   * this window's own requests is on its way, what was chosen here holds.
+   */
+  learned(videoId: string, rating: Rating): void {
+    if (!this.#flying.has(videoId) && this.#chosen.get(videoId) !== rating) {
+      this.#choose(videoId, rating);
+    }
+  }
+
   rate(videoId: string, rating: Rating): void {
     const before = this.#chosen.get(videoId);
     const request = this.#ask(videoId);
@@ -75,9 +87,9 @@ export class Ratings {
       this.#choose(videoId, before);
       this.#notices.show(failure);
     };
-    commands.rate(videoId, rating).then((reply) => {
+    void this.#send(videoId, rating).then((reply) => {
       if (reply.kind === 'failed') failed();
-    }, failed);
+    });
   }
 
   /** Rates every track of a list, one after another, and says how that went. */
@@ -110,7 +122,7 @@ export class Ratings {
     let limited = false;
     for (const videoId of videoIds.slice(0, RATE_ALL_LIMIT)) {
       const request = this.#ask(videoId);
-      const reply: ChangeReply = await commands.rate(videoId, rating).catch(() => lost);
+      const reply = await this.#send(videoId, rating);
       if (replaced()) return;
       if (reply.kind === 'done') {
         done += 1;
@@ -123,6 +135,15 @@ export class Ratings {
     }
     const { complete } = listed;
     this.#notices.show(ratedMessage(rating, done, videoIds.length, { limited, complete }));
+  }
+
+  async #send(videoId: string, rating: Rating): Promise<ChangeReply> {
+    this.#flying.set(videoId, (this.#flying.get(videoId) ?? 0) + 1);
+    const reply: ChangeReply = await commands.rate(videoId, rating).catch(() => lost);
+    const left = (this.#flying.get(videoId) ?? 1) - 1;
+    if (left > 0) this.#flying.set(videoId, left);
+    else this.#flying.delete(videoId);
+    return reply;
   }
 
   #ask(videoId: string): number {

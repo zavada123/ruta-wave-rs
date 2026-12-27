@@ -4,10 +4,11 @@
 //! through [`player_report`], and takes orders as fixed calls. The rules live in
 //! `rw-player`; this module only carries them out.
 
+use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use rw_domain::catalog::Token;
+use rw_domain::catalog::{Rating, Token};
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::Client;
 use rw_player::{Command, Effect, Engine, Kept, PageMessage, Queue, View, is_player_navigation};
@@ -40,15 +41,20 @@ pub(crate) struct Player(Mutex<Shared>);
 #[derive(Default)]
 struct Shared {
     engine: Engine,
-    listener: Option<Channel<View>>,
+    /// Who is told of the state and the queue, by the label of its window.
+    listeners: HashMap<String, Listener>,
     told: Option<View>,
-    queue_listener: Option<Channel<Queue>>,
     told_queue: Option<u32>,
     /// The track and whether it is paused, as the tray's menu was last told.
     told_tray: (Option<VideoId>, bool),
     /// Which change of what is kept was last written, and whether a write is on its way.
     written: u32,
     writing: bool,
+}
+
+struct Listener {
+    states: Channel<View>,
+    queues: Channel<Queue>,
 }
 
 impl Player {
@@ -131,14 +137,28 @@ pub(crate) enum PlayReply {
 
 /// Sends the state of the player and its queue now and on every change.
 #[tauri::command]
-pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>, queued: Channel<Queue>) {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Tauri hands a command its arguments by value"
+)]
+pub(crate) fn player_subscribe(
+    window: WebviewWindow,
+    updates: Channel<View>,
+    queued: Channel<Queue>,
+) {
+    let app = window.app_handle().clone();
     let player = app.state::<Player>();
     let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
-    shared.listener = Some(updates);
-    shared.told = None;
-    shared.queue_listener = Some(queued);
-    shared.told_queue = None;
-    publish(&mut shared);
+    // A window that fails here is gone, and is forgotten with the next change.
+    let _gone = updates.send(shared.engine.view().clone());
+    let _gone = queued.send(shared.engine.queue().0.clone());
+    shared.listeners.insert(
+        window.label().to_owned(),
+        Listener {
+            states: updates,
+            queues: queued,
+        },
+    );
     drop(shared);
     // The interface is up, so the last launch's track can be brought back; only the first
     // call does anything. Cookies may not be read from a synchronous command on Windows.
@@ -274,6 +294,15 @@ pub(crate) fn command(app: &AppHandle, command: Command) {
     let _gone = apply(app, |engine| engine.command(command));
 }
 
+/// The account rated a track: the windows that show it are told.
+pub(crate) fn rated(app: &AppHandle, video_id: &VideoId, rating: Rating) {
+    // Rating asks nothing of the player page, so there is nothing that can fail.
+    let _done = apply(app, |engine| {
+        engine.rated(video_id, rating);
+        Vec::new()
+    });
+}
+
 /// Changes the engine, tells the interface and does what the engine asks.
 fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> tauri::Result<()> {
     let (effects, tray) = {
@@ -349,30 +378,22 @@ fn expire(app: &AppHandle, load: u64) {
     let _gone = apply(app, |engine| engine.timed_out(load));
 }
 
+/// Tells the windows what changed. The queue goes apart from the state, which changes many
+/// times a second.
 fn publish(shared: &mut Shared) {
-    publish_queue(shared);
-    let view = shared.engine.view();
-    if shared.told.as_ref() == Some(view) {
-        return;
-    }
-    let view = view.clone();
-    if let Some(listener) = &shared.listener
-        && listener.send(view.clone()).is_ok()
-    {
-        shared.told = Some(view);
-    }
-}
-
-/// The queue goes apart from the state, which changes many times a second.
-fn publish_queue(shared: &mut Shared) {
     let (queue, revision) = shared.engine.queue();
-    if shared.told_queue == Some(revision) {
-        return;
-    }
-    if let Some(listener) = &shared.queue_listener
-        && listener.send(queue.clone()).is_ok()
-    {
+    if shared.told_queue != Some(revision) {
+        shared
+            .listeners
+            .retain(|_, listener| listener.queues.send(queue.clone()).is_ok());
         shared.told_queue = Some(revision);
+    }
+    let view = shared.engine.view();
+    if shared.told.as_ref() != Some(view) {
+        shared
+            .listeners
+            .retain(|_, listener| listener.states.send(view.clone()).is_ok());
+        shared.told = Some(view.clone());
     }
 }
 

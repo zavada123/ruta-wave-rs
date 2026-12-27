@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mini",
+  "description": "The mini player shows what plays, drives it, and moves and closes itself.",
+  "windows": ["mini"],
+  "permissions": [
+    "allow-session-status",
+    "allow-player-subscribe",
+    "allow-player-command",
+    "allow-track-details",
+    "allow-rate",
+    "allow-show-main-window",
+    "allow-close-mini-player",
+    "core:window:allow-start-dragging"
+  ]
+}

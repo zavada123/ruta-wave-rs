@@ -44,6 +44,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         "settings_subscribe",
         "settings_set",
         "open_settings",
+        "open_mini_player",
+        "close_mini_player",
+        "show_main_window",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))?;
     Ok(())

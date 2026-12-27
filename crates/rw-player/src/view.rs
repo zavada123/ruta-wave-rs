@@ -1,6 +1,6 @@
 //! What the interface sees of the player, and what it may ask of it.
 
-use rw_domain::catalog::Credit;
+use rw_domain::catalog::{Credit, Rating};
 use rw_domain::{PlaylistId, VideoId};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -117,6 +117,8 @@ pub struct View {
     pub problem: Option<Problem>,
     /// The latest change of the queue that was asked for.
     pub queue_change: Option<QueueChange>,
+    /// What the account was last made to think of the current track, in any window.
+    pub rated: Option<Rating>,
 }
 
 impl Default for View {
@@ -134,6 +136,7 @@ impl Default for View {
             buffering: false,
             problem: None,
             queue_change: None,
+            rated: None,
         }
     }
 }

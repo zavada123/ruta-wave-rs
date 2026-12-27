@@ -40,6 +40,7 @@
     "allow-player-enqueue",
     "allow-settings-subscribe",
     "allow-open-settings",
+    "allow-open-mini-player",
     "core:window:allow-set-fullscreen"
   ]
 }

@@ -9,7 +9,7 @@ use specta::Type;
 use tauri::Manager;
 use tauri_specta::{Builder, collect_commands};
 
-use crate::{auth, catalog, player, playlists, settings};
+use crate::{auth, catalog, mini, player, playlists, settings};
 
 /// Whether someone is signed in.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -139,7 +139,10 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             player::player_report,
             settings::settings_subscribe,
             settings::settings_set,
-            settings::open_settings
+            settings::open_settings,
+            mini::open_mini_player,
+            mini::close_mini_player,
+            mini::show_main_window
         ])
         // The player page's script shares these with the app.
         .typ::<PageMessage>()

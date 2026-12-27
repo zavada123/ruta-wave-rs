@@ -26,6 +26,8 @@ export const keys: readonly Shortcut[] = [
   ['Перемістити вибрані треки', 'Ctrl+Alt+↑ і ↓'],
   ['Скасувати і повторити', 'Ctrl+Z, Ctrl+Shift+Z'],
   ['Налаштування', 'Ctrl+,'],
+  ['Міні-плеєр', 'Ctrl+Shift+M'],
+  ['Головне вікно з міні-плеєра', 'Ctrl+0'],
 ];
 
 export const mouse: readonly Shortcut[] = [

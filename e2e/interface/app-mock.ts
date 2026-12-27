@@ -196,7 +196,7 @@ export interface Call {
 
 interface Options {
   /** Which of the app's windows the page is; the main one unless said. */
-  readonly window?: 'settings';
+  readonly window?: 'settings' | 'mini';
   /** What the app has kept, over the defaults. */
   readonly settings?: Partial<Settings>;
   readonly session?: Session;
@@ -452,7 +452,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         case 'settings_set':
           return true;
         case 'open_settings':
+        case 'open_mini_player':
           return true;
+        case 'close_mini_player':
+        case 'show_main_window':
+          return null;
         default:
           throw new Error(`unexpected command ${command}`);
       }

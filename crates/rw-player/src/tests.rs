@@ -4,6 +4,7 @@
 )]
 
 use rw_domain::VideoId;
+use rw_domain::catalog::Rating;
 
 use crate::{
     Command, Effect, Engine, Kept, Last, PageMessage, ProblemKind, QueueEvent, QueueRow, Repeat,
@@ -693,4 +694,15 @@ fn choices_are_kept_and_told_to_a_new_page() {
             .report(from("a", Report::Shuffle { on: false }))
             .is_empty()
     );
+}
+
+#[test]
+fn a_rating_is_told_on_for_the_track_that_plays_only() {
+    let mut engine = playing();
+    engine.rated(&video("two"), Rating::Like);
+    assert_eq!(engine.view().rated, None);
+    engine.rated(&video("one"), Rating::Like);
+    assert_eq!(engine.view().rated, Some(Rating::Like));
+    engine.report(from("a", song("two")));
+    assert_eq!(engine.view().rated, None);
 }

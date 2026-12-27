@@ -6,7 +6,10 @@ import type { Notices } from './notices';
 import type { SearchHandle } from './SearchBox';
 
 /** What a key opens that is not a page. */
-type Opened = 'search' | 'find' | 'settings';
+type Opened = 'search' | 'find' | OwnWindow;
+
+/** What opens in a window of its own. */
+export type OwnWindow = 'settings' | 'mini';
 
 /** The action a key stands for. Uses physical keys, so it works with a Ukrainian layout too. */
 function keyAction(event: KeyboardEvent): NavigationAction | Opened | null {
@@ -15,6 +18,7 @@ function keyAction(event: KeyboardEvent): NavigationAction | Opened | null {
     if (event.code === 'ArrowRight') return { type: 'forward' };
     return null;
   }
+  if (event.ctrlKey && event.shiftKey && !event.altKey && event.code === 'KeyM') return 'mini';
   if (!event.ctrlKey || event.altKey || event.shiftKey) return null;
   if (event.code === 'BracketLeft') return { type: 'back' };
   if (event.code === 'BracketRight') return { type: 'forward' };
@@ -44,7 +48,7 @@ export function useShortcuts(
   dispatch: (action: NavigationAction) => void,
   search: RefObject<SearchHandle | null>,
   notices: Notices,
-  onSettings: () => void,
+  onWindow: (window: OwnWindow) => void,
 ): void {
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
@@ -66,7 +70,7 @@ export function useShortcuts(
         filter.focus();
         filter.select();
       } else if (action === 'search' || action === 'find') search.current?.open();
-      else if (action === 'settings') onSettings();
+      else if (action === 'settings' || action === 'mini') onWindow(action);
       else dispatch(action);
     }
     // The side buttons of a mouse go back and forward.
@@ -81,5 +85,5 @@ export function useShortcuts(
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mouseup', onMouse);
     };
-  }, [dispatch, search, notices, onSettings]);
+  }, [dispatch, search, notices, onWindow]);
 }

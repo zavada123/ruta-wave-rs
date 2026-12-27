@@ -100,3 +100,10 @@ test('a guest is not started on a page of an account', async ({ page }) => {
     'page',
   );
 });
+
+test('Ctrl+Shift+M opens the mini player', async ({ page }) => {
+  const called = await mockApp(page);
+  await opened(page);
+  await page.keyboard.press('Control+Shift+M');
+  await expect.poll(() => count(called, 'open_mini_player')).toBe(1);
+});

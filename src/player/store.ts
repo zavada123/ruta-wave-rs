@@ -258,6 +258,12 @@ export class PlayerStore {
     if (change !== null && change.number !== last && this.#snapshot.view !== null) {
       this.#tellQueue(change.event);
     }
+    // Rated in this window or in another one.
+    const rated = view.rated ?? null;
+    const song = view.song ?? null;
+    if (rated !== null && song !== null && rated !== (this.#snapshot.view?.rated ?? null)) {
+      this.ratings.learned(song.videoId, rated);
+    }
     if (pending === null) window.clearTimeout(this.#startTimer);
     this.#set({ view, pending });
   }

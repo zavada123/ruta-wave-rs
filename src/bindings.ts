@@ -89,6 +89,12 @@ export const commands = {
 	settingsSet: (settings: Settings, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("settings_set", { settings }, options),
 	/** Opens the settings window, or brings it to the front. */
 	openSettings: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("open_settings", undefined, options),
+	/** Opens the mini player, or brings it to the front. */
+	openMiniPlayer: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("open_mini_player", undefined, options),
+	/** Closes the mini player. */
+	closeMiniPlayer: (options?: InvokeOptions) => __TAURI_INVOKE<void>("close_mini_player", undefined, options),
+	/** Brings the app's own window to the front. */
+	showMainWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("show_main_window", undefined, options),
 };
 
 /* Types */
@@ -1229,6 +1235,8 @@ export type View = {
 	problem?: Problem | null,
 	/**  The latest change of the queue that was asked for. */
 	queueChange?: QueueChange | null,
+	/**  What the account was last made to think of the current track, in any window. */
+	rated?: Rating | null,
 };
 
 /**  What a play, shuffle or radio button plays. At least one of the two identifiers is there. */
