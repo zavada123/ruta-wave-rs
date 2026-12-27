@@ -1,6 +1,6 @@
 //! Changing the account's own playlists.
 
-use rw_domain::playlist::{PlaylistDraft, PlaylistRow, Privacy};
+use rw_domain::playlist::{PlaylistDraft, PlaylistMove, PlaylistRow, Privacy};
 use rw_domain::{ChannelId, PlaylistId, VideoId};
 use serde_json::{Value, json};
 
@@ -58,6 +58,22 @@ impl Client {
         credentials: &Credentials,
     ) -> Result<(), Error> {
         let actions = rows.iter().map(removal).collect();
+        self.edit(playlist, actions, credentials).await?;
+        Ok(())
+    }
+
+    /// Changes the order of places, one after another.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]; `Unavailable` for a list that cannot be edited.
+    pub async fn move_in_playlist(
+        &self,
+        playlist: &PlaylistId,
+        moves: &[PlaylistMove],
+        credentials: &Credentials,
+    ) -> Result<(), Error> {
+        let actions = moves.iter().map(reorder).collect();
         self.edit(playlist, actions, credentials).await?;
         Ok(())
     }
@@ -168,6 +184,14 @@ pub(crate) fn removal(row: &PlaylistRow) -> Value {
         "action": "ACTION_REMOVE_VIDEO",
         "setVideoId": row.set_video_id.as_str(),
         "removedVideoId": row.video_id.as_str(),
+    })
+}
+
+pub(crate) fn reorder(step: &PlaylistMove) -> Value {
+    json!({
+        "action": "ACTION_MOVE_VIDEO_BEFORE",
+        "setVideoId": step.set_video_id.as_str(),
+        "movedSetVideoIdSuccessor": step.successor.as_str(),
     })
 }
 

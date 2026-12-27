@@ -70,11 +70,11 @@ export function App(): ReactElement {
   const [tracks] = useState(trackStores);
   const [edits] = useState(
     () =>
-      new PlaylistEdits(player.notices, (playlistId) => {
+      new PlaylistEdits(player.notices, (playlistId, shown) => {
         playlists.refresh(sidebarList);
         libraries.clear();
         // The playlist's own page, if it was opened before, is no longer what the site has.
-        entities.refresh({ browseId: `VL${playlistId}`, params: null });
+        if (shown !== true) entities.refresh({ browseId: `VL${playlistId}`, params: null });
       }),
   );
   const [saves] = useState(

@@ -1,6 +1,6 @@
 //! Changing the account's playlists and what its library keeps.
 
-use rw_domain::playlist::{PlaylistDraft, PlaylistRow};
+use rw_domain::playlist::{PlaylistDraft, PlaylistMove, PlaylistRow};
 use rw_domain::{ChannelId, PlaylistId, VideoId};
 use rw_innertube::Client;
 use serde::Serialize;
@@ -93,6 +93,29 @@ pub(crate) async fn playlist_remove(
         let session = session(&app)?;
         Ok(client
             .remove_from_playlist(&playlist_id, &rows, &session)
+            .await?)
+    }
+    .await;
+    outcome.into()
+}
+
+/// Changes the order of a playlist's places.
+#[tauri::command]
+pub(crate) async fn playlist_move(
+    app: AppHandle,
+    playlist_id: PlaylistId,
+    moves: Vec<PlaylistMove>,
+) -> ChangeReply {
+    if !(1..=MAX_TRACKS).contains(&moves.len()) {
+        return ChangeReply::Failed {
+            reason: Failure::Unexpected,
+        };
+    }
+    let client = app.state::<Client>();
+    let outcome: Result<(), Failure> = async {
+        let session = session(&app)?;
+        Ok(client
+            .move_in_playlist(&playlist_id, &moves, &session)
             .await?)
     }
     .await;

@@ -26,7 +26,8 @@
       "stripe": null,
       "available": true,
       "description": null,
-      "played": null
+      "played": null,
+      "setVideoId": "780605BC69C6C250"
     },
     {
       "target": {
@@ -54,7 +55,8 @@
       "stripe": null,
       "available": true,
       "description": null,
-      "played": null
+      "played": null,
+      "setVideoId": "4949B9D0837AA5B0"
     },
     {
       "target": {
@@ -88,7 +90,8 @@
       "stripe": null,
       "available": true,
       "description": null,
-      "played": null
+      "played": null,
+      "setVideoId": "BC50DB7391B7A3A4"
     }
   ],
   "continuation": null

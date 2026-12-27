@@ -65,7 +65,8 @@
     "stripe": null,
     "available": true,
     "description": null,
-    "played": null
+    "played": null,
+    "setVideoId": null
   },
   "topSubscription": null,
   "results": {
@@ -102,7 +103,8 @@
             "stripe": null,
             "available": true,
             "description": null,
-            "played": null
+            "played": null,
+            "setVideoId": null
           }
         ],
         "more": "EgWKAQIYAWoSEAUQCRAQEAMQChAEEA4QFRAR"
@@ -126,7 +128,8 @@
             "stripe": null,
             "available": true,
             "description": null,
-            "played": null
+            "played": null,
+            "setVideoId": null
           }
         ],
         "more": "EgWKAQJIAWoSEAUQCRAQEAMQChAEEA4QFRAR"

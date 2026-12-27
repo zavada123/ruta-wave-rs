@@ -113,6 +113,16 @@ pub struct PlaylistRow {
     pub set_video_id: Token,
 }
 
+/// Puts a place of a playlist in front of another one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistMove {
+    /// The place that moves.
+    pub set_video_id: Token,
+    /// The one it comes before.
+    pub successor: Token,
+}
+
 impl TryFrom<(&str, &str)> for PlaylistRow {
     type Error = InvalidId;
 

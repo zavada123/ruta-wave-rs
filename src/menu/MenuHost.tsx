@@ -109,6 +109,7 @@ function ItemMenu({
         break;
       case 'removeFromQueue':
       case 'removeFromHistory':
+      case 'removeFromPlaylist':
         subject.remove?.();
         break;
       case 'goToAlbum':

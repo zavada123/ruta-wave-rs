@@ -27,7 +27,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -48,7 +49,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -69,7 +71,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -110,7 +113,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -140,7 +144,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -170,7 +175,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -202,7 +208,8 @@
           "stripe": 4288988671,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -223,7 +230,8 @@
           "stripe": 4294951424,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -244,7 +252,8 @@
           "stripe": 4294961024,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -292,7 +301,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -323,7 +333,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -367,7 +378,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -406,7 +418,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -432,7 +445,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -460,7 +474,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     }

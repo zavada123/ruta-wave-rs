@@ -155,9 +155,9 @@ function libraryReply(args: string): LibraryPage {
 }
 
 /** The page of its own that matches the identifier's prefix. */
-function entityFor(args: string): Entity {
+function entityFor(args: string, own: boolean): Entity {
   for (const [prefix, name] of [
-    ['"VL', 'playlist'],
+    ['"VL', own ? 'playlist-own' : 'playlist'],
     ['"MPSP', 'podcast'],
     ['"MPREb', 'album'],
   ] as const) {
@@ -202,6 +202,10 @@ interface Options {
   readonly created?: CreateReply;
   /** Fails the request to keep something in the library or give it up. */
   readonly saveFailure?: Failure;
+  /** Every playlist page is one the account made. */
+  readonly ownPlaylist?: boolean;
+  /** Fails the request to take a track out of a playlist. */
+  readonly trackRemovalFailure?: Failure;
   /** Says whether the best match of a search, an artist, is followed. */
   readonly topSubscription?: Subscription;
   /** Fails the request to rate a track. */
@@ -330,8 +334,12 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
               rows: [{ videoId: 'added', setVideoId: '56B44F6D10557CC6' }],
             } satisfies AddReply)
           );
-        case 'playlist_remove':
+        case 'playlist_move':
           return { kind: 'done' };
+        case 'playlist_remove':
+          return options.trackRemovalFailure === undefined
+            ? { kind: 'done' }
+            : { kind: 'failed', reason: options.trackRemovalFailure };
         case 'playlist_create':
           return (
             options.created ?? ({ kind: 'created', playlistId: 'PLnew' } satisfies CreateReply)
@@ -350,7 +358,7 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return { kind: 'loaded', page: options.browse?.(args) ?? browseFixture(args) };
         case 'entity':
           return options.entityFailure === undefined
-            ? { kind: 'loaded', entity: entityFor(args) }
+            ? { kind: 'loaded', entity: entityFor(args, options.ownPlaylist === true) }
             : { kind: 'failed', reason: options.entityFailure };
         case 'list_more':
           return {

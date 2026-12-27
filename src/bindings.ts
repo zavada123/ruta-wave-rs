@@ -51,6 +51,8 @@ export const commands = {
 	playlistRemove: (playlistId: PlaylistId, rows: PlaylistRow[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_remove", { playlistId, rows }, options),
 	/** Makes a playlist. */
 	playlistCreate: (draft: PlaylistDraft, options?: InvokeOptions) => __TAURI_INVOKE<CreateReply>("playlist_create", { draft }, options),
+	/** Changes the order of a playlist's places. */
+	playlistMove: (playlistId: PlaylistId, moves: PlaylistMove[], options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("playlist_move", { playlistId, moves }, options),
 	/** Keeps an album, a playlist or a show in the library, or gives it up. */
 	setSaved: (playlistId: PlaylistId, saved: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("set_saved", { playlistId, saved }, options),
 	/** Follows an artist or a channel, or stops. */
@@ -294,7 +296,9 @@ tracks: Item[];
 /**  Asks for the next part of the tracks. */
 continuation?: Token | null; 
 /**  Asks for what the site shows below the tracks. */
-related?: Token | null } | 
+related?: Token | null; 
+/**  The account made it, so its tracks can be taken out. */
+owned: boolean } | 
 /**  A podcast show. */
 { kind: "podcast"; 
 /**  The top of the page. */
@@ -407,6 +411,8 @@ export type Item = {
 	description?: string | null,
 	/**  How much of an episode has been heard, in percent. */
 	played?: number | null,
+	/**  Its place in the playlist listed, where the site names one. */
+	setVideoId?: Token | null,
 };
 
 /**  How a shelf lays out its items. */
@@ -613,6 +619,14 @@ export type PlaylistDraft = {
 
 /**  A playlist. */
 export type PlaylistId = string;
+
+/**  Puts a place of a playlist in front of another one. */
+export type PlaylistMove = {
+	/**  The place that moves. */
+	setVideoId: Token,
+	/**  The one it comes before. */
+	successor: Token,
+};
 
 /**  One place in a playlist. The same track has another one in every playlist. */
 export type PlaylistRow = {

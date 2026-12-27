@@ -7,12 +7,14 @@ import type { PageStore } from '../catalog/pageStore';
 import { ShelfView } from '../catalog/ShelfView';
 import { LoadError, MoreFooter, Skeleton } from '../catalog/states';
 import { usePage } from '../catalog/usePage';
+import { usePlaylistPrompts } from '../playlists/context';
 import { requestOfWatch } from '../player/items';
 import { ArtistView } from './ArtistView';
 import { EpisodeRow } from './EpisodeRow';
 import { FilterField } from './FilterField';
 import { Header, type PagePlayback } from './Header';
 import { shareUrl } from './links';
+import { inFrontOf, without } from './rows';
 import type { EntityData } from './source';
 import { TrackList } from './TrackList';
 
@@ -56,19 +58,53 @@ function Shelves({ shelves }: { readonly shelves: readonly Shelf[] }): ReactElem
   );
 }
 
+/** How a row of one's own playlist is taken out, on the page and on the site. */
+function useRemoval(store: Store, target: BrowseTarget, rows: readonly Item[]) {
+  const { removeTrack } = usePlaylistPrompts();
+  return (item: Item): void => {
+    const setVideoId = item.setVideoId ?? null;
+    if (setVideoId === null || item.target.kind !== 'song') return;
+    const at = rows.findIndex((row) => row.setVideoId === setVideoId);
+    const successor = rows[at + 1]?.setVideoId ?? null;
+    const change = (next: (tracks: readonly Item[]) => Item[]): void => {
+      store.update(target, (data) =>
+        data.entity.kind === 'playlist'
+          ? { ...data, entity: { ...data.entity, tracks: next(data.entity.tracks) } }
+          : data,
+      );
+    };
+    removeTrack(
+      target.browseId.replace(/^VL/, ''),
+      { videoId: item.target.videoId, setVideoId },
+      successor,
+      {
+        hide: () => {
+          change((tracks) => without(tracks, setVideoId));
+        },
+        show: (place) => {
+          change((tracks) => inFrontOf(tracks, { ...item, setVideoId: place }, successor));
+        },
+      },
+    );
+  };
+}
+
 /** An album or a playlist: the header, then tracks that can be filtered. */
 function Tracks({
+  store,
   target,
   entity,
   filter,
   onFilter,
 }: {
+  readonly store: Store;
   readonly target: BrowseTarget;
   readonly entity: Extract<Entity, { kind: 'album' | 'playlist' }>;
   readonly filter: string;
   readonly onFilter: (filter: string) => void;
 }): ReactElement {
   const { header, tracks } = entity;
+  const remove = useRemoval(store, target, tracks);
   const play =
     requestOfWatch(header.play) ??
     (entity.kind === 'playlist'
@@ -103,6 +139,7 @@ function Tracks({
         density={album ? 'numbered' : 'detailed'}
         art={!album || tracks.some((track) => (track.thumbnail ?? null) !== null)}
         filter={filter}
+        onRemove={entity.kind === 'playlist' && entity.owned ? remove : undefined}
       />
       {tracks.length === 0 && (
         <p className="empty-note">
@@ -173,7 +210,13 @@ function Loaded({
     <>
       {entity.kind === 'artist' && <ArtistView artist={entity.artist} target={target} />}
       {(entity.kind === 'album' || entity.kind === 'playlist') && (
-        <Tracks target={target} entity={entity} filter={filter} onFilter={setFilter} />
+        <Tracks
+          store={store}
+          target={target}
+          entity={entity}
+          filter={filter}
+          onFilter={setFilter}
+        />
       )}
       {entity.kind === 'album' && <Shelves shelves={entity.shelves} />}
       {entity.kind === 'podcast' && <Episodes target={target} entity={entity} />}

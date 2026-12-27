@@ -19,6 +19,13 @@ export type Creation =
   /** The account changed while it was being made. */
   | { readonly kind: 'discarded' };
 
+/** What a page shows of a playlist, so that a change is seen at once. */
+export interface ListView {
+  readonly hide: () => void;
+  /** Puts the row back, under the name the site now has for its place. */
+  readonly show: (setVideoId: string) => void;
+}
+
 /** A card for a playlist just made, until the site's own lists have it. */
 function cardOf(playlistId: string, title: string): Item {
   return {
@@ -39,21 +46,25 @@ function cardOf(playlistId: string, title: string): Item {
     available: true,
     description: null,
     played: null,
+    setVideoId: null,
   };
 }
 
 /** What the account changes in its playlists, and what is said about it. */
 export class PlaylistEdits {
   readonly #notices: Notices;
-  /** Has the lists and pages that show a playlist ask for it again. */
-  readonly #changed: (playlistId: string) => void;
+  /**
+   * Has the lists and pages that show a playlist ask for it again; `shown` says that its own
+   * page shows the change already.
+   */
+  readonly #changed: (playlistId: string, shown?: boolean) => void;
   /** Counts accounts, so that nothing of one reaches the next. */
   #account = 0;
   /** The playlists made here, newest first. */
   #made: readonly Item[] = [];
   readonly #listeners = new Set<() => void>();
 
-  constructor(notices: Notices, changed: (playlistId: string) => void) {
+  constructor(notices: Notices, changed: (playlistId: string, shown?: boolean) => void) {
     this.#notices = notices;
     this.#changed = changed;
   }
@@ -104,6 +115,31 @@ export class PlaylistEdits {
     );
   }
 
+  /** Takes a row out, seen at once; `successor` is the place that follows it. */
+  remove(playlistId: string, row: PlaylistRow, successor: string | null, view: ListView): void {
+    const account = this.#account;
+    const refused = (): void => {
+      if (account !== this.#account) return;
+      view.show(row.setVideoId);
+      this.#notices.show('Не вдалося оновити плейлист');
+    };
+    view.hide();
+    commands.playlistRemove(playlistId, [row]).then((reply) => {
+      if (account !== this.#account) return;
+      if (reply.kind === 'failed') {
+        refused();
+        return;
+      }
+      this.#changed(playlistId, true);
+      this.#notices.show('Видалено з плейлиста', {
+        undo: () => {
+          void this.#putBack(playlistId, row, successor, view, account);
+        },
+        commit: () => undefined,
+      });
+    }, refused);
+  }
+
   async create(draft: PlaylistDraft): Promise<Creation> {
     const account = this.#account;
     const reply = await commands
@@ -143,6 +179,34 @@ export class PlaylistEdits {
       if (reply.kind === 'failed') failed();
       else if (account === this.#account) this.#changed(playlistId);
     }, failed);
+  }
+
+  /** The site adds at the end only: the track goes back in two steps. */
+  async #putBack(
+    playlistId: string,
+    row: PlaylistRow,
+    successor: string | null,
+    view: ListView,
+    account: number,
+  ): Promise<void> {
+    if (account !== this.#account) return;
+    try {
+      const added = await commands.playlistAdd(playlistId, [row.videoId]);
+      const place = added.kind === 'added' ? added.rows[0]?.setVideoId : undefined;
+      if (place === undefined) throw new Error('not added');
+      if (successor !== null) {
+        const moved = await commands.playlistMove(playlistId, [{ setVideoId: place, successor }]);
+        if (moved.kind === 'failed') throw new Error('not moved');
+      }
+      if (account !== this.#account) return;
+      view.show(place);
+      this.#changed(playlistId, true);
+    } catch {
+      if (account !== this.#account) return;
+      this.#notices.show('Не вдалося скасувати');
+      // The page is asked for again, to show where the track ended up.
+      this.#changed(playlistId);
+    }
   }
 
   #publish(): void {

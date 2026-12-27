@@ -112,6 +112,7 @@ fn bare(target: Target, title: String, renderer: &Value) -> Item {
             != Some("MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"),
         description: None,
         played: None,
+        set_video_id: None,
     }
 }
 
@@ -188,6 +189,8 @@ fn list_row(row: &Value) -> Option<Item> {
             position,
             trend: None,
         })),
+        set_video_id: string(row, "/playlistItemData/playlistSetVideoId")
+            .and_then(|place| place.parse().ok()),
         ..base
     })
 }

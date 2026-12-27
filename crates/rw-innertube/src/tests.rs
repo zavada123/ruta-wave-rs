@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::next::{self, Words};
 use crate::{Error, entity, library, page, playlists, search};
 use rw_domain::PlaylistId;
-use rw_domain::playlist::{PlaylistDescription, PlaylistDraft, Privacy};
+use rw_domain::playlist::{PlaylistDescription, PlaylistDraft, PlaylistMove, Privacy};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -504,6 +504,7 @@ fn a_playlist_has_an_owner_tracks_and_both_tokens() {
         tracks,
         continuation,
         related,
+        ..
     }) = entity::playlist(&answer(include_str!("../tests/fixtures/playlist.json")))
     else {
         panic!("not a playlist");
@@ -659,6 +660,13 @@ fn export_pages_for_the_interface_tests() {
         entity_page(
             entity::playlist,
             include_str!("../tests/fixtures/playlist.json"),
+        ),
+    );
+    write(
+        "playlist-own",
+        entity_page(
+            entity::playlist,
+            include_str!("../tests/fixtures/playlist-own.json"),
         ),
     );
     write(
@@ -966,6 +974,38 @@ fn only_a_change_with_no_clear_answer_may_have_happened() {
     for surely_not in [Error::Status(400), Error::Unauthorized, Error::Unavailable] {
         assert!(!surely_not.outcome_unknown(), "{surely_not:?}");
     }
+}
+
+fn playlist_of(text: &str) -> (Vec<Item>, bool) {
+    match entity::playlist(&answer(text)).unwrap() {
+        Entity::Playlist { tracks, owned, .. } => (tracks, owned),
+        _ => panic!("not a playlist"),
+    }
+}
+
+#[test]
+fn an_own_playlist_names_the_place_of_each_track() {
+    let (tracks, owned) = playlist_of(include_str!("../tests/fixtures/playlist-own.json"));
+    assert!(owned);
+    assert!(tracks.iter().all(|track| track.set_video_id.is_some()));
+    let (_, owned) = playlist_of(include_str!("../tests/fixtures/playlist.json"));
+    assert!(!owned);
+}
+
+#[test]
+fn a_move_names_the_place_it_comes_before() {
+    let step = PlaylistMove {
+        set_video_id: "AAAA".parse().unwrap(),
+        successor: "BBBB".parse().unwrap(),
+    };
+    assert_eq!(
+        playlists::reorder(&step),
+        json!({
+            "action": "ACTION_MOVE_VIDEO_BEFORE",
+            "setVideoId": "AAAA",
+            "movedSetVideoIdSuccessor": "BBBB",
+        })
+    );
 }
 
 fn head_of(entity: Option<Entity>) -> Header {

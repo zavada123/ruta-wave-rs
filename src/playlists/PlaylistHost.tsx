@@ -68,6 +68,9 @@ export function PlaylistHost({
       addTo(videoIds, at) {
         show(signedIn ? { kind: 'add', videoIds, at } : { kind: 'prompt', reason: signInToAdd });
       },
+      removeTrack(playlistId, row, successor, view) {
+        edits.remove(playlistId, row, successor, view);
+      },
       create(videoIds) {
         show(signedIn ? { kind: 'create', videoIds } : { kind: 'prompt', reason: signInToCreate });
       },
@@ -82,7 +85,7 @@ export function PlaylistHost({
       },
       follows,
     }),
-    [signedIn, saves, follows, show],
+    [signedIn, edits, saves, follows, show],
   );
   const close = useCallback(() => {
     setShown(null);

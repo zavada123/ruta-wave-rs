@@ -11,16 +11,24 @@ interface Props {
   /** `false` for an album whose tracks have no pictures. */
   readonly art: boolean;
   readonly filter: string;
+  /** Present for one's own playlist, whose tracks can be taken out. */
+  readonly onRemove?: ((item: Item) => void) | undefined;
 }
 
 /** A list to pick from: one click selects a row, two play it. */
-export function TrackList({ items, density, art, filter }: Props): ReactElement {
+export function TrackList({ items, density, art, filter, onRemove }: Props): ReactElement {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <ul className="rows">
       {items.map((item, index) => {
         const key = itemKey(item, index);
         if (!matches(item, filter)) return null;
+        const remove =
+          onRemove === undefined || (item.setVideoId ?? null) === null
+            ? undefined
+            : () => {
+                onRemove(item);
+              };
         return (
           <Row
             key={key}
@@ -32,7 +40,9 @@ export function TrackList({ items, density, art, filter }: Props): ReactElement 
               onSelect: () => {
                 setSelected(key);
               },
+              ...(remove && { onDelete: remove }),
             }}
+            {...(remove && { menu: { place: 'ownPlaylistRow', remove } })}
           />
         );
       })}

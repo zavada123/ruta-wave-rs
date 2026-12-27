@@ -16,7 +16,8 @@
       "stripe": null,
       "available": true,
       "description": "Kurt Metzger and Duncan Trussell are comedians and co-hosts of the \"Mystery Boys\" podcast. They also host their respective podcasts, \"The Derp with Kurp\" and \"The Duncan Trussell Family Hour.\"\n\nhttps://www.ymhstudios.com/mystery-boys-podcast/\nhttps://www.youtube.com/@placeholder\nhttps://www.duncantrussell.com\nhttps://www.youtube.com/@placeholder\nhttps://www.kurtmetzgercomedy.com\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nGet a free welcome kit with your first subscription of AG1 at https://drinkag1.com/joerogan\n\nUse code JRE for 20% off your membership",
-      "played": 0
+      "played": 0,
+      "setVideoId": null
     },
     {
       "target": {
@@ -34,7 +35,8 @@
       "stripe": null,
       "available": true,
       "description": "Joe sits down with Robert Whittaker, a professional mixed martial artist currently competing in the UFC's light heavyweight division and host of the \"MMArcade\" podcast.\n\nhttps://www.ascendfitnessbyrob.com/\nhttps://www.musashi.com/pages/reaper-range\nhttps://www.patreon.com/cw/MMArcadePodcast\nhttps://www.youtube.com/@placeholder\nhttps://www.robwhittaker.co\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nDon’t miss out on all the action this week at DraftKings! Download the DraftKings app today! Sign-up using https://dkng.co/rogan or through my promo code ROGAN.\n\nSign up at https://Foxnation.com/RAF to stream RAF 14 LIVE on October 23 at 9p EST",
-      "played": 0
+      "played": 0,
+      "setVideoId": null
     },
     {
       "target": {
@@ -52,7 +54,8 @@
       "stripe": null,
       "available": true,
       "description": "Bill Thompson is a retired U.S. Army chief warrant officer and the founder and CEO of Spartan Forge, a company that develops AI-powered mapping and predictive tools for hunting.\n\nhttps://www.youtube.com/@placeholder\nhttps://www.spartanforge.ai\n\nPerplexity: Download the app or ask Perplexity anything at https://pplx.ai/rogan.\n\nDon’t miss out on all the action this week at DraftKings! Download the DraftKings app today! Sign-up using https://dkng.co/rogan or through my promo code ROGAN.\n\nhttps://ketone.com/Rogan for 30% OFF, or find Ketone-IQ at Target nationwide.",
-      "played": 0
+      "played": 0,
+      "setVideoId": null
     }
   ],
   "continuation": "PLACEHOLDER_CONTINUATION_1"

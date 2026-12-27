@@ -66,6 +66,7 @@ fn playlist(entry: &Value) -> Option<Item> {
             .and_then(|size| string(size, "/url"))
             .and_then(image_url),
         explicit: false,
+        set_video_id: None,
         duration: None,
         rank: None,
         stripe: None,

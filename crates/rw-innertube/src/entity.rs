@@ -90,6 +90,7 @@ pub(crate) fn playlist(answer: &Value) -> Option<Entity> {
         tracks: rows.map_or_else(Vec::new, |rows| songs(list(rows, "/contents"))),
         continuation: rows.and_then(continuation),
         related,
+        owned: is_own(answer),
     })
 }
 

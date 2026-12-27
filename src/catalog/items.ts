@@ -77,5 +77,6 @@ export function itemKey(item: Item, index: number): string {
   const target = item.target;
   const id =
     'videoId' in target ? target.videoId : `${target.page.browseId}${target.page.params ?? ''}`;
-  return `${String(index)}-${id}`;
+  // A place of a playlist keeps its name when rows above it leave.
+  return item.setVideoId ?? `${String(index)}-${id}`;
 }

@@ -289,6 +289,8 @@ pub struct Item {
     pub description: Option<String>,
     /// How much of an episode has been heard, in percent.
     pub played: Option<u8>,
+    /// Its place in the playlist listed, where the site names one.
+    pub set_video_id: Option<Token>,
 }
 
 /// How a shelf lays out its items.
@@ -469,6 +471,8 @@ pub enum Entity {
         continuation: Option<Token>,
         /// Asks for what the site shows below the tracks.
         related: Option<Token>,
+        /// The account made it, so its tracks can be taken out.
+        owned: bool,
     },
     /// A podcast show.
     Podcast {

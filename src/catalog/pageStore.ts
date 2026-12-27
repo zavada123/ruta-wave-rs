@@ -122,6 +122,16 @@ export class PageStore<R, D> {
       });
   }
 
+  /** Changes what is shown of a page without asking for it again. */
+  update(request: R, change: (data: D) => D): void {
+    const key = JSON.stringify(request);
+    const page = this.#pages.get(key);
+    if (page?.status !== 'loaded') return;
+    // A part on its way was asked for with the old rows: it is asked for again.
+    const more = page.more === 'loading' ? 'idle' : page.more;
+    this.#set(key, { ...page, data: change(page.data), more });
+  }
+
   clear(): void {
     this.#pages = new Map();
     this.#notify();

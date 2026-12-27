@@ -39,7 +39,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -69,7 +70,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -99,7 +101,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -129,7 +132,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -151,7 +155,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -173,7 +178,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     },
@@ -203,7 +209,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -225,7 +232,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         },
         {
           "target": {
@@ -247,7 +255,8 @@
           "stripe": null,
           "available": true,
           "description": null,
-          "played": null
+          "played": null,
+          "setVideoId": null
         }
       ]
     }

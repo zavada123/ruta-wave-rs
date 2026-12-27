@@ -33,7 +33,8 @@
       "stripe": null,
       "available": true,
       "description": null,
-      "played": null
+      "played": null,
+      "setVideoId": "289F4A46DF0A30D2"
     },
     {
       "target": {
@@ -61,7 +62,8 @@
       "stripe": null,
       "available": true,
       "description": null,
-      "played": null
+      "played": null,
+      "setVideoId": "56B44F6D10557CC6"
     }
   ],
   "continuation": "PLACEHOLDER_CONTINUATION_1"

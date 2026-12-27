@@ -1,0 +1,102 @@
+{
+  "kind": "playlist",
+  "header": {
+    "title": "Placeholder own playlist",
+    "subtitle": "Playlist • 2026",
+    "details": "2 songs • 8 minutes",
+    "description": null,
+    "thumbnail": "https://yt3.googleusercontent.com/w8QDcpITg-64iylxia0Z4oWzbmlkHdSeSNyGslc_0ZcJgCtgLHkhugunsDRh_t87UQadn_si6-gPpvI=w544-h544-l90-rj",
+    "owners": [
+      {
+        "name": "Placeholder Owner",
+        "page": null
+      }
+    ],
+    "explicit": false,
+    "play": {
+      "videoId": "OMOGaugKpzs",
+      "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+      "params": "8gECGAM%3D"
+    },
+    "shuffle": {
+      "videoId": null,
+      "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+      "params": "wAEB8gECGAE%3D"
+    },
+    "radio": {
+      "videoId": null,
+      "playlistId": "RDAMPLRDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+      "params": "wAEB"
+    },
+    "bookmark": null
+  },
+  "tracks": [
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "eWiHX_xWa6Y",
+        "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+        "video": false
+      },
+      "title": "Dream On",
+      "subtitle": "Aerosmith • Aerosmith",
+      "artists": [
+        {
+          "name": "Aerosmith",
+          "page": {
+            "browseId": "UCYuinPfuhK_rSlrJXvZQrng",
+            "params": null
+          }
+        }
+      ],
+      "album": {
+        "name": "Aerosmith",
+        "page": {
+          "browseId": "MPREb_5HIwBBDtV1m",
+          "params": null
+        }
+      },
+      "thumbnail": "https://yt3.googleusercontent.com/WpNxQrQVG6M04fACpRstuEb_pqgcgoemV342ny6Lkak2rlSVZaxIqmDR__eFWNl2MxkgdlQVb_7gru8=w120-h120-l90-rj",
+      "explicit": false,
+      "duration": "4:28",
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": "289F4A46DF0A30D2"
+    },
+    {
+      "target": {
+        "kind": "song",
+        "videoId": "OMOGaugKpzs",
+        "playlistId": "RDCLAK5uy_nZiG9ehz_MQoWQxY5yElsLHCcG0tv9PRg",
+        "video": true
+      },
+      "title": "Every Breath You Take Video",
+      "subtitle": "The Police",
+      "artists": [
+        {
+          "name": "The Police",
+          "page": {
+            "browseId": "UCbsRGw640UF_F7AIwHW-zmg",
+            "params": null
+          }
+        }
+      ],
+      "album": null,
+      "thumbnail": "https://i.ytimg.com/vi/OMOGaugKpzs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOkZarObxh28dQ1yvwVBg8v2Lh6A",
+      "explicit": false,
+      "duration": "3:49",
+      "rank": null,
+      "stripe": null,
+      "available": true,
+      "description": null,
+      "played": null,
+      "setVideoId": "56B44F6D10557CC6"
+    }
+  ],
+  "continuation": null,
+  "related": "PLACEHOLDER_CONTINUATION_1",
+  "owned": true
+}

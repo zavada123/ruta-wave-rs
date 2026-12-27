@@ -2,13 +2,19 @@ import type { Credit, Item } from '../bindings';
 
 /** Where the thing stands that a menu is about; the list of actions follows from it. */
 export type ItemPlace =
-  'plain' | 'historyRow' | 'queueRow' | 'playerBar' | 'sidebarPlaylist' | 'header';
+  | 'plain'
+  | 'ownPlaylistRow'
+  | 'historyRow'
+  | 'queueRow'
+  | 'playerBar'
+  | 'sidebarPlaylist'
+  | 'header';
 
 /** What a menu is about, with what only the list around it can do. */
 export interface MenuSubject {
   readonly item: Item;
   readonly place: ItemPlace;
-  /** Takes it out of the history or the queue. */
+  /** Takes it out of the history, the queue or one's own playlist. */
   readonly remove?: () => void;
   /** Moves a queue row to right after the playing one. */
   readonly playNext?: () => void;
@@ -26,6 +32,7 @@ export type MenuAction =
   | 'removeFromLibrary'
   | 'removeFromQueue'
   | 'removeFromHistory'
+  | 'removeFromPlaylist'
   | 'goToAlbum'
   | 'goToArtist'
   | 'like'
@@ -45,6 +52,7 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   removeFromLibrary: 'Видалити з бібліотеки',
   removeFromQueue: 'Видалити з черги',
   removeFromHistory: 'Прибрати з історії',
+  removeFromPlaylist: 'Видалити з плейлиста',
   goToAlbum: 'Перейти до альбому',
   goToArtist: 'Перейти до виконавця',
   like: 'Подобається',
@@ -89,6 +97,9 @@ function ofSong({ item, place, remove, playNext }: MenuSubject): MenuAction[] {
   return [
     ...(item.available
       ? (['play', 'startRadio', 'playNext', 'addToQueue', 'addToPlaylist'] as const)
+      : []),
+    ...(place === 'ownPlaylistRow' && remove !== undefined
+      ? (['removeFromPlaylist'] as const)
       : []),
     ...(place === 'historyRow' && remove !== undefined ? (['removeFromHistory'] as const) : []),
     ...goingTo(item),
