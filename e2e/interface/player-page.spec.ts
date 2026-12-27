@@ -169,6 +169,22 @@ test('a row is picked with one click and played with two', async ({ page }) => {
   await expect(sheet(page)).toBeHidden();
 });
 
+test('Delete takes the picked row out of the queue, but not the playing one', async ({ page }) => {
+  const called = await mockApp(page);
+  await started(page);
+  await bar(page).getByRole('button', { name: 'Черга', exact: true }).click();
+  const current = sheet(page).getByRole('button', { name: 'Пісня 1', exact: true });
+  await current.click();
+  await page.keyboard.press('Delete');
+
+  await sheet(page).getByRole('button', { name: 'Пісня 3', exact: true }).click();
+  await page.keyboard.press('Delete');
+  await expect.poll(() => commands(called)).toHaveLength(1);
+  expect(commands(called)).toEqual([
+    '{"command":{"kind":"remove","index":102,"videoId":"track2"}}',
+  ]);
+});
+
 test('the buttons over a row play it, and over the current one pause', async ({ page }) => {
   const called = await mockApp(page);
   await started(page);

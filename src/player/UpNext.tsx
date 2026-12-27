@@ -157,7 +157,14 @@ function QueueRow({
   function play(): void {
     store.command({ kind: 'jump', index, videoId: entry.videoId });
   }
+  function remove(): void {
+    store.command({ kind: 'remove', index, videoId: entry.videoId });
+  }
+  // The playing row can be neither removed nor moved: the page would skip.
+  const current = entry.selected;
+  const removable = !current && !locked;
   usePickedKey('Enter', picked, play);
+  usePickedKey('Delete', picked && removable, remove);
   // Ctrl+Alt with an arrow moves the picked row, as in the original.
   useEffect(() => {
     if (!picked || locked || entry.selected) return undefined;
@@ -175,11 +182,15 @@ function QueueRow({
     };
   });
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === 'Delete' && !event.repeat && removable) {
+      event.preventDefault();
+      remove();
+      return;
+    }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     play();
   }
-  const current = entry.selected;
   const openMenu = useContextMenu();
   // Rows of the queue change places; the playing one stays where it is.
   const drop = useRowDrop(
@@ -193,14 +204,11 @@ function QueueRow({
           if (to !== queued.index) store.move(queued.index, queued.videoId, to);
         },
   );
-  // The playing row can be neither removed nor moved: the page would skip.
   const subject = {
     item: itemOfEntry(entry),
     place: 'queueRow',
     ...(!current && {
-      remove: () => {
-        store.command({ kind: 'remove', index, videoId: entry.videoId });
-      },
+      remove,
       playNext: () => {
         store.command({ kind: 'playNext', index, videoId: entry.videoId });
       },

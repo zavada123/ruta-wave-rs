@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import type { Command, Rating } from '../bindings';
+import { isCtrlAlt } from '../keys';
 import { rateCurrent, signInToRate } from './rating';
 import type { PlayerStore } from './store';
 import type { TrackStores } from './tracks';
@@ -50,7 +51,7 @@ function commandOf(event: KeyboardEvent, store: PlayerStore): Command | null {
 }
 
 function ratingOf(event: KeyboardEvent): Rating | null {
-  if (!event.ctrlKey || !event.altKey || event.shiftKey || event.repeat) return null;
+  if (!isCtrlAlt(event) || event.shiftKey || event.repeat) return null;
   if (event.code === 'KeyL') return 'like';
   return event.code === 'KeyD' ? 'dislike' : null;
 }

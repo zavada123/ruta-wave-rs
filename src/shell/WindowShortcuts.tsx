@@ -2,6 +2,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
 
 import { useOpen } from '../catalog/open';
+import { isCtrlAlt } from '../keys';
 import type { Navigation, NavigationAction, PlayerPageState } from '../navigation';
 import { usePlayer } from '../player/context';
 import { useCurrentDetails, type TrackStores } from '../player/tracks';
@@ -115,8 +116,10 @@ export function WindowShortcuts({ navigation, dispatch, stores }: Props): null {
   }
 
   function onKey(event: KeyboardEvent): void {
-    if (!event.ctrlKey || event.repeat || event.defaultPrevented || covered()) return;
-    const { code, altKey, shiftKey } = event;
+    const both = isCtrlAlt(event);
+    if (!(event.ctrlKey || both) || event.repeat || event.defaultPrevented || covered()) return;
+    const { code, shiftKey } = event;
+    const altKey = event.altKey || both;
     let act: (() => void) | null = null;
     if (!altKey && !shiftKey && code === 'KeyN') {
       act = () => {

@@ -81,6 +81,36 @@ test('Ctrl+P opens the player page and Ctrl+Shift+F fills the screen', async ({ 
   await expect.poll(() => count(called, 'plugin:window|set_fullscreen')).toBe(2);
 });
 
+test('Ctrl+Alt+U opens the queue where the layout makes AltGr of Ctrl+Alt', async ({ page }) => {
+  await mockApp(page, { session: signedIn });
+  await page.goto('/');
+  await sendView(page, playing);
+  await expect(page.getByRole('contentinfo', { name: 'Програвач' })).toBeVisible();
+
+  // What Windows tells the page for Ctrl+Alt+U with a Ukrainian layout: AltGr and no more.
+  const pressAltGrU = (selector: string) =>
+    page.locator(selector).evaluate((target) => {
+      const press = new KeyboardEvent('keydown', {
+        key: 'ґ',
+        code: 'KeyU',
+        modifierAltGraph: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      return target.dispatchEvent(press);
+    });
+  expect(await pressAltGrU('body')).toBe(false);
+  await expect(playerPage(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(playerPage(page)).toBeHidden();
+
+  // While something is being written it stays a letter.
+  await page.keyboard.press('Control+l');
+  await expect(page.getByRole('searchbox', { name: 'Пошук' })).toBeFocused();
+  expect(await pressAltGrU('input[type="search"]')).toBe(true);
+  await expect(playerPage(page)).toBeHidden();
+});
+
 test('Ctrl+Alt with an arrow moves the picked rows of one’s own playlist', async ({ page }) => {
   const called = await mockApp(page, { session: signedIn, ownPlaylist: true });
   await opened(page, 'Placeholder own playlist');
