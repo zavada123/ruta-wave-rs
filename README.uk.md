@@ -1,117 +1,138 @@
-# RutaWave for Windows
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="RutaWave logo">
+</p>
 
-[Українською](README.md)
+<h1 align="center">RutaWave for Windows</h1>
 
-An unofficial YouTube Music client for Windows: its own window, a tray icon, a mini player and the
-media keys. Written in Rust with [Tauri 2](https://tauri.app).
+<p align="center"><b>YouTube Music як справжній застосунок Windows: власне вікно, трей, міні-плеєр і медіаклавіші.</b></p>
 
-**The original:** [RutaWave](https://github.com/AratKruglik/ruta-wave) for macOS, by
-[Oleksii Kruhlyk](https://github.com/AratKruglik). This is a port of that app to Windows; the logo
-and colours are the original's, used under its MIT license. The port is not affiliated with or
-endorsed by the original author, Google or YouTube.
+<p align="center">
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-3b3b3b?style=for-the-badge"></a>
+  <a href="README.uk.md"><img alt="Українська" src="https://img.shields.io/badge/%D0%A3%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%B0-E8253F?style=for-the-badge"></a>
+</p>
 
-**Status:** beta. Not all of it has been checked by hand on Windows yet.
+<p align="center">
+  <a href="https://github.com/zavada123/ruta-wave-rs/releases"><img alt="Release" src="https://img.shields.io/github/v/release/zavada123/ruta-wave-rs?include_prereleases&label=release&color=E8253F"></a>
+  <a href="https://github.com/zavada123/ruta-wave-rs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zavada123/ruta-wave-rs/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10_%7C_11-0078D4">
+  <img alt="Rust and Tauri 2" src="https://img.shields.io/badge/Rust-Tauri_2-000000?logo=rust&logoColor=white">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
 
-## Install
+<p align="center">
+  <a href="https://github.com/zavada123/ruta-wave-rs/releases"><b>⬇️ Завантажити для Windows</b></a>
+</p>
 
-Download `RutaWave_…_x64-setup.exe` from the
-[releases page](https://github.com/zavada123/ruta-wave-rs/releases) and run it. Windows 10 or 11 is
-needed. The installer is not signed, so Windows SmartScreen warns about it: choose "More info",
-then "Run anyway".
+<p align="center">
+  <img src="docs/screenshots/uk/home.jpg" width="92%" alt="Головна">
+</p>
 
-## What it does
+> [!NOTE]
+> Це порт на Windows застосунку **[RutaWave](https://github.com/AratKruglik/ruta-wave)** для macOS,
+> автор **[Олексій Круглик](https://github.com/AratKruglik)**. Ідея, дизайн, логотип і кольори його,
+> використані за ліцензією MIT. Порт не пов'язаний з автором оригіналу, Google чи YouTube.
 
-**Listening**
+> [!WARNING]
+> Бета: ще не все перевірено вручну на Windows.
 
-- a player bar with seeking, volume, repeat, shuffle and ratings
-- a queue with drag and drop, "Play next" and saving as a playlist
-- lyrics that follow the song, karaoke, related music
-- the last track is brought back after a restart
+## ✨ Можливості
 
-**Finding**
+| 🎧 Слухати                                             | 🧭 Знаходити                                         |
+| ------------------------------------------------------ | ---------------------------------------------------- |
+| Перемотування, гучність, повтор, перемішування, оцінки | Головна, Огляд, нові релізи, настрої та жанри        |
+| Черга з перетягуванням, «Відтворити наступним»         | Чарти за країнами                                    |
+| Текст у такт, караоке, схожа музика                    | Пошук з підказками та фільтрами                      |
+| Останній трек повертається після перезапуску           | Сторінки виконавців, альбомів, плейлистів, подкастів |
 
-- Home, Explore, new releases, moods and genres, charts by country
-- search with suggestions and filters
-- artist, album, playlist and podcast pages
+| 📚 Бібліотека (після входу в Google)               | 🪟 У Windows                               |
+| -------------------------------------------------- | ------------------------------------------ |
+| Плейлисти, пісні, альбоми, виконавці, підписки     | Значок у треї та міні-плеєр                |
+| Створення й редагування плейлистів, лайки, історія | Кнопки під мініатюрою на панелі задач      |
+| Подкасти та «Епізоди на потім»                     | Медіаклавіші та системна картка керування  |
+| Кілька профілів і брендових каналів                | Пауза під час дзвінків і продовження після |
 
-**Library** (signed in with Google)
+**🚫 Щоб більше не чути.** Правий клік по пісні, і можна заблокувати пісню або виконавця. Пісні з
+«Не подобається» теж пропускаються.
 
-- playlists, songs, albums, artists, subscriptions and podcasts
-- making and editing playlists, likes, listening history
-- several profiles and brand channels
+Пошук, огляд і відтворення працюють без входу. Інтерфейс **українською та англійською**.
 
-Search, browsing and playback work without signing in.
+<p align="center">
+  <img src="docs/screenshots/uk/player.jpg" width="49%" alt="Сторінка плеєра з текстом пісні">
+  <img src="docs/screenshots/uk/blocklist.jpg" width="49%" alt="Чорний список пісень і виконавців">
+</p>
 
-**What you do not want to hear**
+<p align="center">
+  <img src="docs/screenshots/uk/mini.jpg" width="320" alt="Міні-плеєр">
+</p>
 
-- a list of songs and artists never to play: right-click a song
-- disliked songs are passed over
+<p align="center"><sub>На знімках вигадані демонстраційні дані.</sub></p>
 
-**In Windows**
+## ⬇️ Встановити
 
-- a tray icon, a mini player, buttons under the thumbnail on the task bar
-- media keys and a card in the system's media controls
-- pause during calls and resume after them
-- notifications of new tracks and new versions
-- `rutawave://` links
+1. Завантажте `RutaWave_…_x64-setup.exe` зі
+   [сторінки релізів](https://github.com/zavada123/ruta-wave-rs/releases).
+2. Запустіть його. Інсталятор не підписаний, тому Windows покаже попередження SmartScreen:
+   натисніть **Докладніше**, потім **Усе одно виконати**.
 
-The interface is in Ukrainian and English. Keyboard shortcuts are listed in Settings, under
-Shortcuts.
+Потрібна Windows 10 або 11 із WebView2 (у Windows 11 він уже є).
 
-## Privacy
+## 🔒 Приватність
 
-Sign-in happens on Google's page in a window of its own, and the password never passes through the
-app's code. The session stays in the profile of the embedded browser (WebView2) on your computer.
-The app has no server of its own: it talks to YouTube Music and looks for new versions on GitHub.
+- Вхід відбувається на сторінці Google в окремому вікні, пароль не проходить через код застосунку.
+- Сесія лишається в профілі вбудованого браузера (WebView2) на вашому комп'ютері.
+- Власного сервера застосунок не має: він звертається до YouTube Music, а нові версії шукає на
+  GitHub.
+- Звук іде із самого сайту YouTube Music, відкритого в прихованому вікні, тож якість і правила такі
+  самі, як на сайті.
 
-Sound comes from the YouTube Music site itself, open in a hidden window, so quality and rules are
-those of the site.
+## 🛠️ Для розробників
 
-## Building
+<details>
+<summary>Що потрібно, команди та будова</summary>
 
-You need:
+Потрібні:
 
-- [rustup](https://rustup.rs); it installs the toolchain named in `rust-toolchain.toml` by itself
-- Visual Studio Build Tools with the "Desktop development with C++" workload
-- Node.js 22.18 or newer and pnpm 12 (`npm install -g pnpm@12`)
+- [rustup](https://rustup.rs); потрібну версію з `rust-toolchain.toml` він поставить сам
+- Visual Studio Build Tools з компонентом «Desktop development with C++»
+- Node.js 22.18 або новіший і pnpm 12 (`npm install -g pnpm@12`)
 
 ```sh
 pnpm install
-pnpm tauri dev      # run
-pnpm tauri build    # target/release/rutawave.exe and an installer in target/release/bundle/nsis/
+pnpm tauri dev      # запуск
+pnpm tauri build    # target/release/rutawave.exe та інсталятор у target/release/bundle/nsis/
 ```
 
-Checks:
+Перевірки:
 
 ```sh
-pnpm check                 # types, lint, format and interface tests
-pnpm build                 # the Rust build embeds the interface, so build it first
+pnpm check                 # типи, лінтер, форматування, тести інтерфейсу
+pnpm build                 # Rust вбудовує інтерфейс, тож спершу зберіть його
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace     # also regenerates src/bindings.ts
-cargo deny check           # needs cargo-deny
+cargo test --workspace     # також оновлює src/bindings.ts
+cargo deny check           # потрібен cargo-deny
 ```
 
-Layout:
+| Шлях                  | Що там                                                      |
+| --------------------- | ----------------------------------------------------------- |
+| `crates/rw-domain`    | Основні типи, без вводу й виводу                            |
+| `crates/rw-innertube` | Веб-API YouTube Music: сторінки та пошук                    |
+| `crates/rw-player`    | Правила відтворення, без вводу й виводу                     |
+| `crates/rw-mediacard` | Картка в системному керуванні звуком і медіаклавіші         |
+| `crates/rw-thumbbar`  | Кнопки під мініатюрою на панелі задач                       |
+| `player`              | Скрипт прихованої сторінки плеєра, збирається в `src-tauri` |
+| `src-tauri`           | Застосунок Tauri та команди, доступні інтерфейсу            |
+| `src`                 | Інтерфейс: React і TypeScript                               |
 
-| Path                  | What lives there                                             |
-| --------------------- | ------------------------------------------------------------ |
-| `crates/rw-domain`    | Core types, no input or output                               |
-| `crates/rw-innertube` | The YouTube Music web API: pages and search                  |
-| `crates/rw-player`    | The rules of playback, no input or output                    |
-| `crates/rw-mediacard` | The card in Windows' media controls and the media keys       |
-| `crates/rw-thumbbar`  | The buttons under the thumbnail on the task bar              |
-| `player`              | The script in the hidden player page, built into `src-tauri` |
-| `src-tauri`           | The Tauri app and the commands the interface may call        |
-| `src`                 | The interface: React and TypeScript                          |
+`unsafe` є лише в `rw-mediacard` і `rw-thumbbar`, для викликів Windows, яких інакше не зробити.
+Прихована сторінка плеєра може викликати лише одну команду, `player_report`, і кожне її
+повідомлення перевіряється. Правила коду описані в [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Only `rw-mediacard` and `rw-thumbbar` hold `unsafe` code, for calls Windows offers no other way.
-The hidden player page may call one command, `player_report`, and every message it sends is
-checked. The rules the code follows are in [CONTRIBUTING.md](CONTRIBUTING.md).
+</details>
 
-## Disclaimer and license
+## ⚖️ Ліцензія
 
-This is an independent project, not affiliated with Google or YouTube. "YouTube" and "YouTube
-Music" are trademarks of Google LLC and appear here only to say what the app works with.
+[MIT](LICENSE). Оригінальний RutaWave: copyright Oleksii Kruhlyk, також під ліцензією MIT.
 
-[MIT](LICENSE). The original RutaWave is copyright Oleksii Kruhlyk, also under the MIT license.
+Це незалежний проєкт, не пов'язаний з Google чи YouTube. «YouTube» і «YouTube Music» є
+торговельними марками Google LLC і згадані лише щоб пояснити, з чим працює застосунок.
