@@ -179,6 +179,15 @@ function ItemMenu({
       case 'dontResume':
         subject.dontResume?.();
         break;
+      case 'repeatOff':
+      case 'repeatAll':
+      case 'repeatOne':
+        store.command({ kind: 'cycleRepeat' });
+        break;
+      case 'shuffleOff':
+      case 'shuffleOn':
+        store.command({ kind: 'toggleShuffle' });
+        break;
     }
   }
 

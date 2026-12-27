@@ -1,4 +1,4 @@
-import type { Credit, Item } from '../bindings';
+import type { Credit, Item, Repeat } from '../bindings';
 import { t } from '../i18n';
 
 /** Where the thing stands that a menu is about; the list of actions follows from it. */
@@ -27,6 +27,8 @@ export interface MenuSubject {
   readonly playNext?: () => void;
   /** Gives up starting the track when the call that holds it ends. */
   readonly dontResume?: () => void;
+  /** What the bar has no room to show as buttons: the menu carries them then. */
+  readonly modes?: { readonly repeat: Repeat; readonly shuffle: boolean };
 }
 
 export type MenuAction =
@@ -53,7 +55,12 @@ export type MenuAction =
   | 'copyLink'
   | 'share'
   | 'openPlayer'
-  | 'dontResume';
+  | 'dontResume'
+  | 'repeatOff'
+  | 'repeatAll'
+  | 'repeatOne'
+  | 'shuffleOff'
+  | 'shuffleOn';
 
 export const actionTitles: Readonly<Record<MenuAction, string>> = {
   play: t('Відтворити'),
@@ -80,6 +87,17 @@ export const actionTitles: Readonly<Record<MenuAction, string>> = {
   share: t('Поділитися'),
   openPlayer: t('Відкрити сторінку програвача'),
   dontResume: t('Не вмикати після дзвінка'),
+  repeatOff: t('Повтор: вимкнено'),
+  repeatAll: t('Повтор: усі'),
+  repeatOne: t('Повтор: один'),
+  shuffleOff: t('Перемішати'),
+  shuffleOn: t('Не перемішувати'),
+};
+
+const repeatActions: Readonly<Record<Repeat, MenuAction>> = {
+  off: 'repeatOff',
+  all: 'repeatAll',
+  one: 'repeatOne',
 };
 
 /** Whether an action changes the queue, which needs one and no advertisement. */
@@ -185,6 +203,10 @@ export function actionsFor(
     // A page's own header has a button of its own for copying.
     if (subject.place !== 'header') result.push('copyLink');
     result.push('share');
+  }
+  if (subject.modes !== undefined) {
+    const { repeat, shuffle } = subject.modes;
+    result.push(repeatActions[repeat], shuffle ? 'shuffleOn' : 'shuffleOff');
   }
   if (subject.place === 'playerBar') result.push('openPlayer');
   if (subject.dontResume !== undefined) result.push('dontResume');

@@ -413,4 +413,5 @@ export const english = {
   Канал: 'Channel',
   Стабільний: 'Stable',
   Бета: 'Beta',
+  'Не перемішувати': 'Turn shuffle off',
 } as const;

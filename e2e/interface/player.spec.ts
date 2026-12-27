@@ -223,3 +223,21 @@ test('leaves every row reachable above the bar, down to the smallest window', as
     expect(overflow).toBe(0);
   }
 });
+
+test('a narrow window keeps the repeat and the shuffle in the menu of the track', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 700 });
+  const called = await mockApp(page);
+  await page.goto('/');
+  await sendView(page, { ...playing, repeat: 'all' });
+  await expect(bar(page).getByRole('button', { name: 'Перемішати' })).toBeHidden();
+
+  await bar(page).getByRole('button', { name: 'Більше дій' }).click();
+  await page.getByRole('menuitem', { name: 'Повтор: усі' }).click();
+  await expect.poll(() => commands(called)).toContain('{"command":{"kind":"cycleRepeat"}}');
+
+  await bar(page).getByRole('button', { name: 'Більше дій' }).click();
+  await page.getByRole('menuitem', { name: 'Перемішати' }).click();
+  await expect.poll(() => commands(called)).toContain('{"command":{"kind":"toggleShuffle"}}');
+});

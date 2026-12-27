@@ -12,7 +12,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, useSyncExternalStore } from 'react';
 
 import type { Command, Repeat as RepeatMode } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
@@ -29,6 +29,17 @@ import { RatingButtons } from './RatingButtons';
 import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
 import { VolumeControl } from './VolumeControl';
 import { t } from '../i18n';
+
+/** Below this the bar has no room for the time, the repeat and the shuffle. */
+const narrowQuery = '(width < 900px)';
+
+function watchNarrow(changed: () => void): () => void {
+  const media = window.matchMedia(narrowQuery);
+  media.addEventListener('change', changed);
+  return () => {
+    media.removeEventListener('change', changed);
+  };
+}
 
 const repeatTitles: Readonly<Record<RepeatMode, string>> = {
   off: t('Повтор: вимкнено'),
@@ -132,6 +143,9 @@ function NowPlaying({
   const store = usePlayerStore();
   const held = usePlayer((snapshot) => snapshot.view?.held === true);
   const starting = usePlayer((snapshot) => snapshot.view?.starting ?? null);
+  const narrow = useSyncExternalStore(watchNarrow, () => window.matchMedia(narrowQuery).matches);
+  const repeat = usePlayer((snapshot) => snapshot.view?.repeat ?? 'off');
+  const shuffle = usePlayer((snapshot) => snapshot.view?.shuffle === true);
   const dontResume = (): void => {
     store.command({ kind: 'pause' });
   };
@@ -144,6 +158,7 @@ function NowPlaying({
       item: itemOfSong(song, row),
       place: 'playerBar',
       ...(held && { dontResume }),
+      ...(narrow && { modes: { repeat, shuffle } }),
     };
   }
   return (
@@ -275,16 +290,18 @@ export function PlayerBar(props: Props): ReactElement | null {
           <SkipForward className="solid" aria-hidden />
         </BarButton>
         <Time />
-        <BarButton
-          label={repeatTitles[repeat]}
-          command={{ kind: 'cycleRepeat' }}
-          pressed={repeat !== 'off'}
-        >
-          {repeat === 'one' ? <Repeat1 aria-hidden /> : <Repeat aria-hidden />}
-        </BarButton>
-        <BarButton label={t('Перемішати')} command={{ kind: 'toggleShuffle' }} pressed={shuffle}>
-          <Shuffle aria-hidden />
-        </BarButton>
+        <span className="modes">
+          <BarButton
+            label={repeatTitles[repeat]}
+            command={{ kind: 'cycleRepeat' }}
+            pressed={repeat !== 'off'}
+          >
+            {repeat === 'one' ? <Repeat1 aria-hidden /> : <Repeat aria-hidden />}
+          </BarButton>
+          <BarButton label={t('Перемішати')} command={{ kind: 'toggleShuffle' }} pressed={shuffle}>
+            <Shuffle aria-hidden />
+          </BarButton>
+        </span>
       </div>
       <NowPlaying
         onPage={() => {

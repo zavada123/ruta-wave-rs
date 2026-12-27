@@ -1239,8 +1239,13 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.modes {
+  display: contents;
+}
+
 @media (width < 900px) {
-  .time {
+  .time,
+  .modes {
     display: none;
   }
 }
