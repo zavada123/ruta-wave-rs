@@ -1,6 +1,9 @@
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
+import type { MenuSubject } from '../menu/actions';
+import { useContextMenu } from '../menu/context';
+import { MoreButton } from '../menu/MoreButton';
 import { playRequestOf } from '../player/items';
 import { usePlayerStore } from '../player/context';
 import { PlayButton, PlayMark, useIndicator, type Indicator } from '../player/PlayMark';
@@ -60,6 +63,8 @@ interface Props {
   readonly art?: boolean;
   /** A button of the list's own, at the end of the row. */
   readonly action?: ReactElement;
+  /** What the row's menu knows about the list, when it is not a plain one. */
+  readonly menu?: Omit<MenuSubject, 'item'>;
 }
 
 function SelectButton({
@@ -110,7 +115,18 @@ function hoverPlay(item: Item, state: Indicator): ReactElement {
   );
 }
 
-export function Row({ item, density, selection, art = true, action }: Props): ReactElement {
+const plain: Omit<MenuSubject, 'item'> = { place: 'plain' };
+
+export function Row({
+  item,
+  density,
+  selection,
+  art = true,
+  action,
+  menu = plain,
+}: Props): ReactElement {
+  const openMenu = useContextMenu();
+  const subject = { item, ...menu };
   const rank = item.rank ?? null;
   const line = byline(item, density);
   const duration = item.duration ?? null;
@@ -126,6 +142,9 @@ export function Row({ item, density, selection, art = true, action }: Props): Re
       data-unavailable={!item.available}
       data-selected={selection?.selected === true}
       data-art={art}
+      onContextMenu={(event) => {
+        openMenu(subject, event);
+      }}
     >
       {rank !== null && (
         <RankColumn rank={rank}>{hover && !art ? hoverPlay(item, state) : null}</RankColumn>
@@ -161,6 +180,7 @@ export function Row({ item, density, selection, art = true, action }: Props): Re
       ) : (
         playable && <PlayButton item={item} place="cover" state={state} />
       )}
+      <MoreButton subject={subject} className="row-more" />
       {action}
     </li>
   );

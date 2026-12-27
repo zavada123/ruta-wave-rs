@@ -81,9 +81,21 @@ function Tracks({
     episodes: [],
   };
   const album = entity.kind === 'album';
+  const item: Item = {
+    target: {
+      kind: album ? 'album' : 'playlist',
+      page: target,
+      playlistId: playback.playlistId,
+    },
+    title: header.title,
+    artists: [],
+    thumbnail: header.thumbnail ?? null,
+    explicit: header.explicit,
+    available: true,
+  };
   return (
     <>
-      <Header header={header} playback={playback} share={shareUrl(target, entity)}>
+      <Header header={header} playback={playback} share={shareUrl(target, entity)} menu={item}>
         <FilterField value={filter} onChange={onFilter} />
       </Header>
       <TrackList

@@ -17,7 +17,7 @@ use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::auth;
-use crate::catalog::Failure;
+use crate::catalog::{ChangeReply, Failure};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
@@ -74,6 +74,26 @@ pub(crate) enum PlayRequest {
     },
 }
 
+/// What to add to the queue.
+#[derive(Debug, Deserialize, Type)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub(crate) enum EnqueueRequest {
+    /// Chosen tracks.
+    Tracks {
+        /// In the order they are to play.
+        video_ids: Vec<VideoId>,
+    },
+    /// The tracks of an album or a playlist.
+    List {
+        /// The list.
+        playlist_id: PlaylistId,
+    },
+}
+
 /// Whether a start was taken on.
 #[derive(Debug, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -117,6 +137,17 @@ pub(crate) async fn player_play(app: AppHandle, request: PlayRequest) -> PlayRep
 pub(crate) async fn player_command(app: AppHandle, command: Command) {
     // A failure here means the player window is gone; the next start makes a new one.
     let _gone = apply(&app, |engine| engine.command(command));
+}
+
+/// Adds tracks after the current one, or at the end of the queue. The state says how it went
+/// once the page has done it.
+#[tauri::command]
+pub(crate) async fn player_enqueue(
+    app: AppHandle,
+    request: EnqueueRequest,
+    next: bool,
+) -> ChangeReply {
+    enqueue(&app, request, next).await.into()
 }
 
 /// What the script in the player page saw. Only the player window may call this.
@@ -171,6 +202,19 @@ async fn start(app: &AppHandle, request: PlayRequest) -> Result<(), Failure> {
     };
     apply(app, |engine| engine.play(video, playlist, mix, signed_in))
         .map_err(|_cause| Failure::Unexpected)
+}
+
+async fn enqueue(app: &AppHandle, request: EnqueueRequest, next: bool) -> Result<(), Failure> {
+    let videos = match request {
+        EnqueueRequest::Tracks { video_ids } => video_ids,
+        EnqueueRequest::List { playlist_id } => {
+            let session = auth::credentials(app).map_err(|_cause| Failure::Unexpected)?;
+            app.state::<Client>()
+                .queue_tracks(&playlist_id, session.as_ref())
+                .await?
+        }
+    };
+    apply(app, |engine| engine.enqueue(&videos, next)).map_err(|_cause| Failure::Unexpected)
 }
 
 /// Changes the engine, tells the interface and does what the engine asks.

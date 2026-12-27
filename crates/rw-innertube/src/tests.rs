@@ -870,3 +870,20 @@ fn the_track_that_plays_comes_with_its_rating() {
         .unwrap() = Value::from("somethingElse");
     assert_eq!(next::details(&other).unwrap().rating, None);
 }
+
+#[test]
+fn a_queue_request_names_its_tracks_in_order() {
+    // The shape of a `music/get_queue` answer, plain and wrapped rows.
+    let queued = next::queued_tracks(&answer(
+        r#"{"queueDatas":[
+            {"content":{"playlistPanelVideoRenderer":{"videoId":"one"}}},
+            {"content":{"playlistPanelVideoWrapperRenderer":{"primaryRenderer":
+                {"playlistPanelVideoRenderer":{"videoId":"two"}}}}},
+            {"content":{"automixPreviewVideoRenderer":{}}},
+            {"content":{"playlistPanelVideoRenderer":{"videoId":"not an id"}}}
+        ]}"#,
+    ));
+    let queued: Vec<&str> = queued.iter().map(rw_domain::VideoId::as_str).collect();
+    assert_eq!(queued, ["one", "two"]);
+    assert!(next::queued_tracks(&answer("{}")).is_empty());
+}

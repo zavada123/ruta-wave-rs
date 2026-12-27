@@ -4,6 +4,7 @@ import { Fragment, type MouseEvent, type ReactElement, type ReactNode } from 're
 import type { Header as PageHeader, Item, PlayRequest } from '../bindings';
 import { Artwork, Explicit } from '../catalog/Artwork';
 import { useOpen } from '../catalog/open';
+import { MoreButton } from '../menu/MoreButton';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { CopyLink } from './actions';
 import { ExpandableText } from './ExpandableText';
@@ -24,6 +25,8 @@ interface Props {
   /** A show offers its latest episode and no shuffle. */
   readonly podcast?: boolean;
   readonly share: string | null;
+  /** The page itself as an item, for the "⋯" menu; a show has none. */
+  readonly menu?: Item;
   /** The filter of a track list. */
   readonly children?: ReactNode;
 }
@@ -63,12 +66,14 @@ function Actions({
   playback,
   podcast,
   share,
+  menu,
   children,
 }: {
   readonly header: PageHeader;
   readonly playback: PagePlayback;
   readonly podcast: boolean;
   readonly share: string | null;
+  readonly menu: Item | undefined;
   readonly children: ReactNode;
 }): ReactElement {
   const store = usePlayerStore();
@@ -130,6 +135,7 @@ function Actions({
         </button>
       )}
       {share !== null && <CopyLink url={share} />}
+      {menu !== undefined && <MoreButton subject={{ item: menu, place: 'header' }} />}
       {children}
     </div>
   );
@@ -141,6 +147,7 @@ export function Header({
   playback,
   podcast = false,
   share,
+  menu,
   children,
 }: Props): ReactElement {
   const description = header.description ?? null;
@@ -163,7 +170,7 @@ export function Header({
             ),
         )}
         {description !== null && <ExpandableText text={description} />}
-        <Actions header={header} playback={playback} podcast={podcast} share={share}>
+        <Actions header={header} playback={playback} podcast={podcast} share={share} menu={menu}>
           {children}
         </Actions>
       </div>

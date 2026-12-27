@@ -52,10 +52,21 @@ pub(crate) fn call(operation: &'static str, value: Option<f64>) -> String {
     format!("window.__rwBridge?.run(\"{operation}\",{value})")
 }
 
-/// The call that plays one row of the queue. A [`VideoId`] holds nothing that could end the text.
-pub(crate) fn jump(index: u32, video: &VideoId) -> String {
+/// A call of an operation on one row of the queue, which must still hold `video`. A
+/// [`VideoId`] holds nothing that could end the text.
+pub(crate) fn on_row(operation: &'static str, index: u32, video: &VideoId) -> String {
     format!(
-        "window.__rwBridge?.run(\"jump\",{index},\"{}\")",
+        "window.__rwBridge?.run(\"{operation}\",{index},\"{}\")",
         video.as_str()
     )
+}
+
+/// The call that adds `videos` to the queue, out of `total` that were chosen.
+pub(crate) fn add(videos: &[VideoId], next: bool, total: usize) -> String {
+    let ids = videos
+        .iter()
+        .map(|video| format!("\"{}\"", video.as_str()))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("window.__rwBridge?.add([{ids}],{next},{total})")
 }

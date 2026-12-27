@@ -1,4 +1,4 @@
-import type { Item, PlayRequest, Watch } from '../bindings';
+import type { Item, PlayRequest, QueueEntry, Song, Watch } from '../bindings';
 
 /** What choosing an item plays, or `null` when it only opens a page. */
 export function playRequestOf({ target }: Item): PlayRequest | null {
@@ -44,4 +44,35 @@ export function formatTime(ms: number): string {
   return hours === 0
     ? `${String(minutes)}:${seconds}`
     : `${String(hours)}:${String(minutes).padStart(2, '0')}:${seconds}`;
+}
+
+/** A queue row as an item, for its menu. */
+export function itemOfEntry(entry: QueueEntry): Item {
+  return {
+    target: { kind: 'song', videoId: entry.videoId, playlistId: null, video: false },
+    title: entry.title,
+    artists: entry.artists,
+    album: entry.album ?? null,
+    thumbnail: entry.artwork ?? null,
+    explicit: false,
+    available: true,
+  };
+}
+
+/** The playing track as an item. Its queue row, when there is one, names its pages. */
+export function itemOfSong(song: Song, row: QueueEntry | null): Item {
+  return {
+    target: {
+      kind: 'song',
+      videoId: song.videoId,
+      playlistId: song.playlistId ?? null,
+      video: false,
+    },
+    title: song.title,
+    artists: row?.artists ?? [],
+    album: row?.album ?? null,
+    thumbnail: song.artwork ?? null,
+    explicit: false,
+    available: true,
+  };
 }

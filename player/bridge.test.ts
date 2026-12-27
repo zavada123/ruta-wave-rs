@@ -233,4 +233,114 @@ describe('the script in the player page', () => {
     });
     expect(bridge.run('play', null)).toBe(false);
   });
+
+  /** A queue of rows like the site's, which records what it is told to do. */
+  function withQueue(page: ReturnType<typeof fakePage>, ids: readonly string[], current: number) {
+    const actions: unknown[] = [];
+    const items = ids.map((videoId, index) => ({
+      playlistPanelVideoRenderer: {
+        videoId,
+        selected: index === current,
+        title: { runs: [{ text: videoId }] },
+        longBylineText: {
+          runs: [
+            { text: 'Гурт', navigationEndpoint: { browseEndpoint: { browseId: 'UC1' } } },
+            { text: ' • ' },
+          ],
+        },
+      },
+    }));
+    Object.assign(page.state.queue, {
+      items,
+      queueContextParams: 'context',
+      nextQueueItemId: 7,
+    });
+    const element = page.app.querySelector('#queue');
+    Object.assign(element ?? {}, { dispatch: (action: unknown) => actions.push(action) });
+    return actions;
+  }
+
+  it('sends the names under a row that lead to a page', () => {
+    const page = fakePage();
+    withQueue(page, ['a'], 0);
+    const { reports } = attached(page);
+    expect(only(reports, 'queue')).toMatchObject([
+      { rows: [{ videoId: 'a', links: [{ name: 'Гурт', browseId: 'UC1' }] }] },
+    ]);
+  });
+
+  it('takes a row out and moves one up, but never the playing one', () => {
+    const page = fakePage();
+    const actions = withQueue(page, ['a', 'b', 'c', 'd'], 1);
+    const { reports, bridge } = attached(page);
+    expect(bridge.run('remove', 1, 'b')).toBe(false);
+    expect(bridge.run('remove', 2, 'x')).toBe(false);
+    expect(bridge.run('remove', 2, 'c')).toBe(true);
+    expect(bridge.run('playNext', 3, 'd')).toBe(true);
+    // From above the playing row, which moves up as the row leaves.
+    expect(bridge.run('playNext', 0, 'a')).toBe(true);
+    // Already next: nothing to do.
+    expect(bridge.run('playNext', 2, 'c')).toBe(true);
+    expect(bridge.run('playNext', 1, 'b')).toBe(false);
+    expect(actions).toEqual([
+      { type: 'REMOVE_ITEM', payload: 2 },
+      { type: 'MOVE_ITEM', payload: { fromIndex: 3, toIndex: 2 } },
+      { type: 'MOVE_ITEM', payload: { fromIndex: 0, toIndex: 1 } },
+    ]);
+    expect(only(reports, 'removed')).toEqual([{ type: 'removed' }]);
+  });
+
+  it('adds tracks as rows the site makes for them', async () => {
+    const page = fakePage();
+    const actions = withQueue(page, ['a', 'b'], 0);
+    const asked: unknown[] = [];
+    Object.assign(page.app, {
+      networkManager: {
+        fetch: (path: string, body: unknown) => {
+          asked.push([path, body]);
+          return Promise.resolve({ queueDatas: [{ content: { row: 'x' } }] });
+        },
+      },
+    });
+    const { reports, bridge } = attached(page);
+    bridge.add(['x'], true, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    bridge.add(['x'], false, 3);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked[0]).toEqual([
+      '/music/get_queue',
+      {
+        queueContextParams: 'context',
+        queueInsertPosition: 'INSERT_AFTER_CURRENT_VIDEO',
+        videoIds: ['x'],
+      },
+    ]);
+    const added = (index: number) => ({
+      type: 'ADD_ITEMS',
+      payload: {
+        nextQueueItemId: 7,
+        index,
+        items: [{ row: 'x' }],
+        shuffleEnabled: false,
+        shouldAssignIds: true,
+      },
+    });
+    expect(actions).toEqual([added(1), added(2)]);
+    expect(only(reports, 'added')).toEqual([
+      { type: 'added', next: true, added: 1, total: 1 },
+      { type: 'added', next: false, added: 1, total: 3 },
+    ]);
+  });
+
+  it('says that nothing was added when the site does not answer', async () => {
+    const page = fakePage();
+    withQueue(page, ['a'], 0);
+    Object.assign(page.app, {
+      networkManager: { fetch: () => Promise.reject(new Error('offline')) },
+    });
+    const { reports, bridge } = attached(page);
+    bridge.add(['x'], false, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(only(reports, 'added')).toEqual([{ type: 'added', next: false, added: 0, total: 1 }]);
+  });
 });

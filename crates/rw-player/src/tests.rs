@@ -6,8 +6,8 @@
 use rw_domain::VideoId;
 
 use crate::{
-    Command, Effect, Engine, PageMessage, ProblemKind, QueueRow, Repeat, Report,
-    is_player_navigation,
+    Command, Effect, Engine, PageMessage, ProblemKind, QueueEvent, QueueRow, Repeat, Report,
+    RowLink, is_player_navigation,
 };
 
 fn video(id: &str) -> VideoId {
@@ -332,6 +332,7 @@ fn the_player_window_stays_on_the_music_site() {
 
 fn row(id: &str, selected: bool) -> QueueRow {
     QueueRow {
+        links: Vec::new(),
         video_id: id.to_owned(),
         title: "Обійми (Official Video)".to_owned(),
         artist: "Океан Ельзи".to_owned(),
@@ -416,4 +417,111 @@ fn a_very_long_name_is_cut_between_letters() {
     engine.report(from("a", queued(vec![long])));
     let artist = &engine.queue().0.entries.first().unwrap().artist;
     assert_eq!(artist.chars().count(), 512);
+}
+
+#[test]
+fn tracks_are_added_only_where_there_is_a_queue() {
+    let mut engine = playing();
+    // Nothing is queued yet, so nothing can be added to.
+    assert!(engine.enqueue(&[video("two")], false).is_empty());
+    let failed = engine.view().queue_change.unwrap();
+    assert_eq!(failed.event, QueueEvent::AddFailed);
+
+    engine.report(from("a", queued(vec![row("one", true)])));
+    let effects = engine.enqueue(&[video("two"), video("three")], true);
+    assert_eq!(
+        scripts(&effects),
+        [r#"window.__rwBridge?.add(["two","three"],true,2)"#]
+    );
+    engine.report(from(
+        "a",
+        Report::Added {
+            next: true,
+            added: 2,
+            total: 2,
+        },
+    ));
+    let added = engine.view().queue_change.unwrap();
+    assert_eq!(
+        added.event,
+        QueueEvent::Added {
+            next: true,
+            added: 2,
+            total: 2
+        }
+    );
+    assert_ne!(added.number, failed.number);
+
+    engine.report(from("a", Report::Ad { on: true }));
+    assert!(engine.enqueue(&[video("two")], false).is_empty());
+}
+
+#[test]
+fn a_very_long_selection_is_added_as_far_as_one_request_goes() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true)])));
+    let many: Vec<VideoId> = (0..250)
+        .map(|number| video(&format!("v{number}")))
+        .collect();
+    let effects = engine.enqueue(&many, false);
+    let script = scripts(&effects).join("");
+    assert!(script.contains("\"v199\"") && !script.contains("\"v200\""));
+    assert!(script.ends_with(",false,250)"));
+}
+
+#[test]
+fn a_row_is_removed_or_moved_up_by_its_place_and_its_track() {
+    let mut engine = playing();
+    let remove = Command::Remove {
+        index: 4,
+        video_id: video("two"),
+    };
+    assert_eq!(
+        scripts(&engine.command(remove.clone())),
+        [r#"window.__rwBridge?.run("remove",4,"two")"#]
+    );
+    let next = Command::PlayNext {
+        index: 4,
+        video_id: video("two"),
+    };
+    assert_eq!(
+        scripts(&engine.command(next)),
+        [r#"window.__rwBridge?.run("playNext",4,"two")"#]
+    );
+    engine.report(from("a", Report::Removed));
+    let removed = engine.view().queue_change.unwrap();
+    assert_eq!(removed.event, QueueEvent::Removed);
+    engine.report(from("a", Report::Ad { on: true }));
+    assert!(engine.command(remove).is_empty());
+}
+
+#[test]
+fn a_queue_row_leads_to_the_pages_of_its_artists_and_album() {
+    let mut engine = playing();
+    let mut linked = row("one", true);
+    linked.links = [
+        ("Гурт", "UC123"),
+        ("Альбом", "MPREb_1"),
+        ("Завантажений гурт", "MPLAUC456"),
+        ("Щось інше", "FEmusic_home"),
+        ("Зламане", "a b"),
+    ]
+    .into_iter()
+    .map(|(name, browse_id)| RowLink {
+        name: name.to_owned(),
+        browse_id: browse_id.to_owned(),
+    })
+    .collect();
+    engine.report(from("a", queued(vec![linked])));
+    let entry = engine.queue().0.entries.first().unwrap();
+    let artists: Vec<&str> = entry
+        .artists
+        .iter()
+        .map(|credit| credit.name.as_str())
+        .collect();
+    assert_eq!(artists, ["Гурт", "Завантажений гурт"]);
+    assert_eq!(
+        entry.album.as_ref().unwrap().page.browse_id.as_str(),
+        "MPREb_1"
+    );
 }

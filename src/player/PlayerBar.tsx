@@ -16,9 +16,11 @@ import { useState, type ReactElement } from 'react';
 
 import type { Command, Repeat as RepeatMode } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
+import { useContextMenu } from '../menu/context';
+import { MoreButton } from '../menu/MoreButton';
 import type { PlayerTab } from '../navigation';
 import { usePlayer, usePlayerStore } from './context';
-import { formatTime } from './items';
+import { formatTime, itemOfSong } from './items';
 import { ProgressLine } from './ProgressLine';
 import { RatingButtons } from './RatingButtons';
 import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
@@ -112,8 +114,24 @@ function NowPlaying({
   const title = pending?.title ?? (ad ? 'Реклама' : (song?.title ?? ''));
   const byline = pending !== null ? pending.subtitle : ad ? null : (song?.artist ?? null);
   const artwork = pending !== null ? pending.artwork : (song?.artwork ?? null);
+  const row = usePlayer(
+    (snapshot) =>
+      snapshot.queue.entries.find(
+        (entry) => entry.selected && entry.videoId === snapshot.view?.song?.videoId,
+      ) ?? null,
+  );
+  const openMenu = useContextMenu();
+  const subject =
+    pending === null && !ad && song !== null
+      ? ({ item: itemOfSong(song, row), place: 'playerBar' } as const)
+      : null;
   return (
-    <div className="now">
+    <div
+      className="now"
+      onContextMenu={(event) => {
+        if (subject !== null) openMenu(subject, event);
+      }}
+    >
       <button
         type="button"
         className="now-cover"
@@ -130,6 +148,7 @@ function NowPlaying({
         {byline !== null && <span className="track-byline">{byline}</span>}
       </div>
       {children}
+      {subject !== null && <MoreButton subject={subject} />}
     </div>
   );
 }

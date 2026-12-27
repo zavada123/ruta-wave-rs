@@ -17,6 +17,7 @@ import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
 import { HistoryStore } from './library/history';
 import { librarySource, playlistsSource } from './library/source';
+import { MenuHost } from './menu/MenuHost';
 import {
   canGoBack,
   canGoForward,
@@ -115,105 +116,113 @@ export function App(): ReactElement {
   return (
     <PlayerContext value={player}>
       <OpenContext value={open}>
-        <div className="shell" data-sidebar={sidebar.visible}>
-          <TopBar
-            account={account}
-            section={navigation.section}
-            sidebarVisible={sidebar.visible}
-            canGoBack={canGoBack(navigation)}
-            canGoForward={canGoForward(navigation)}
-            searchRef={searchRef}
-            shownQuery={route?.kind === 'search' ? route.query : ''}
-            place={JSON.stringify([navigation.section, route])}
-            onToggleSidebar={sidebar.toggle}
-            onSelectSection={selectSection}
-            onBack={() => {
-              dispatch({ type: 'back' });
-            }}
-            onForward={() => {
-              dispatch({ type: 'forward' });
-            }}
-            onSearch={(query) => {
-              dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
-            }}
-            onSignIn={signIn}
-            onSignOut={signOut}
-          />
-          {sidebar.visible && (
-            <Sidebar
-              // One thing is marked: the playlist on screen, or else the section.
-              selected={
-                route?.kind === 'search' || (signedIn && openedPlaylist !== null)
-                  ? null
-                  : navigation.section
-              }
-              ready={account.status !== 'checking'}
-              signedIn={signedIn}
-              playlists={playlists}
-              openedPlaylist={openedPlaylist}
-              onSelect={selectSection}
+        <MenuHost
+          signedIn={signedIn}
+          onSignIn={signIn}
+          onOpenPlayer={() => {
+            if (!navigation.playerPage.open) dispatch({ type: 'togglePlayer', tab: null });
+          }}
+        >
+          <div className="shell" data-sidebar={sidebar.visible}>
+            <TopBar
+              account={account}
+              section={navigation.section}
+              sidebarVisible={sidebar.visible}
+              canGoBack={canGoBack(navigation)}
+              canGoForward={canGoForward(navigation)}
+              searchRef={searchRef}
+              shownQuery={route?.kind === 'search' ? route.query : ''}
+              place={JSON.stringify([navigation.section, route])}
+              onToggleSidebar={sidebar.toggle}
+              onSelectSection={selectSection}
+              onBack={() => {
+                dispatch({ type: 'back' });
+              }}
+              onForward={() => {
+                dispatch({ type: 'forward' });
+              }}
+              onSearch={(query) => {
+                dispatch({ type: 'open', route: { kind: 'search', query, filter: null } });
+              }}
               onSignIn={signIn}
+              onSignOut={signOut}
             />
-          )}
-          <main
-            ref={contentRef}
-            onScroll={rememberScroll}
-            className="content"
-            inert={navigation.playerPage.open}
-          >
-            <div className="column">
-              <Page
-                section={navigation.section}
-                route={route}
+            {sidebar.visible && (
+              <Sidebar
+                // One thing is marked: the playlist on screen, or else the section.
+                selected={
+                  route?.kind === 'search' || (signedIn && openedPlaylist !== null)
+                    ? null
+                    : navigation.section
+                }
                 ready={account.status !== 'checking'}
                 signedIn={signedIn}
-                pages={pages}
-                searches={searches}
-                entities={entities}
-                libraries={libraries}
-                history={history}
-                onHistory={() => {
-                  dispatch({ type: 'open', route: { kind: 'history' } });
-                }}
-                onBack={() => {
-                  dispatch({ type: 'back' });
-                }}
-                homeFilter={homeFilter}
-                country={country}
-                onChip={setHomeFilter}
-                onCountry={setCountry}
-                onFilter={(filter) => {
-                  if (route?.kind !== 'search') return;
-                  dispatch({ type: 'replace', route: { ...route, filter } });
-                }}
-                onSearch={(query, filter) => {
-                  dispatch({ type: 'open', route: { kind: 'search', query, filter } });
-                }}
+                playlists={playlists}
+                openedPlaylist={openedPlaylist}
+                onSelect={selectSection}
                 onSignIn={signIn}
               />
-            </div>
-          </main>
-          <PlayerPage
-            open={navigation.playerPage.open}
-            tab={navigation.playerPage.tab}
-            stores={tracks}
-            onTab={(tab: PlayerTab) => {
-              dispatch({ type: 'playerTab', tab });
-            }}
-            onClose={closePlayer}
-          />
-          <PlayerBar
-            pageOpen={navigation.playerPage.open}
-            pageTab={navigation.playerPage.tab}
-            stores={tracks}
-            signedIn={signedIn}
-            onSignIn={signIn}
-            onTogglePage={(tab) => {
-              dispatch({ type: 'togglePlayer', tab });
-            }}
-          />
-          <Toasts account={account} onDismiss={dismissNotice} />
-        </div>
+            )}
+            <main
+              ref={contentRef}
+              onScroll={rememberScroll}
+              className="content"
+              inert={navigation.playerPage.open}
+            >
+              <div className="column">
+                <Page
+                  section={navigation.section}
+                  route={route}
+                  ready={account.status !== 'checking'}
+                  signedIn={signedIn}
+                  pages={pages}
+                  searches={searches}
+                  entities={entities}
+                  libraries={libraries}
+                  history={history}
+                  onHistory={() => {
+                    dispatch({ type: 'open', route: { kind: 'history' } });
+                  }}
+                  onBack={() => {
+                    dispatch({ type: 'back' });
+                  }}
+                  homeFilter={homeFilter}
+                  country={country}
+                  onChip={setHomeFilter}
+                  onCountry={setCountry}
+                  onFilter={(filter) => {
+                    if (route?.kind !== 'search') return;
+                    dispatch({ type: 'replace', route: { ...route, filter } });
+                  }}
+                  onSearch={(query, filter) => {
+                    dispatch({ type: 'open', route: { kind: 'search', query, filter } });
+                  }}
+                  onSignIn={signIn}
+                />
+              </div>
+            </main>
+            <PlayerPage
+              open={navigation.playerPage.open}
+              tab={navigation.playerPage.tab}
+              stores={tracks}
+              onTab={(tab: PlayerTab) => {
+                dispatch({ type: 'playerTab', tab });
+              }}
+              onClose={closePlayer}
+            />
+            <PlayerBar
+              pageOpen={navigation.playerPage.open}
+              pageTab={navigation.playerPage.tab}
+              stores={tracks}
+              signedIn={signedIn}
+              onSignIn={signIn}
+              onTogglePage={(tab) => {
+                dispatch({ type: 'togglePlayer', tab });
+              }}
+            />
+            <Toasts account={account} onDismiss={dismissNotice} />
+          </div>
+        </MenuHost>
       </OpenContext>
     </PlayerContext>
   );

@@ -37,6 +37,22 @@ pub(crate) fn first_track(answer: &Value) -> Option<VideoId> {
     })
 }
 
+/// The tracks in an answer of `get_queue`, in order.
+pub(crate) fn queued_tracks(answer: &Value) -> Vec<VideoId> {
+    list(answer, "/queueDatas")
+        .iter()
+        .filter_map(|data| {
+            let row = data.get("content")?;
+            let video = row.get("playlistPanelVideoRenderer").or_else(|| {
+                row.pointer(
+                    "/playlistPanelVideoWrapperRenderer/primaryRenderer/playlistPanelVideoRenderer",
+                )
+            })?;
+            string(video, "/videoId")?.parse().ok()
+        })
+        .collect()
+}
+
 /// The tab of the track page that leads to a page of this type.
 fn tab<'a>(answer: &'a Value, page_type: &str) -> Option<&'a Value> {
     list(answer, TABS)

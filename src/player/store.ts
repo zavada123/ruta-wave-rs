@@ -1,7 +1,17 @@
 import { Channel } from '@tauri-apps/api/core';
 
 import { commands } from '../bindings';
-import type { Command, Failure, Item, PlayRequest, ProblemKind, Queue, View } from '../bindings';
+import type {
+  Command,
+  EnqueueRequest,
+  Failure,
+  Item,
+  PlayRequest,
+  ProblemKind,
+  Queue,
+  QueueEvent,
+  View,
+} from '../bindings';
 import { Notices } from '../shell/notices';
 import { playRequestOf, requestKey } from './items';
 import { Ratings } from './ratings';
@@ -35,6 +45,33 @@ const problems: Readonly<Record<ProblemKind, string>> = {
   unavailable: 'Цей трек недоступний',
   timeout: didNotStart,
 };
+
+const notAdded = 'Не вдалося додати в чергу';
+
+/** What to say about a change of the queue. */
+function queueNotice(event: QueueEvent): string {
+  switch (event.kind) {
+    case 'added': {
+      if (event.added === event.total) return event.next ? 'Буде наступним' : 'Додано в чергу';
+      const part = `перші ${String(event.added)} із ${String(event.total)} пісень`;
+      return event.next ? `Наступними будуть ${part}` : `Додано в чергу ${part}`;
+    }
+    case 'addFailed':
+      return notAdded;
+    case 'removed':
+      return 'Прибрано з черги';
+  }
+}
+
+/** How an item is named on the bar while it is on its way. */
+export function chosenOf(item: Item): Chosen {
+  const names = item.artists.map((artist) => artist.name).join(', ');
+  return {
+    title: item.title,
+    subtitle: names === '' ? (item.subtitle ?? null) : names,
+    artwork: item.thumbnail ?? null,
+  };
+}
 
 const failures: Readonly<Record<Failure, string>> = {
   network: 'Немає зв’язку з YouTube Music',
@@ -85,14 +122,30 @@ export class PlayerStore {
 
   play(item: Item): void {
     const request = playRequestOf(item);
-    if (request === null) return;
-    const subtitle = item.subtitle ?? null;
-    const names = item.artists.map((artist) => artist.name).join(', ');
-    this.start(request, {
-      title: item.title,
-      subtitle: names === '' ? subtitle : names,
-      artwork: item.thumbnail ?? null,
-    });
+    if (request !== null) this.start(request, chosenOf(item));
+  }
+
+  /** Adds to the queue; the state says how it went once the page has done it. */
+  enqueue(request: EnqueueRequest, next: boolean): void {
+    commands.playerEnqueue(request, next).then(
+      (reply) => {
+        if (reply.kind === 'failed') this.notify(notAdded);
+      },
+      () => {
+        this.notify(notAdded);
+      },
+    );
+  }
+
+  copyLink(url: string): void {
+    navigator.clipboard.writeText(url).then(
+      () => {
+        this.notify('Посилання скопійовано');
+      },
+      () => {
+        this.notify('Не вдалося скопіювати посилання');
+      },
+    );
   }
 
   start(request: PlayRequest, chosen: Chosen): void {
@@ -147,6 +200,11 @@ export class PlayerStore {
     if (problem !== null && problem.number !== before && this.#snapshot.view !== null) {
       pending = null;
       this.notify(problems[problem.kind]);
+    }
+    const change = view.queueChange ?? null;
+    const last = this.#snapshot.view?.queueChange?.number ?? 0;
+    if (change !== null && change.number !== last && this.#snapshot.view !== null) {
+      this.notify(queueNotice(change.event));
     }
     if (pending === null) window.clearTimeout(this.#startTimer);
     this.#set({ view, pending });

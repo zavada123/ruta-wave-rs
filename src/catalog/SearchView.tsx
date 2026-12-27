@@ -3,6 +3,8 @@ import { useState, type ReactElement } from 'react';
 import type { Item, SearchFilter, SearchKind, SearchPage, SearchSection } from '../bindings';
 import { playRequestOf } from '../player/items';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
+import { useContextMenu } from '../menu/context';
+import { MoreButton } from '../menu/MoreButton';
 import { Artwork, Explicit } from './Artwork';
 import { ChipRow } from './ChipRow';
 import { LinkedLine } from './Credits';
@@ -29,12 +31,19 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
   const state = useIndicator(item);
   const playable = playRequestOf(item) !== null;
   const page = pageOf(item);
+  const openMenu = useContextMenu();
+  const subject = { item, place: 'plain' } as const;
   return (
     <section className="shelf" aria-label="Найкращий результат">
       <div className="shelf-header">
         <h2>Найкращий результат</h2>
       </div>
-      <div className="top-result">
+      <div
+        className="top-result"
+        onContextMenu={(event) => {
+          openMenu(subject, event);
+        }}
+      >
         <Artwork src={item.thumbnail ?? null} round={item.target.kind === 'artist'}>
           {playable && page === null && <PlayMark state={state} />}
           {playable && page !== null && <PlayButton item={item} place="corner" state={state} />}
@@ -58,6 +67,7 @@ function TopResult({ item }: { readonly item: Item }): ReactElement {
         ) : (
           playable && <PlayButton item={item} place="cover" state={state} />
         )}
+        <MoreButton subject={subject} />
       </div>
     </section>
   );

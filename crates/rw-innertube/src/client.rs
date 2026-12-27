@@ -390,6 +390,25 @@ impl Client {
         next::first_track(&answer).ok_or(Error::Unavailable)
     }
 
+    /// The tracks a list would put in the queue, for adding them to the one that plays.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]. A list with nothing to play is [`Error::Unavailable`].
+    pub async fn queue_tracks(
+        &self,
+        playlist: &PlaylistId,
+        credentials: Option<&Credentials>,
+    ) -> Result<Vec<VideoId>, Error> {
+        let body = json!({ "playlistId": playlist.as_str() });
+        let answer = self.post("music/get_queue", body, credentials).await?;
+        let tracks = next::queued_tracks(&answer);
+        if tracks.is_empty() {
+            return Err(Error::Unavailable);
+        }
+        Ok(tracks)
+    }
+
     /// What the site tells beside a track: where the queue came from, its radios, and where
     /// its words and related music are.
     ///

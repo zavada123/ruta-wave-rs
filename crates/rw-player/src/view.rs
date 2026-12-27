@@ -1,5 +1,6 @@
 //! What the interface sees of the player, and what it may ask of it.
 
+use rw_domain::catalog::Credit;
 use rw_domain::{PlaylistId, VideoId};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -54,6 +55,34 @@ pub struct Problem {
     pub kind: ProblemKind,
 }
 
+/// How a change of the queue that was asked for went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum QueueEvent {
+    /// Tracks were added.
+    Added {
+        /// Whether they play after the current one.
+        next: bool,
+        /// How many were added.
+        added: u32,
+        /// How many there were to add.
+        total: u32,
+    },
+    /// Nothing was added.
+    AddFailed,
+    /// A row was taken out.
+    Removed,
+}
+
+/// A [`QueueEvent`] to tell the person, once per number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+pub struct QueueChange {
+    /// Grows with every new change.
+    pub number: u32,
+    /// What happened.
+    pub event: QueueEvent,
+}
+
 /// The state of the player.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -84,6 +113,8 @@ pub struct View {
     pub buffering: bool,
     /// The latest problem.
     pub problem: Option<Problem>,
+    /// The latest change of the queue that was asked for.
+    pub queue_change: Option<QueueChange>,
 }
 
 impl Default for View {
@@ -100,6 +131,7 @@ impl Default for View {
             ad: false,
             buffering: false,
             problem: None,
+            queue_change: None,
         }
     }
 }
@@ -114,6 +146,10 @@ pub struct QueueEntry {
     pub title: String,
     /// Who made it.
     pub artist: String,
+    /// The artists that have a page.
+    pub artists: Vec<Credit>,
+    /// The album, when the queue names it.
+    pub album: Option<Credit>,
     /// Its cover.
     pub artwork: Option<String>,
     /// How long it is, such as "3:45".
@@ -173,6 +209,22 @@ pub enum Command {
         /// Where the row stands in the page's queue.
         index: u32,
         /// The track in it, so that a queue that has moved on is left alone.
+        video_id: VideoId,
+    },
+    /// Take this row out of the queue. The playing row stays.
+    #[serde(rename_all = "camelCase")]
+    Remove {
+        /// Where the row stands in the page's queue.
+        index: u32,
+        /// The track in it.
+        video_id: VideoId,
+    },
+    /// Move this row to right after the playing one.
+    #[serde(rename_all = "camelCase")]
+    PlayNext {
+        /// Where the row stands in the page's queue.
+        index: u32,
+        /// The track in it.
         video_id: VideoId,
     },
 }

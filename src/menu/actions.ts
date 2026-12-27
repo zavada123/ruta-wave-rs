@@ -1,0 +1,120 @@
+import type { Credit, Item } from '../bindings';
+
+/** Where the thing stands that a menu is about; the list of actions follows from it. */
+export type ItemPlace =
+  'plain' | 'historyRow' | 'queueRow' | 'playerBar' | 'sidebarPlaylist' | 'header';
+
+/** What a menu is about, with what only the list around it can do. */
+export interface MenuSubject {
+  readonly item: Item;
+  readonly place: ItemPlace;
+  /** Takes it out of the history or the queue. */
+  readonly remove?: () => void;
+  /** Moves a queue row to right after the playing one. */
+  readonly playNext?: () => void;
+}
+
+export type MenuAction =
+  | 'play'
+  | 'open'
+  | 'shuffle'
+  | 'startRadio'
+  | 'playNext'
+  | 'addToQueue'
+  | 'removeFromQueue'
+  | 'removeFromHistory'
+  | 'goToAlbum'
+  | 'goToArtist'
+  | 'like'
+  | 'copyLink'
+  | 'share'
+  | 'openPlayer';
+
+export const actionTitles: Readonly<Record<MenuAction, string>> = {
+  play: 'Відтворити',
+  open: 'Відкрити',
+  shuffle: 'Перемішати',
+  startRadio: 'Увімкнути радіо',
+  playNext: 'Відтворити наступним',
+  addToQueue: 'Додати в чергу',
+  removeFromQueue: 'Прибрати з черги',
+  removeFromHistory: 'Прибрати з історії',
+  goToAlbum: 'Перейти до альбому',
+  goToArtist: 'Перейти до виконавця',
+  like: 'Подобається',
+  copyLink: 'Копіювати посилання',
+  share: 'Поділитися',
+  openPlayer: 'Відкрити сторінку програвача',
+};
+
+/** Whether an action changes the queue, which needs one and no advertisement. */
+export function changesQueue(action: MenuAction): boolean {
+  return action === 'playNext' || action === 'addToQueue' || action === 'removeFromQueue';
+}
+
+/** The artists with a page, each once, in the order named. */
+export function artistsOf({ artists }: Item): Credit[] {
+  const seen = new Set<string>();
+  return artists.filter(({ page }) => {
+    if (seen.has(page.browseId)) return false;
+    seen.add(page.browseId);
+    return true;
+  });
+}
+
+function goingTo(item: Item): MenuAction[] {
+  const result: MenuAction[] = [];
+  if ((item.album ?? null) !== null) result.push('goToAlbum');
+  if (item.artists.length > 0) result.push('goToArtist');
+  return result;
+}
+
+function ofSong({ item, place, remove, playNext }: MenuSubject): MenuAction[] {
+  if (place === 'playerBar') return ['startRadio', ...goingTo(item)];
+  if (place === 'queueRow') {
+    return [
+      ...(playNext !== undefined && item.available ? (['playNext'] as const) : []),
+      ...(remove !== undefined ? (['removeFromQueue'] as const) : []),
+      ...goingTo(item),
+      'like',
+    ];
+  }
+  return [
+    ...(item.available ? (['play', 'startRadio', 'playNext', 'addToQueue'] as const) : []),
+    ...(place === 'historyRow' && remove !== undefined ? (['removeFromHistory'] as const) : []),
+    ...goingTo(item),
+  ];
+}
+
+function ofKind(subject: MenuSubject): MenuAction[] {
+  const { item, place } = subject;
+  switch (item.target.kind) {
+    case 'song':
+      return ofSong(subject);
+    case 'episode':
+      return item.available ? ['play'] : [];
+    case 'album':
+    case 'playlist':
+      if (place === 'header') return ['playNext', 'addToQueue'];
+      if (place === 'sidebarPlaylist') return ['play', 'shuffle', 'playNext', 'addToQueue'];
+      return ['open', 'play', 'startRadio', 'playNext', 'addToQueue'];
+    case 'artist':
+      return ['open', 'shuffle', 'startRadio'];
+    case 'podcast':
+      return ['open', 'play'];
+    case 'link':
+      return ['open'];
+  }
+}
+
+/** The actions of the original's menu for what and where this is, in its order. */
+export function actionsFor(subject: MenuSubject, link: string | null): MenuAction[] {
+  const result = ofKind(subject);
+  if (link !== null) {
+    // A page's own header has a button of its own for copying.
+    if (subject.place !== 'header') result.push('copyLink');
+    result.push('share');
+  }
+  if (subject.place === 'playerBar') result.push('openPlayer');
+  return result;
+}

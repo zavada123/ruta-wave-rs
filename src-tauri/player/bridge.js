@@ -6,6 +6,8 @@
 	var QUEUE_WAIT = 3e4;
 	/** How long a requested track may take to show before the page's home screen means it is gone. */
 	var REQUEST_WAIT = 15e3;
+	/** How long to wait for a queue to add to: a page that just loaded fills its own first. */
+	var ADD_WAIT = 1e4;
 	/** The most queue rows sent at once. A longer queue is sent as the rows around the current one. */
 	var MAX_ROWS = 500;
 	function isRecord(value) {
@@ -64,6 +66,19 @@
 		if (!Array.isArray(runs)) return "";
 		return runs.map((run) => text(field(run, "text")) ?? "").join("");
 	}
+	/** The names of a formatted text that lead to a page, such as the artists and the album. */
+	function links(value) {
+		const runs = field(value, "runs");
+		if (!Array.isArray(runs)) return [];
+		return runs.flatMap((run) => {
+			const name = text(field(run, "text"));
+			const browseId = text(field(run, "navigationEndpoint", "browseEndpoint", "browseId"));
+			return name === null || browseId === null ? [] : [{
+				name,
+				browseId
+			}];
+		});
+	}
 	function queueRow(row) {
 		const item = inner(row);
 		const videoId = text(field(item, "videoId"));
@@ -76,6 +91,7 @@
 			videoId,
 			title: words(field(item, "title")),
 			artist: Array.isArray(by) ? text(field(by[0], "text")) ?? "" : "",
+			links: links(field(item, "longBylineText")),
 			artwork: text(field(cover, "url")),
 			length: length === "" ? null : length,
 			selected: isSelected(row)
@@ -96,13 +112,35 @@
 			rows
 		};
 	}
-	/** Plays one row of the queue, unless the page has reordered it since the app saw it. */
-	function jump(index, track) {
-		if (field(inner(queueItems()?.[index]), "videoId") !== track) return false;
+	function dispatch(type, payload) {
 		return call(document.querySelector("#queue"), "dispatch", {
-			type: "SET_INDEX",
-			payload: index
+			type,
+			payload
 		}).taken;
+	}
+	/** The queue, if `index` still holds `track`: the page may have reordered it since the app saw it. */
+	function queueWith(index, track) {
+		const items = queueItems();
+		return items !== null && field(inner(items[index]), "videoId") === track ? items : null;
+	}
+	/** Plays one row of the queue. */
+	function jump(index, track) {
+		return queueWith(index, track) !== null && dispatch("SET_INDEX", index);
+	}
+	/** Takes a row out of the queue. The playing one stays: the page would skip past it. */
+	function remove(index, track) {
+		const items = queueWith(index, track);
+		return items !== null && !isSelected(items[index]) && dispatch("REMOVE_ITEM", index);
+	}
+	/** Moves a row to right after the playing one. */
+	function playNext(index, track) {
+		const current = queueWith(index, track)?.findIndex(isSelected) ?? -1;
+		if (current < 0 || index === current) return false;
+		const toIndex = index > current ? current + 1 : current;
+		return toIndex === index || dispatch("MOVE_ITEM", {
+			fromIndex: index,
+			toIndex
+		});
 	}
 	function click(selector) {
 		const element = document.querySelector(selector);
@@ -117,6 +155,8 @@
 	function operate(operation, value, track) {
 		switch (operation) {
 			case "jump": return value !== null && track !== void 0 && jump(value, track);
+			case "playNext": return value !== null && track !== void 0 && playNext(value, track);
+			case "remove": return value !== null && track !== void 0 && remove(value, track);
 			case "play": return call(player(), "playVideo").taken;
 			case "pause": return call(player(), "pauseVideo").taken;
 			case "next": return click(".next-button.ytmusic-player-bar") || call(player(), "nextVideo").taken;
@@ -139,6 +179,49 @@
 			default: return false;
 		}
 	}
+	var queueState = () => field(call(queueStore(), "getState").value, "queue");
+	/** The queue once it holds something, or `null` after {@link ADD_WAIT}. */
+	function filledQueue() {
+		const items = () => (queueItems()?.length ?? 0) > 0;
+		if (items()) return Promise.resolve(queueState());
+		return new Promise((resolve) => {
+			when(items, ADD_WAIT, () => {
+				resolve(queueState());
+			}, () => {
+				resolve(null);
+			});
+		});
+	}
+	/**
+	* Adds tracks after the playing one or at the end, the way the site's own menu does: the site
+	* makes the rows for them, and the queue takes those. Answers how many went in.
+	*/
+	async function insert(videoIds, next) {
+		const before = await filledQueue();
+		if (before === null) return 0;
+		const request = call(field(document.querySelector("ytmusic-app"), "networkManager"), "fetch", "/music/get_queue", {
+			queueContextParams: field(before, "queueContextParams"),
+			queueInsertPosition: next ? "INSERT_AFTER_CURRENT_VIDEO" : "INSERT_AT_END",
+			videoIds
+		});
+		if (!request.taken) return 0;
+		const datas = field(await request.value, "queueDatas");
+		if (!Array.isArray(datas)) return 0;
+		const items = datas.map((data) => field(data, "content")).filter((content) => isRecord(content));
+		if (items.length === 0) return 0;
+		const now = queueState();
+		const rows = field(now, "items");
+		if (!Array.isArray(rows)) return 0;
+		const current = rows.findIndex(isSelected);
+		if (next && current < 0) return 0;
+		return dispatch("ADD_ITEMS", {
+			nextQueueItemId: field(now, "nextQueueItemId"),
+			index: next ? current + 1 : rows.length,
+			items,
+			shuffleEnabled: false,
+			shouldAssignIds: true
+		}) ? items.length : 0;
+	}
 	function run(operation, value, track) {
 		try {
 			return operate(operation, value, track);
@@ -147,13 +230,16 @@
 		}
 	}
 	/** Calls `ready` once `probe` is true, giving up after `limit`. */
-	function when(probe, limit, ready) {
+	function when(probe, limit, ready, gaveUp) {
 		const deadline = Date.now() + limit;
 		const wait = window.setInterval(() => {
 			if (probe()) {
 				window.clearInterval(wait);
 				ready();
-			} else if (Date.now() > deadline) window.clearInterval(wait);
+			} else if (Date.now() > deadline) {
+				window.clearInterval(wait);
+				gaveUp?.();
+			}
 		}, POLL);
 	}
 	/** The address this page was loaded with; the site may rewrite `location` before this runs. */
@@ -347,7 +433,27 @@
 			const found = parts();
 			if (found !== null) attach(post, found.element, found.video);
 		});
-		return Object.freeze({ run });
+		function add(videoIds, next, total) {
+			const told = (added) => {
+				post({
+					type: "added",
+					next,
+					added,
+					total
+				});
+			};
+			insert(videoIds, next).then(told, () => {
+				told(0);
+			});
+		}
+		return Object.freeze({
+			add,
+			run: (operation, value, track) => {
+				const done = run(operation, value, track);
+				if (done && operation === "remove") post({ type: "removed" });
+				return done;
+			}
+		});
 	}
 	// player/main.ts
 	window.addEventListener("beforeunload", (event) => {

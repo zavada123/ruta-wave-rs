@@ -71,8 +71,27 @@ async function plays(page: Page): Promise<boolean> {
   await expect(pause).toBeVisible(slow);
   await obeys(bar);
   await opensPlayerPage(page);
+  await addsToQueue(page);
   await pause.click(slow);
   return true;
+}
+
+/** The menu adds to the real queue: a song at its end, an album next. */
+async function addsToQueue(page: Page): Promise<void> {
+  const main = page.getByRole('main');
+  const slow = { timeout: 45_000 };
+  for (const [region, action, said] of [
+    ['Пісні', 'Додати в чергу', 'Додано в чергу'],
+    ['Альбоми', 'Відтворити наступним', 'Буде наступним'],
+  ] as const) {
+    await main
+      .getByRole('region', { name: region })
+      .getByRole('listitem')
+      .nth(region === 'Пісні' ? 1 : 0)
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: action }).click();
+    await expect(page.getByText(said)).toBeVisible(slow);
+  }
 }
 
 /** The player page over the real queue: a jump in it, then what the site says about the track. */
@@ -91,6 +110,17 @@ async function opensPlayerPage(page: Page): Promise<void> {
   await third.locator('button[aria-pressed]').dblclick();
   await expect(title).toHaveText(chosen, slow);
   await expect(sheet.locator('[aria-current="true"] .title')).toHaveText(chosen, slow);
+
+  // The row menu reorders and shortens the real queue.
+  const last = rows.last();
+  const moved = await last.locator('.title').innerText();
+  await last.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Відтворити наступним' }).click();
+  await expect(sheet.locator('[aria-current="true"] + li .title')).toHaveText(moved, slow);
+  const length = await rows.count();
+  await rows.last().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Прибрати з черги' }).click();
+  await expect.poll(() => rows.count(), slow).toBe(length - 1);
 
   // What the site says about a track differs from one time to the next, so only that each tab
   // settles on an answer is checked, not on a failure.
@@ -252,6 +282,9 @@ test('the built app opens, shows music and its sign-in button works', async () =
     const page = await mainPage(browser);
     // Not the sidebar: it folds away on a small screen, such as a build machine's.
     await expect(page.getByRole('searchbox', { name: 'Пошук' })).toBeVisible();
+    // "Share" is offered only where the web view can open the system's window.
+    const shares = await page.evaluate(() => 'share' in navigator);
+    process.stdout.write(`Web Share in this WebView2: ${String(shares)}\n`);
     try {
       await showsMusic(page);
     } catch (error) {

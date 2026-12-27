@@ -1941,3 +1941,103 @@ h2 {
   width: 18px;
   height: 18px;
 }
+
+.context-menu,
+.submenu {
+  box-sizing: border-box;
+  min-width: 220px;
+  max-width: 320px;
+  max-height: calc(100vh - 16px);
+  padding: 6px;
+  outline: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.context-menu {
+  overflow: visible;
+}
+
+.context-menu button[role='menuitem'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-menu button[role='menuitem']:hover:not(:disabled),
+.context-menu button[role='menuitem']:focus-visible {
+  background: var(--surface-fill);
+}
+
+.context-menu button[role='menuitem'] svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.menu-parent {
+  position: relative;
+}
+
+.submenu {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  overflow-y: auto;
+}
+
+.submenu[data-side='left'] {
+  right: 100%;
+  left: auto;
+}
+
+.more {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+
+.more svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A row's and a card's own button shows when the row is pointed at, picked or holds the keyboard. */
+.row-more {
+  opacity: 0;
+}
+
+.track:hover .row-more,
+.track:focus-within .row-more,
+.track[data-selected='true'] .row-more,
+.row-more:focus-visible {
+  opacity: 1;
+}
+
+.card-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgb(0 0 0 / 75%);
+  opacity: 0;
+}
+
+.card-more:hover:not(:disabled) {
+  background: #000;
+}
+
+.card-item:hover .card-more,
+.card-item:focus-within .card-more {
+  opacity: 1;
+}
+
+.card-item[data-artist='true'] .card-more {
+  border-radius: 50%;
+}

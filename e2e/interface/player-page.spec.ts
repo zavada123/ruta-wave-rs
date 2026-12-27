@@ -40,6 +40,8 @@ function queue(length: number, current: number): Queue {
       videoId: `track${String(index)}`,
       title: `Пісня ${String(index + 1)}`,
       artist: 'Океан Ельзи',
+      artists: [{ name: 'Океан Ельзи', page: { browseId: 'UCoe', params: null } }],
+      album: { name: 'Без меж', page: { browseId: 'MPREb_bezmezh', params: null } },
       artwork: 'https://lh3.googleusercontent.com/cover',
       length: '4:00',
       selected: index === current,

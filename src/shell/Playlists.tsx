@@ -8,6 +8,7 @@ import { useOpen, type OpenPage } from '../catalog/open';
 import type { PageStore } from '../catalog/pageStore';
 import { usePage } from '../catalog/usePage';
 import { isLiked, likedMusic } from '../library/liked';
+import { useContextMenu } from '../menu/context';
 import { sidebar } from '../library/source';
 
 export type PlaylistStore = PageStore<typeof sidebar, Item[]>;
@@ -27,6 +28,7 @@ function PlaylistRow({
   readonly selected: string | null;
   readonly onOpen: OpenPage;
 }): ReactElement | null {
+  const openMenu = useContextMenu();
   const page = pageOf(item);
   if (page === null) return null;
   const liked = isLiked(item);
@@ -41,6 +43,9 @@ function PlaylistRow({
         aria-current={page.browseId === selected ? 'page' : undefined}
         onClick={() => {
           onOpen(page, item.title);
+        }}
+        onContextMenu={(event) => {
+          openMenu({ item, place: 'sidebarPlaylist' }, event);
         }}
       >
         {liked ? (

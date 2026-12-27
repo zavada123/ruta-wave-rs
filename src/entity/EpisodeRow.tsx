@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 
 import type { Item } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
+import { useContextMenu } from '../menu/context';
+import { MoreButton } from '../menu/MoreButton';
 import { PlayButton, PlayMark, useIndicator } from '../player/PlayMark';
 
 /** How much of an episode has been heard. The bar below says where the playing one is. */
@@ -29,12 +31,21 @@ function Heard({ percent }: { readonly percent: number }): ReactElement | null {
 /** One click plays an episode. */
 export function EpisodeRow({ item }: { readonly item: Item }): ReactElement {
   const state = useIndicator(item);
+  const openMenu = useContextMenu();
+  const subject = { item, place: 'plain' } as const;
   const subtitle = item.subtitle ?? null;
   const description = item.description ?? null;
   const duration = item.duration ?? null;
   const current = state === 'playing' || state === 'paused';
   return (
-    <li className="track episode" data-unavailable={!item.available} data-selected={current}>
+    <li
+      className="track episode"
+      data-unavailable={!item.available}
+      data-selected={current}
+      onContextMenu={(event) => {
+        openMenu(subject, event);
+      }}
+    >
       <Artwork src={item.thumbnail ?? null} round={false}>
         {item.available && <PlayMark state={state} />}
       </Artwork>
@@ -48,6 +59,7 @@ export function EpisodeRow({ item }: { readonly item: Item }): ReactElement {
       </span>
       {duration !== null && <span className="track-duration">{duration}</span>}
       {item.available && <PlayButton item={item} place="cover" state={state} />}
+      <MoreButton subject={subject} className="row-more" />
     </li>
   );
 }

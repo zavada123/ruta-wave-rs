@@ -12,5 +12,7 @@ mod view;
 
 pub use engine::{Effect, Engine};
 pub use page::is_player_navigation;
-pub use report::{PageMessage, QueueRow, Report};
-pub use view::{Command, Problem, ProblemKind, Queue, QueueEntry, Repeat, Song, View};
+pub use report::{PageMessage, QueueRow, Report, RowLink};
+pub use view::{
+    Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Repeat, Song, View,
+};

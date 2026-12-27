@@ -7,8 +7,11 @@ import { ChipRow } from '../catalog/ChipRow';
 import { useOpen } from '../catalog/open';
 import type { PageState } from '../catalog/pageStore';
 import { Empty } from '../catalog/states';
+import { useContextMenu } from '../menu/context';
+import { MoreButton } from '../menu/MoreButton';
 import { usePickedKey } from '../usePickedKey';
 import { usePlayer, usePlayerStore } from './context';
+import { itemOfEntry } from './items';
 import { PanelSkeleton } from './Panel';
 import { PlayMark } from './PlayMark';
 
@@ -100,6 +103,20 @@ function QueueRow({
     play();
   }
   const current = entry.selected;
+  const openMenu = useContextMenu();
+  // The playing row can be neither removed nor moved: the page would skip.
+  const subject = {
+    item: itemOfEntry(entry),
+    place: 'queueRow',
+    ...(!current && {
+      remove: () => {
+        store.command({ kind: 'remove', index, videoId: entry.videoId });
+      },
+      playNext: () => {
+        store.command({ kind: 'playNext', index, videoId: entry.videoId });
+      },
+    }),
+  } as const;
   const action = current ? (paused ? 'Відтворити' : 'Пауза') : 'Відтворити';
   return (
     <li
@@ -107,6 +124,9 @@ function QueueRow({
       data-density="compact"
       data-selected={picked}
       aria-current={current ? 'true' : undefined}
+      onContextMenu={(event) => {
+        openMenu(subject, event);
+      }}
     >
       <Artwork src={entry.artwork ?? null} round={false}>
         {current && <PlayMark state={paused ? 'paused' : 'playing'} />}
@@ -138,6 +158,7 @@ function QueueRow({
         onDoubleClick={play}
         onKeyDown={onKeyDown}
       />
+      <MoreButton subject={subject} className="row-more" />
     </li>
   );
 }

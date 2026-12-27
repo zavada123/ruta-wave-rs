@@ -3,13 +3,16 @@
 use std::time::Duration;
 
 use rw_domain::artwork::image_url;
+use rw_domain::catalog::{BrowseTarget, Credit};
 use rw_domain::{PlaylistId, VideoId};
 use url::Url;
 
-use crate::page::{call, jump, mix_of, watch_url};
-use crate::report::{PageMessage, QueueRow, Report};
+use crate::page::{add, call, mix_of, on_row, watch_url};
+use crate::report::{PageMessage, QueueRow, Report, RowLink};
 use crate::title::clean;
-use crate::view::{Command, Problem, ProblemKind, Queue, QueueEntry, Song, View};
+use crate::view::{
+    Command, Problem, ProblemKind, Queue, QueueChange, QueueEntry, QueueEvent, Song, View,
+};
 
 /// How long a page load may take before it is tried again.
 const PAGE_TIMEOUT: Duration = Duration::from_secs(15);
@@ -21,6 +24,10 @@ const MAX_VOLUME: u8 = 100;
 /// The most rows of the queue that are kept, and the most bytes of a name in one.
 const MAX_ROWS: usize = 500;
 const MAX_NAME: usize = 1024;
+/// The most linked names kept for a row.
+const MAX_LINKS: usize = 16;
+/// The most tracks one request adds to the queue.
+const MAX_ADDED: usize = 200;
 const PODCAST_EPISODE: &str = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE";
 
 /// Something the app must do for the engine.
@@ -67,6 +74,7 @@ pub struct Engine {
     /// The level set in the app; a new page brings back the one it stored itself.
     volume: Option<u8>,
     problems: u32,
+    changes: u32,
     queue: Queue,
     /// Grows with every change of the queue.
     queue_revision: u32,
@@ -178,6 +186,8 @@ impl Engine {
                     | Command::SeekTo { .. }
                     | Command::SeekBy { .. }
                     | Command::Jump { .. }
+                    | Command::Remove { .. }
+                    | Command::PlayNext { .. }
             )
         {
             return Vec::new();
@@ -195,8 +205,50 @@ impl Engine {
             Command::ToggleMute => run("toggleMute", None),
             Command::ToggleShuffle => run("toggleShuffle", None),
             Command::CycleRepeat => run("cycleRepeat", None),
-            Command::Jump { index, video_id } => vec![Effect::Run(jump(index, &video_id))],
+            Command::Jump { index, video_id } => {
+                vec![Effect::Run(on_row("jump", index, &video_id))]
+            }
+            Command::Remove { index, video_id } => {
+                vec![Effect::Run(on_row("remove", index, &video_id))]
+            }
+            Command::PlayNext { index, video_id } => {
+                vec![Effect::Run(on_row("playNext", index, &video_id))]
+            }
         }
+    }
+
+    /// Adds tracks to the queue, after the current one or at its end. The page says how it
+    /// went; without a queue to add to, that is known at once.
+    pub fn enqueue(&mut self, videos: &[VideoId], next: bool) -> Vec<Effect> {
+        let total = videos.len();
+        let batch = videos.get(..total.min(MAX_ADDED)).unwrap_or_default();
+        let ready = self.document.is_some() && !self.view.ad && !self.queue.entries.is_empty();
+        if !ready || batch.is_empty() {
+            self.tell(QueueEvent::AddFailed);
+            return Vec::new();
+        }
+        vec![Effect::Run(add(batch, next, total))]
+    }
+
+    /// What the page says about tracks that were to be added.
+    fn added(&mut self, next: bool, added: u32, total: u32) {
+        self.tell(if added == 0 {
+            QueueEvent::AddFailed
+        } else {
+            QueueEvent::Added {
+                next,
+                added: added.min(total),
+                total,
+            }
+        });
+    }
+
+    fn tell(&mut self, event: QueueEvent) {
+        self.changes = self.changes.wrapping_add(1);
+        self.view.queue_change = Some(QueueChange {
+            number: self.changes,
+            event,
+        });
     }
 
     fn set_volume(&mut self, level: u8) -> Vec<Effect> {
@@ -294,6 +346,8 @@ impl Engine {
                 }
             }
             Report::Queue { offset, rows } => self.keep_queue(offset, rows),
+            Report::Added { next, added, total } => self.added(next, added, total),
+            Report::Removed => self.tell(QueueEvent::Removed),
             Report::Repeat { mode } => self.view.repeat = mode,
             Report::Shuffle { on } => self.view.shuffle = on,
             Report::Ad { on } => self.view.ad = on,
@@ -412,11 +466,38 @@ fn percent(volume: f64) -> Option<u8> {
         .then(|| volume.round() as u8)
 }
 
+/// The pages the names under a row lead to: the artists', and the album's.
+fn credits(links: Vec<RowLink>) -> (Vec<Credit>, Option<Credit>) {
+    let mut artists = Vec::new();
+    let mut album = None;
+    for link in links.into_iter().take(MAX_LINKS) {
+        let Ok(browse_id) = link.browse_id.parse() else {
+            continue;
+        };
+        let credit = Credit {
+            name: shortened(&link.name).to_owned(),
+            page: BrowseTarget {
+                browse_id,
+                params: None,
+            },
+        };
+        if link.browse_id.starts_with("MPREb") {
+            album = album.or(Some(credit));
+        } else if link.browse_id.starts_with("UC") || link.browse_id.starts_with("MPLAUC") {
+            artists.push(credit);
+        }
+    }
+    (artists, album)
+}
+
 fn entry(row: QueueRow) -> Option<QueueEntry> {
+    let (artists, album) = credits(row.links);
     Some(QueueEntry {
         video_id: row.video_id.parse().ok()?,
         title: clean(shortened(&row.title)),
         artist: shortened(&row.artist).to_owned(),
+        artists,
+        album,
         artwork: row.artwork.as_deref().and_then(image_url),
         length: row.length.map(|length| shortened(&length).to_owned()),
         selected: row.selected,

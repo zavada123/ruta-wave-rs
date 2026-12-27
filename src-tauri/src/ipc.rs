@@ -125,6 +125,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             player::player_subscribe,
             player::player_play,
             player::player_command,
+            player::player_enqueue,
             player::player_report
         ])
         // The player page's script shares these with the app.

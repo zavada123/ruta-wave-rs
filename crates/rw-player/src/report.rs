@@ -82,6 +82,17 @@ pub enum Report {
         /// The track.
         video_id: String,
     },
+    /// Tracks that were to be added to the queue were, or were not.
+    Added {
+        /// Whether they were to play after the current one.
+        next: bool,
+        /// How many the page added; zero when it added none.
+        added: u32,
+        /// How many there were to add.
+        total: u32,
+    },
+    /// A row was taken out of the queue.
+    Removed,
     /// What is queued. A long queue comes as the rows around the current one.
     Queue {
         /// Where the first of these rows stands in the page's queue.
@@ -89,6 +100,16 @@ pub enum Report {
         /// The rows.
         rows: Vec<QueueRow>,
     },
+}
+
+/// A name under a queue row that leads to a page, as the page has it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowLink {
+    /// The words shown.
+    pub name: String,
+    /// The page.
+    pub browse_id: String,
 }
 
 /// A row of the page's queue, as the page has it.
@@ -101,6 +122,8 @@ pub struct QueueRow {
     pub title: String,
     /// Who made it.
     pub artist: String,
+    /// The names under the track that lead to a page.
+    pub links: Vec<RowLink>,
     /// Its cover.
     pub artwork: Option<String>,
     /// How long it is, such as "3:45".

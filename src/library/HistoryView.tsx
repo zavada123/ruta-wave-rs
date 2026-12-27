@@ -33,6 +33,14 @@ function Day({
               key={key}
               item={entry.item}
               density="detailed"
+              menu={{
+                place: 'historyRow',
+                ...(removable && {
+                  remove: () => {
+                    onRemove(entry);
+                  },
+                }),
+              }}
               selection={{
                 selected: selected === key,
                 onSelect: () => {

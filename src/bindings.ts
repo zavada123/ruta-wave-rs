@@ -52,6 +52,11 @@ export const commands = {
 	/** Plays, pauses, skips and so on. */
 	playerCommand: (command: Command, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_command", { command }, options),
 	/**
+	 * Adds tracks after the current one, or at the end of the queue. The state says how it went
+	 * once the page has done it.
+	 */
+	playerEnqueue: (request: EnqueueRequest, next: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ChangeReply>("player_enqueue", { request, next }, options),
+	/**
 	 * What the script in the player page saw. Only the player window may call this.
 	 * 
 	 * Not `async`, so that reports are handled in the order they arrive. No report ever asks
@@ -154,6 +159,18 @@ level: number } |
 /**  Where the row stands in the page's queue. */
 index: number; 
 /**  The track in it, so that a queue that has moved on is left alone. */
+videoId: VideoId } | 
+/**  Take this row out of the queue. The playing row stays. */
+{ kind: "remove"; 
+/**  Where the row stands in the page's queue. */
+index: number; 
+/**  The track in it. */
+videoId: VideoId } | 
+/**  Move this row to right after the playing one. */
+{ kind: "playNext"; 
+/**  Where the row stands in the page's queue. */
+index: number; 
+/**  The track in it. */
 videoId: VideoId };
 
 /**  The site searched for something other than what was typed. */
@@ -195,6 +212,17 @@ details: TrackDetails } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  What to add to the queue. */
+export type EnqueueRequest = 
+/**  Chosen tracks. */
+{ kind: "tracks"; 
+/**  In the order they are to play. */
+videoIds: VideoId[] } | 
+/**  The tracks of an album or a playlist. */
+{ kind: "list"; 
+/**  The list. */
+playlistId: PlaylistId };
 
 /**  The page of an album, an artist, a playlist or a podcast show. */
 export type Entity = 
@@ -559,6 +587,14 @@ export type Queue = {
 	entries: QueueEntry[],
 };
 
+/**  A [`QueueEvent`] to tell the person, once per number. */
+export type QueueChange = {
+	/**  Grows with every new change. */
+	number: number,
+	/**  What happened. */
+	event: QueueEvent,
+};
+
 /**  Another selection for the radio that follows a track. */
 export type QueueChip = {
 	/**  Its label. */
@@ -577,6 +613,10 @@ export type QueueEntry = {
 	title: string,
 	/**  Who made it. */
 	artist: string,
+	/**  The artists that have a page. */
+	artists: Credit[],
+	/**  The album, when the queue names it. */
+	album?: Credit | null,
 	/**  Its cover. */
 	artwork?: string | null,
 	/**  How long it is, such as "3:45". */
@@ -584,6 +624,21 @@ export type QueueEntry = {
 	/**  Whether it is the current one. */
 	selected: boolean,
 };
+
+/**  How a change of the queue that was asked for went. */
+export type QueueEvent = 
+/**  Tracks were added. */
+{ kind: "added"; 
+/**  Whether they play after the current one. */
+next: boolean; 
+/**  How many were added. */
+added: number; 
+/**  How many there were to add. */
+total: number } | 
+/**  Nothing was added. */
+{ kind: "addFailed" } | 
+/**  A row was taken out. */
+{ kind: "removed" };
 
 /**  A row of the page's queue, as the page has it. */
 export type QueueRow = {
@@ -593,6 +648,8 @@ export type QueueRow = {
 	title: string,
 	/**  Who made it. */
 	artist: string,
+	/**  The names under the track that lead to a page. */
+	links: RowLink[],
 	/**  Its cover. */
 	artwork?: string | null,
 	/**  How long it is, such as "3:45". */
@@ -704,6 +761,16 @@ on: boolean } |
 { type: "unavailable"; 
 /**  The track. */
 videoId: string } | 
+/**  Tracks that were to be added to the queue were, or were not. */
+{ type: "added"; 
+/**  Whether they were to play after the current one. */
+next: boolean; 
+/**  How many the page added; zero when it added none. */
+added: number; 
+/**  How many there were to add. */
+total: number } | 
+/**  A row was taken out of the queue. */
+{ type: "removed" } | 
 /**  What is queued. A long queue comes as the rows around the current one. */
 { type: "queue"; 
 /**  Where the first of these rows stands in the page's queue. */
@@ -723,6 +790,14 @@ sections: SearchSection[] } |
 items: Item[]; 
 /**  Asks for the next part. */
 continuation?: Token | null };
+
+/**  A name under a queue row that leads to a page, as the page has it. */
+export type RowLink = {
+	/**  The words shown. */
+	name: string,
+	/**  The page. */
+	browseId: string,
+};
 
 /**  A filter above search results. */
 export type SearchFilter = {
@@ -973,6 +1048,8 @@ export type View = {
 	buffering: boolean,
 	/**  The latest problem. */
 	problem?: Problem | null,
+	/**  The latest change of the queue that was asked for. */
+	queueChange?: QueueChange | null,
 };
 
 /**  What a play, shuffle or radio button plays. At least one of the two identifiers is there. */

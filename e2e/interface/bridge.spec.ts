@@ -151,7 +151,7 @@ test('the queue is reported around the current row, and a row is played by its t
   expect(sent).toContain('"offset":200');
   expect(sent.match(/"videoId":"v\d+"/g)).toHaveLength(500);
   expect(sent).toContain(
-    '{"videoId":"v601","title":"Song 601","artist":"Artist","artwork":"large","length":"3:45","selected":false}',
+    '{"videoId":"v601","title":"Song 601","artist":"Artist","links":[],"artwork":"large","length":"3:45","selected":false}',
   );
   expect(sent).toContain('"videoId":"v600","title":"Song 600"');
 
