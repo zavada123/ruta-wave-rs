@@ -415,6 +415,67 @@ h1 {
   right: 16px;
 }
 
+.menu-account {
+  width: 280px;
+}
+
+.avatar img,
+.account-identities img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.account-head {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 8px 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.account-head > img,
+.account-head > svg:not(.spin) {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.account-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.account-head p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.account-identities {
+  margin-bottom: 8px;
+  padding: 8px 0;
+  border-block: 1px solid var(--stroke-subtle);
+}
+
+.account-identities .row {
+  height: 40px;
+}
+
+.account-identities img,
+.account-identities .row > svg:first-child {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.account-identities span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .menu-prompt {
   top: 50%;
   left: 50%;

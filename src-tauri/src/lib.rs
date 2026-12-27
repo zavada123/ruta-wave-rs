@@ -1,5 +1,6 @@
 //! The `RutaWave` desktop app: the Tauri shell and the commands the interface may call.
 
+mod account;
 mod auth;
 mod calls;
 mod catalog;
@@ -45,6 +46,7 @@ pub fn run() -> tauri::Result<()> {
                 player::KEPT_FILE,
             )));
             tray::setup(app.handle());
+            account::restore(app.handle());
             settings::restore(app.handle())?;
             calls::watch(app.handle());
             Ok(())

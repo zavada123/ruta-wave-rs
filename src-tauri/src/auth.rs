@@ -14,7 +14,7 @@ use rw_innertube::Credentials;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::MAIN_WINDOW;
+use crate::{MAIN_WINDOW, account};
 
 /// Label of the sign-in window. No capability names it, so its pages cannot call the app.
 const SIGN_IN_WINDOW: &str = "sign-in";
@@ -86,8 +86,13 @@ pub(crate) fn is_signed_in(app: &AppHandle) -> tauri::Result<bool> {
     has_session(&main_window(app)?)
 }
 
-/// The signed-in session for requests, or `None` for a guest.
+/// The signed-in session for requests, acting as the chosen channel, or `None` for a guest.
 pub(crate) fn credentials(app: &AppHandle) -> tauri::Result<Option<Credentials>> {
+    Ok(session(app)?.map(|session| session.acting_as(account::page_id(app))))
+}
+
+/// The signed-in session as the personal profile, or `None` for a guest.
+pub(crate) fn session(app: &AppHandle) -> tauri::Result<Option<Credentials>> {
     let cookies = main_window(app)?.cookies_for_url(url(sign_in::MUSIC_URL)?)?;
     Ok(Credentials::from_cookies(
         cookies.iter().map(|cookie| (cookie.name(), cookie.value())),

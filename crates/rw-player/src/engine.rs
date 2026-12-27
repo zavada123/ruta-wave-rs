@@ -10,7 +10,7 @@ pub use memory::{Kept, Last};
 use memory::{Resume, Untold};
 use rw_domain::artwork::image_url;
 use rw_domain::catalog::{BrowseTarget, Credit, Rating};
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{PageId, PlaylistId, VideoId};
 use url::Url;
 
 use crate::page::{add, call, mix_of, move_row, on_row, watch_url};
@@ -86,6 +86,8 @@ pub struct Engine {
     /// The last track the person was told about, or did not need to be.
     announced: Option<VideoId>,
     call: Call,
+    /// The brand channel the page is to act as; `None` for the personal profile.
+    channel: Option<PageId>,
     untold: Untold,
     problems: u32,
     changes: u32,
@@ -120,6 +122,12 @@ impl Engine {
             ..Self::default()
         };
         self.restore(kept);
+    }
+
+    /// Which channel of the account pages loaded from now on act as; `None` for the personal
+    /// profile.
+    pub fn act_as(&mut self, channel: Option<PageId>) {
+        self.channel = channel;
     }
 
     /// The track to tell the person about, if any: each once, when it can first be heard.
@@ -520,7 +528,12 @@ impl Engine {
 
     fn navigate(&mut self) -> Vec<Effect> {
         let Some(url) = self.target.as_ref().and_then(|target| {
-            watch_url(&target.video, target.playlist.as_ref(), target.signed_in)
+            watch_url(
+                &target.video,
+                target.playlist.as_ref(),
+                target.signed_in,
+                self.channel.as_ref(),
+            )
         }) else {
             return Vec::new();
         };

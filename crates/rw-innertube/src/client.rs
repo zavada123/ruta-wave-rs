@@ -6,19 +6,20 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
+use rw_domain::account::{Account, Identities};
 use rw_domain::artwork::image_url;
 use rw_domain::catalog::{
     BrowseTarget, CountryCode, Entity, EntityKind, HistoryDay, Item, LibraryPage, LibrarySection,
     ListPart, Lyrics, Page, PodcastSection, Query, Rating, Related, SearchPage, Suggestions,
     Target, Token, TrackDetails,
 };
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{PageId, PlaylistId, VideoId};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use tokio::sync::OnceCell;
 
 use crate::next::{self, Words};
-use crate::{entity, library, page, search};
+use crate::{account, entity, library, page, search};
 
 const SITE: &str = "https://music.youtube.com";
 const CHARTS: &str = "FEmusic_charts";
@@ -31,6 +32,8 @@ const MOBILE_USER_AGENT: &str =
     "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14) gzip";
 /// Matches the engine of the app's web view.
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
+/// Names the brand channel a request is made as.
+const PAGE_ID: &str = "x-goog-pageid";
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
 const PICTURE_LIMIT: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -100,6 +103,8 @@ impl Picture {
 pub struct Credentials {
     cookies: String,
     sapisid: String,
+    /// The brand channel acted as; `None` for the personal profile.
+    page_id: Option<PageId>,
 }
 
 impl Credentials {
@@ -123,7 +128,16 @@ impl Credentials {
         Some(Self {
             cookies: header,
             sapisid: sapisid?,
+            page_id: None,
         })
+    }
+
+    /// The same session, acting as a brand channel of the account or, with `None`, as the
+    /// personal profile.
+    #[must_use]
+    pub fn acting_as(mut self, page_id: Option<PageId>) -> Self {
+        self.page_id = page_id;
+        self
     }
 }
 
@@ -193,6 +207,39 @@ impl Client {
             bytes.extend_from_slice(&chunk);
         }
         Picture::new(bytes).ok_or(Error::Unavailable)
+    }
+
+    /// The profile or channel that the session acts as.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn account(&self, credentials: &Credentials) -> Result<Account, Error> {
+        let answer = self
+            .post("account/account_menu", json!({}), Some(credentials))
+            .await?;
+        account::account(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The personal profile and the channels of the account, asked as the personal profile.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn identities(&self, credentials: &Credentials) -> Result<Identities, Error> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        let mut headers = headers(Some(credentials), None, now).ok_or(Error::Unauthorized)?;
+        headers.remove(PAGE_ID);
+        let answer = self
+            .http
+            .get(format!("{SITE}/getAccountSwitcherEndpoint"))
+            .headers(headers)
+            .send()
+            .await
+            .map_err(|_cause| Error::Network)?;
+        Ok(account::identities(&accept(answer).await?))
     }
 
     /// A catalogue page. `country` picks whose charts to show; without it the charts
@@ -806,7 +853,9 @@ async fn accept(response: reqwest::Response) -> Result<Value, Error> {
     match response.status() {
         status if status.is_success() => {
             let body = read_limited(response).await?;
-            serde_json::from_slice(&body).map_err(|_cause| Error::Unreadable)
+            // Some answers of the site start with a line that keeps them from running as a script.
+            let json = body.strip_prefix(b")]}'").unwrap_or(&body);
+            serde_json::from_slice(json).map_err(|_cause| Error::Unreadable)
         }
         StatusCode::UNAUTHORIZED => Err(Error::Unauthorized),
         status => Err(Error::Status(status.as_u16())),
@@ -842,6 +891,9 @@ fn headers(
         proof.set_sensitive(true);
         headers.insert(AUTHORIZATION, proof);
         headers.insert("X-Goog-AuthUser", HeaderValue::from_static("0"));
+        if let Some(page_id) = &session.page_id {
+            headers.insert(PAGE_ID, HeaderValue::from_str(page_id.as_str()).ok()?);
+        }
     } else if let Some(visitor) = visitor {
         headers.insert("X-Goog-Visitor-Id", HeaderValue::from_str(visitor).ok()?);
     }
@@ -916,6 +968,16 @@ mod tests {
         assert_eq!(png.extension, "png");
         assert!(Picture::new(b"<html>".to_vec()).is_none());
         assert!(Picture::new(Vec::new()).is_none());
+    }
+
+    #[test]
+    fn a_channel_is_named_in_the_request() {
+        let session = Credentials::from_cookies([("SAPISID", "secret")]).unwrap();
+        let personal = headers(Some(&session), None, 0).unwrap();
+        assert!(!personal.contains_key(PAGE_ID));
+        let session = session.acting_as(Some("123".parse().unwrap()));
+        let channel = headers(Some(&session), None, 0).unwrap();
+        assert_eq!(channel.get(PAGE_ID).unwrap(), "123");
     }
 
     #[test]

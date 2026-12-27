@@ -1,16 +1,9 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleUserRound,
-  History,
-  LogOut,
-  PanelLeft,
-  Settings,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft, Settings } from 'lucide-react';
 import type { ReactElement, RefObject } from 'react';
 
 import { hasSession, type Account } from '../account';
 import { sectionInfo, sections, type Section } from '../sections';
+import { AccountPopover } from './AccountPopover';
 import { SearchBox, type SearchHandle } from './SearchBox';
 
 interface Props {
@@ -99,49 +92,12 @@ function AccountButton({
     );
   }
   return (
-    <>
-      <button
-        type="button"
-        className="icon avatar"
-        aria-label="Обліковий запис"
-        popoverTarget="account-menu"
-      >
-        <CircleUserRound aria-hidden />
-      </button>
-      <div id="account-menu" className="menu menu-account" popover="auto">
-        <button
-          type="button"
-          className="row"
-          popoverTarget="account-menu"
-          popoverTargetAction="hide"
-          onClick={onHistory}
-        >
-          <History aria-hidden />
-          Історія
-        </button>
-        <button
-          type="button"
-          className="row"
-          popoverTarget="account-menu"
-          popoverTargetAction="hide"
-          onClick={onSettings}
-        >
-          <Settings aria-hidden />
-          Налаштування…
-        </button>
-        <button
-          type="button"
-          className="row"
-          popoverTarget="account-menu"
-          popoverTargetAction="hide"
-          disabled={account.status === 'signingOut'}
-          onClick={onSignOut}
-        >
-          <LogOut aria-hidden />
-          Вийти з облікового запису
-        </button>
-      </div>
-    </>
+    <AccountPopover
+      signingOut={account.status === 'signingOut'}
+      onHistory={onHistory}
+      onSettings={onSettings}
+      onSignOut={onSignOut}
+    />
   );
 }
 

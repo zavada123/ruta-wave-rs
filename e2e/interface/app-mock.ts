@@ -4,6 +4,7 @@ import path from 'node:path';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 import type {
+  AccountMenu,
   AddReply,
   CreateReply,
   Entity,
@@ -200,6 +201,8 @@ interface Options {
   /** What the app has kept, over the defaults. */
   readonly settings?: Partial<Settings>;
   readonly session?: Session;
+  /** What the account menu is answered, one answer for each request, the last one kept. */
+  readonly account?: AccountMenu[];
   readonly signIn?: SignInReply;
   readonly signOut?: Session;
   /** Holds the sign-in answer back, as a person at the Google window would. */
@@ -293,6 +296,15 @@ const pixel = Buffer.from(
   'base64',
 );
 
+export const signedInUser: AccountMenu = {
+  account: {
+    name: 'Тестовий користувач',
+    handle: '@tester',
+    avatar: 'https://yt3.ggpht.com/tester',
+  },
+  identities: [{ name: 'Тестовий користувач', avatar: 'https://yt3.ggpht.com/tester' }],
+};
+
 /** Plays the Rust side: answers the app's commands and records which ones were called. */
 const defaultSettings: Settings = {
   openingPage: 'lastPage',
@@ -328,6 +340,12 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.signIn ?? ({ kind: 'signedIn' } satisfies SignInReply);
         case 'sign_out':
           return options.signOut ?? ({ kind: 'signedOut' } satisfies Session);
+        case 'account_menu': {
+          const answers = options.account ?? [signedInUser];
+          return (answers.length > 1 ? answers.shift() : answers[0]) ?? signedInUser;
+        }
+        case 'account_switch':
+          return true;
         case 'player_subscribe':
         case 'player_command':
           return null;

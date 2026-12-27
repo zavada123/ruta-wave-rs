@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use rw_domain::catalog::{Rating, Token};
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{PageId, PlaylistId, VideoId};
 use rw_innertube::Client;
 use rw_player::{Command, Effect, Engine, Kept, PageMessage, Queue, View, is_player_navigation};
 use serde::{Deserialize, Serialize};
@@ -299,6 +299,15 @@ pub(crate) fn rated(app: &AppHandle, video_id: &VideoId, rating: Rating) {
     // Rating asks nothing of the player page, so there is nothing that can fail.
     let _done = apply(app, |engine| {
         engine.rated(video_id, rating);
+        Vec::new()
+    });
+}
+
+/// Pages loaded from now on act as `channel` of the account, or as the personal profile.
+pub(crate) fn act_as(app: &AppHandle, channel: Option<PageId>) {
+    // Asks nothing of the player page, so there is nothing that can fail.
+    let _done = apply(app, |engine| {
+        engine.act_as(channel);
         Vec::new()
     });
 }

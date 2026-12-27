@@ -1,6 +1,6 @@
 //! The addresses the player page loads and the calls it is sent.
 
-use rw_domain::{PlaylistId, VideoId};
+use rw_domain::{PageId, PlaylistId, VideoId};
 use url::Url;
 
 const SITE: &str = "https://music.youtube.com/";
@@ -18,6 +18,7 @@ pub(crate) fn watch_url(
     video: &VideoId,
     playlist: Option<&PlaylistId>,
     signed_in: bool,
+    page_id: Option<&PageId>,
 ) -> Option<Url> {
     let mut url = Url::parse(SITE).ok()?;
     url.set_path("/watch");
@@ -36,8 +37,14 @@ pub(crate) fn watch_url(
         .append_pair("action_handle_signin", "true")
         .append_pair("authuser", "0")
         // An account with channels would otherwise stop at a chooser.
-        .append_pair("skip_identity_prompt", "true")
-        .append_pair("next", &next);
+        .append_pair("skip_identity_prompt", "true");
+    if let Some(page_id) = page_id {
+        // As a brand channel of the account instead of the personal profile.
+        through
+            .query_pairs_mut()
+            .append_pair("pageid", page_id.as_str());
+    }
+    through.query_pairs_mut().append_pair("next", &next);
     Some(through)
 }
 

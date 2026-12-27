@@ -94,6 +94,47 @@ id_type!(
     ChannelId
 );
 
+/// A brand channel of a Google account, as the site names it: digits only, so that it can go
+/// into a header and an address as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(try_from = "String", into = "String")]
+#[specta(type = String)]
+pub struct PageId(Box<str>);
+
+impl PageId {
+    /// The identifier as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl FromStr for PageId {
+    type Err = InvalidId;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        if (1..=MAX_LEN).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit()) {
+            Ok(Self(text.into()))
+        } else {
+            Err(InvalidId)
+        }
+    }
+}
+
+impl TryFrom<String> for PageId {
+    type Error = InvalidId;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+
+impl From<PageId> for String {
+    fn from(id: PageId) -> Self {
+        id.0.into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,6 +161,14 @@ mod tests {
             "", "a b", "a'b", "a\"b", "a/b", "a?b=c", "a&b", "<x>", "é", "a\n",
         ] {
             assert_eq!(text.parse::<VideoId>(), Err(InvalidId), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_channel_is_named_by_digits_alone() {
+        "123456789012345678901".parse::<PageId>().unwrap();
+        for text in ["", "12a", "-5", "1 2", "12\n", "١٢٣"] {
+            assert_eq!(text.parse::<PageId>(), Err(InvalidId), "{text:?}");
         }
     }
 

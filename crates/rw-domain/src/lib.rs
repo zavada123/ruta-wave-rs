@@ -1,5 +1,6 @@
 //! Core types of `RutaWave`. No input or output happens here.
 
+pub mod account;
 pub mod artwork;
 pub mod catalog;
 mod google_domains;
@@ -7,4 +8,4 @@ mod id;
 pub mod playlist;
 pub mod sign_in;
 
-pub use id::{BrowseId, ChannelId, InvalidId, PlaylistId, VideoId};
+pub use id::{BrowseId, ChannelId, InvalidId, PageId, PlaylistId, VideoId};

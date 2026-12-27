@@ -896,3 +896,17 @@ fn turning_the_pause_off_drops_the_way_back() {
     assert!(scripts(&engine.call_ended(true)).is_empty());
     assert!(scripts(&report_playing(&mut engine, "a")).is_empty());
 }
+
+#[test]
+fn a_chosen_channel_is_named_when_a_signed_in_page_loads() {
+    let mut engine = Engine::default();
+    engine.act_as(Some("123".parse().unwrap()));
+    let url = address(&engine.play(video("one"), None, false, true));
+    assert!(url.contains("&pageid=123&next="), "{url}");
+    // A guest has no channels.
+    let url = address(&engine.play(video("two"), None, false, false));
+    assert!(!url.contains("pageid"), "{url}");
+    engine.act_as(None);
+    let url = address(&engine.play(video("three"), None, false, true));
+    assert!(!url.contains("pageid"), "{url}");
+}

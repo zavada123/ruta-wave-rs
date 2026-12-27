@@ -27,6 +27,10 @@ export const commands = {
 	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
 	/** The apps that have ever used the microphone, by name. */
 	callApps: (options?: InvokeOptions) => __TAURI_INVOKE<CallApp[]>("call_apps", undefined, options),
+	/** Who is in use and whom the account can act as. */
+	accountMenu: (options?: InvokeOptions) => __TAURI_INVOKE<AccountMenu>("account_menu", undefined, options),
+	/** Changes the profile or channel the app acts as. The interface starts over after it. */
+	accountSwitch: (channel: BrandChannel | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("account_switch", { channel }, options),
 	/** The words behind a track's lyrics tab. */
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
@@ -108,6 +112,32 @@ export type About = {
 	text: string,
 };
 
+/**  The profile or channel in use, as its menu shows it. */
+export type Account = {
+	/**  Its name. */
+	name: string,
+	/**  Its handle, as `@name`. */
+	handle?: string | null,
+	/**  Its picture. */
+	avatar?: string | null,
+};
+
+/**  What the account menu shows. */
+export type AccountMenu = {
+	/**  Who is in use, unless it could not be read. */
+	account?: Account | null,
+	failure?: Failure | null,
+	/**  The personal profile and the channels; empty when the list could not be read. */
+	identities: Identity[],
+	/**  The channel in use; `None` for the personal profile. */
+	active?: PageId | null,
+	/**
+	 *  The name of a chosen channel that the account no longer has. The personal profile is
+	 *  in use now, which the person has to be told.
+	 */
+	lost?: string | null,
+};
+
 /**  What an addition made, or why it did not happen. */
 export type AddReply = 
 /**  Done. */
@@ -147,6 +177,13 @@ export type Bookmark = {
 	playlistId: PlaylistId,
 	/**  Whether it is kept now. */
 	saved: boolean,
+};
+
+/**  A brand channel chosen instead of the personal profile. */
+export type BrandChannel = {
+	pageId: PageId,
+	/**  Kept to name the channel should it disappear from the account. */
+	name: string,
 };
 
 /**  A page of the catalogue: an album, an artist or a shelf. */
@@ -425,6 +462,16 @@ days: HistoryDay[] } |
 /**  Why. */
 reason: Failure };
 
+/**  The personal profile, or a brand channel of the account. */
+export type Identity = {
+	/**  Its name. */
+	name: string,
+	/**  Its picture. */
+	avatar?: string | null,
+	/**  The channel's number; the personal profile has none. */
+	pageId?: PageId | null,
+};
+
 /**  One card or row. */
 export type Item = {
 	/**  What choosing it leads to. */
@@ -587,6 +634,12 @@ export type Page = {
 	/**  The country shown. */
 	country?: CountryCode | null,
 };
+
+/**
+ *  A brand channel of a Google account, as the site names it: digits only, so that it can go
+ *  into a header and an address as it is.
+ */
+export type PageId = string;
 
 /**  A report and the page load it came from, so that a page being replaced is not heard. */
 export type PageMessage = {

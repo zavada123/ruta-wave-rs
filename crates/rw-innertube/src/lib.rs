@@ -2,6 +2,7 @@
 //!
 //! Answers are read defensively: an item of an unknown shape is skipped, never guessed.
 
+mod account;
 mod client;
 mod entity;
 mod items;
