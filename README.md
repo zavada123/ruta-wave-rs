@@ -5,18 +5,24 @@ It is a port of [RutaWave](https://github.com/AratKruglik/ruta-wave), a macOS cl
 Kruhlyk. The logo and colours are RutaWave's, used under its MIT license. This port is not
 affiliated with or endorsed by its author, Google or YouTube.
 
-**Status:** early. The window layout, guest mode, signing in with Google, Home, Explore, charts,
-search, album, artist, playlist and podcast pages, and playback with a player bar work. The
-library, the queue, lyrics, context menus and likes are not built yet.
+**Status:** beta. Guest mode and signing in with Google, browsing, search, the library and
+playlists, likes, the queue, lyrics, a list of songs and artists never to play, the tray, the mini
+player and Windows' media controls are built. Not all of it has been checked by hand on Windows
+yet. The interface is in Ukrainian and English.
 
-## Requirements
+## Install
+
+Take the installer from the [releases page](https://github.com/zavada123/ruta-wave-rs/releases).
+It is not signed, so Windows SmartScreen warns about it: choose "More info", then "Run anyway".
+
+## Building
 
 - Windows 10 or 11 with the WebView2 runtime (part of Windows 11)
 - [rustup](https://rustup.rs); it installs the toolchain named in `rust-toolchain.toml` by itself
 - Visual Studio Build Tools with the "Desktop development with C++" workload
 - Node.js 22.18 or newer and pnpm 12 (`npm install -g pnpm@12`)
 
-## Run
+Then:
 
 ```sh
 pnpm install

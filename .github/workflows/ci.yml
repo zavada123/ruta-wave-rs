@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A tag such as v0.1.0 also publishes what was built and checked.
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -93,3 +95,44 @@ jobs:
             target/release/rutawave.exe
             target/release/bundle/nsis/*.exe
           if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [audit, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job may write, and it runs none of the code of the app or its dependencies.
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the installer this run built and tested
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name rutawave-windows-x64 --dir built
+      # Every release is marked unfinished until the whole app has been checked by hand.
+      - name: Publish it
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          setup="built/bundle/nsis/RutaWave_${version}_x64-setup.exe"
+          if [ ! -f "$setup" ]; then
+            echo "::error::the tag does not name the version that was built"
+            ls built/bundle/nsis
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          Неофіційний клієнт YouTube Music для Windows. Це бета-версія: ще не все перевірено вручну.
+
+          **Встановлення:** завантажте інсталятор нижче й запустіть. Він не підписаний, тож Windows
+          покаже попередження SmartScreen: «Докладніше», потім «Усе одно виконати».
+
+          An unofficial YouTube Music client for Windows, in beta. The installer is not signed, so
+          SmartScreen warns about it: choose "More info", then "Run anyway".
+
+          Порт [RutaWave](https://github.com/AratKruglik/ruta-wave) Олексія Круглика (MIT).
+          Не пов'язаний з автором оригіналу, Google чи YouTube.
+          EOF
+          printf '\nSHA-256: `%s`\n' "$(sha256sum "$setup" | cut -d' ' -f1)" >> notes.md
+          gh release create "$GITHUB_REF_NAME" "$setup" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "RutaWave $version" --notes-file notes.md
