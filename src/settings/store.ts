@@ -32,6 +32,9 @@ export class SettingsStore {
   #settings = defaultSettings;
   readonly #listeners = new Set<() => void>();
   #connected: Promise<void> | null = null;
+  /** Changes on their way to the app, and the last it told meanwhile. */
+  #changing = 0;
+  #told: Settings | null = null;
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -46,7 +49,10 @@ export class SettingsStore {
   connect(): Promise<void> {
     this.#connected ??= new Promise((resolve) => {
       const updates = new Channel<Settings>((settings) => {
-        this.#set(settings);
+        // What is told while a change is on its way may be from before it, and would undo it
+        // on screen. The last word counts, once every change is through.
+        if (this.#changing === 0) this.#set(settings);
+        else this.#told = settings;
         resolve();
       });
       commands.settingsSubscribe(updates).catch(() => {
@@ -62,7 +68,17 @@ export class SettingsStore {
   change(change: Partial<Settings>): Promise<boolean> {
     const next = { ...this.#settings, ...change };
     this.#set(next);
-    return commands.settingsSet(next).catch(() => false);
+    this.#changing += 1;
+    return commands
+      .settingsSet(next)
+      .catch(() => false)
+      .finally(() => {
+        this.#changing -= 1;
+        if (this.#changing === 0 && this.#told !== null) {
+          this.#set(this.#told);
+          this.#told = null;
+        }
+      });
   }
 
   #set(settings: Settings): void {
