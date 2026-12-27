@@ -137,6 +137,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             account::account_menu,
             account::account_switch,
             account::account_info,
+            account::expiry_subscribe,
             links::links_subscribe,
             theme::artwork_tint,
             lang::language_changes,

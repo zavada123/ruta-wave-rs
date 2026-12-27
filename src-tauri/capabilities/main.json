@@ -10,6 +10,7 @@
     "allow-links-subscribe",
     "allow-closing-subscribe",
     "allow-closing-done",
+    "allow-expiry-subscribe",
     "allow-artwork-tint",
     "allow-sign-in",
     "allow-sign-out",

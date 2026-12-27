@@ -47,6 +47,8 @@ export const commands = {
 	accountSwitch: (channel: BrandChannel | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("account_switch", { channel }, options),
 	/** Who is in use. Unlike the menu, it changes nothing about which profile that is. */
 	accountInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AccountInfo>("account_info", undefined, options),
+	/** The page says how to tell it that the sign-in is no longer accepted. */
+	expirySubscribe: (expired: Channel<null>, options?: InvokeOptions) => __TAURI_INVOKE<null>("expiry_subscribe", { expired }, options),
 	/** Sends the links that ask the app to open something, now and as they come. */
 	linksSubscribe: (links: Channel<MusicLink>, options?: InvokeOptions) => __TAURI_INVOKE<void>("links_subscribe", { links }, options),
 	/** The colours for the cover at `address`; `None` when it cannot be had. */

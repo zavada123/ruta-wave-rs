@@ -4,10 +4,11 @@ use std::sync::{Mutex, PoisonError};
 
 use rw_domain::PageId;
 use rw_domain::account::{Account, Identity};
-use rw_innertube::Client;
+use rw_innertube::{Client, Credentials};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, State};
 
 use crate::catalog::Failure;
 use crate::{auth, memory, player};
@@ -102,6 +103,35 @@ pub(crate) enum AccountInfo {
     },
     /// Signed in, and who it is could not be read.
     Failed,
+}
+
+/// Who is told that the sign-in is no longer accepted.
+#[derive(Default)]
+pub(crate) struct Expiry(Mutex<Option<Channel<()>>>);
+
+/// The page says how to tell it that the sign-in is no longer accepted.
+#[tauri::command]
+pub(crate) async fn expiry_subscribe(
+    expired: Channel<()>,
+    state: State<'_, Expiry>,
+) -> Result<(), ()> {
+    *state.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(expired);
+    Ok(())
+}
+
+/// The site refused `refused` as not signed in. Unless it was replaced since, the page is
+/// told to ask the person to sign in again.
+pub(crate) fn rejected(app: &AppHandle, refused: &Credentials) {
+    let in_use = auth::session(app).ok().flatten();
+    if !in_use.is_some_and(|session| session.same_session(refused)) {
+        return;
+    }
+    let expiry = app.state::<Expiry>();
+    let page = expiry.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(page) = page.as_ref() {
+        // A page on its way out has nothing to ask.
+        let _gone = page.send(());
+    }
 }
 
 /// Who is in use. Unlike the menu, it changes nothing about which profile that is.

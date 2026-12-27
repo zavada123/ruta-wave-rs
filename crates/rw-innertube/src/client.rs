@@ -141,9 +141,26 @@ impl Credentials {
     }
 }
 
+impl Credentials {
+    /// Whether both are of one sign-in.
+    #[must_use]
+    pub fn same_session(&self, other: &Self) -> bool {
+        self.sapisid == other.sapisid
+    }
+}
+
 impl fmt::Debug for Credentials {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Credentials(hidden)")
+    }
+}
+
+/// What is called with the session the site no longer accepts.
+struct Rejected(Box<dyn Fn(&Credentials) + Send + Sync>);
+
+impl fmt::Debug for Rejected {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Rejected")
     }
 }
 
@@ -156,6 +173,7 @@ pub struct Client {
     version: OnceCell<String>,
     /// How the site recognises a guest between requests.
     visitor: Mutex<Option<String>>,
+    rejected: Option<Rejected>,
 }
 
 impl Client {
@@ -179,7 +197,21 @@ impl Client {
             region: region.to_owned(),
             version: OnceCell::new(),
             visitor: Mutex::new(None),
+            rejected: None,
         })
+    }
+
+    /// Calls `hook` whenever the site refuses a signed-in request as not signed in.
+    #[must_use]
+    pub fn on_rejected(mut self, hook: impl Fn(&Credentials) + Send + Sync + 'static) -> Self {
+        self.rejected = Some(Rejected(Box::new(hook)));
+        self
+    }
+
+    fn check<T>(&self, answer: &Result<T, Error>, credentials: &Credentials) {
+        if let (Err(Error::Unauthorized), Some(Rejected(hook))) = (answer, &self.rejected) {
+            hook(credentials);
+        }
     }
 
     /// A cover from one of the picture hosts. No cookies go with the request.
@@ -239,7 +271,9 @@ impl Client {
             .send()
             .await
             .map_err(|_cause| Error::Network)?;
-        Ok(account::identities(&accept(answer).await?))
+        let answer = accept(answer).await;
+        self.check(&answer, credentials);
+        Ok(account::identities(&answer?))
     }
 
     /// A catalogue page. `country` picks whose charts to show; without it the charts
@@ -744,7 +778,11 @@ impl Client {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs());
         let headers = headers(credentials, visitor.as_deref(), now).ok_or(Error::Unauthorized)?;
-        let answer = self.send(endpoint, &headers, &body, attempts).await?;
+        let answer = self.send(endpoint, &headers, &body, attempts).await;
+        if let Some(credentials) = credentials {
+            self.check(&answer, credentials);
+        }
+        let answer = answer?;
         if credentials.is_none() {
             self.remember_visitor(&answer);
         }

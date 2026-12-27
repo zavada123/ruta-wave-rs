@@ -43,6 +43,7 @@ pub fn run() -> tauri::Result<()> {
         ))
         .manage(links::Links::default())
         .manage(closing::Closing::default())
+        .manage(account::Expiry::default())
         .manage(updates::Updates::default())
         // Where the app's window and the mini player were left, and how large. Not whether
         // they were shown: one put away in the tray must still appear at the next start.
@@ -57,7 +58,12 @@ pub fn run() -> tauri::Result<()> {
             // Settled before anything that shows or asks for words.
             let language = lang::resolve(settings::saved_language(app.handle()));
             app.manage(language);
-            app.manage(catalog::client(language.code())?);
+            let refused = app.handle().clone();
+            app.manage(
+                catalog::client(language.code())?.on_rejected(move |credentials| {
+                    account::rejected(&refused, credentials);
+                }),
+            );
             app.manage(player::Player::restored(memory::read(
                 app.handle(),
                 player::KEPT_FILE,

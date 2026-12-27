@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-expiry-subscribe"
+description = "Enables the expiry_subscribe command without any pre-configured scope."
+commands.allow = ["expiry_subscribe"]
+
+[[permission]]
+identifier = "deny-expiry-subscribe"
+description = "Denies the expiry_subscribe command without any pre-configured scope."
+commands.deny = ["expiry_subscribe"]

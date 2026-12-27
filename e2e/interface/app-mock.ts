@@ -39,6 +39,9 @@ declare global {
     playerAsked?: boolean;
     linksAsked?: boolean;
     closingAsked?: boolean;
+    expiryAsked?: boolean;
+    /** Tells the interface that the sign-in is no longer accepted. */
+    readonly sendExpiry: () => void;
     /** Tells the interface that the app is quitting, as the Rust side does. */
     readonly sendClosing: () => void;
     /** Passes the interface a link, as the Rust side does. */
@@ -378,6 +381,7 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             : options.updates;
         case 'open_update':
           return null;
+        case 'expiry_subscribe':
         case 'closing_subscribe':
         case 'closing_done':
           return null;
@@ -565,9 +569,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
             'settings_subscribe',
             'links_subscribe',
             'closing_subscribe',
+            'expiry_subscribe',
           ].includes(command);
           if (command === 'links_subscribe') window.linksAsked = true;
           if (command === 'closing_subscribe') window.closingAsked = true;
+          if (command === 'expiry_subscribe') window.expiryAsked = true;
           if (command === 'player_subscribe') window.playerAsked = true;
           if (subscribes && typeof plain === 'object' && plain !== null) {
             for (const [name, value] of Object.entries(plain)) {
@@ -582,6 +588,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     Object.defineProperty(window, 'sendSettings', {
       value: (settings: unknown) => {
         send('settings', settings);
+      },
+    });
+    Object.defineProperty(window, 'sendExpiry', {
+      value: () => {
+        send('expired', null);
       },
     });
     Object.defineProperty(window, 'sendClosing', {
@@ -642,6 +653,14 @@ export async function sendLink(page: Page, link: MusicLink): Promise<void> {
   await page.evaluate((sent) => {
     window.sendLink(sent);
   }, link);
+}
+
+/** Tells the interface that the sign-in is no longer accepted. */
+export async function sendExpiry(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.expiryAsked === true);
+  await page.evaluate(() => {
+    window.sendExpiry();
+  });
 }
 
 /** Tells the interface that the app is quitting. */

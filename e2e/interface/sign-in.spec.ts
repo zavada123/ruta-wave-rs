@@ -1,4 +1,4 @@
-import { count, expect, mockApp, test, topSignIn } from './app-mock';
+import { count, expect, mockApp, sendExpiry, test, topSignIn } from './app-mock';
 
 test('waits for the Google window, signs in and signs out', async ({ page }) => {
   const gate = Promise.withResolvers<undefined>();
@@ -57,4 +57,21 @@ test('a session found at start gets its home page, and signing out gets the gues
   await page.getByRole('button', { name: 'Вийти з облікового запису' }).click();
   await expect.poll(() => count(called, 'browse')).toBeGreaterThan(before);
   await expect(page.getByRole('main').getByRole('region').first()).toBeVisible();
+});
+
+test('a sign-in the site refuses is cleared and asked for anew', async ({ page }) => {
+  const called = await mockApp(page, {
+    session: { kind: 'signedIn' },
+    signIn: { kind: 'cancelled' },
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Обліковий запис' })).toBeVisible();
+
+  await sendExpiry(page);
+  await sendExpiry(page);
+
+  await expect(page.getByRole('alert')).toContainText('Ваш сеанс завершився. Увійдіть знову.');
+  await expect(topSignIn(page)).toBeEnabled();
+  const asked = called.map((call) => call.command).filter((command) => command.startsWith('sign_'));
+  expect(asked).toEqual(['sign_out', 'sign_in']);
 });
