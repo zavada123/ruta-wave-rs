@@ -4,6 +4,7 @@ mod account;
 mod auth;
 mod calls;
 mod catalog;
+mod closing;
 mod ipc;
 mod lang;
 mod links;
@@ -40,6 +41,7 @@ pub fn run() -> tauri::Result<()> {
             },
         ))
         .manage(links::Links::default())
+        .manage(closing::Closing::default())
         // Where the app's window and the mini player were left, and how large. Not whether
         // they were shown: one put away in the tray must still appear at the next start.
         .plugin(
@@ -89,6 +91,8 @@ pub fn run() -> tauri::Result<()> {
                         // Failing to hide leaves the window where it can be closed again.
                         let _gone = window.hide();
                     } else {
+                        // The page stays until it has sent what waits.
+                        api.prevent_close();
                         quit(app);
                     }
                 }
@@ -114,5 +118,5 @@ fn show_main(app: &AppHandle) {
 /// Saves what is kept and ends the app.
 fn quit(app: &AppHandle) {
     player::keep(app);
-    app.exit(0);
+    closing::exit(app);
 }

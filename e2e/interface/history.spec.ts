@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { count, expect, historyFixture, mockApp, test } from './app-mock';
+import { count, expect, historyFixture, mockApp, test, sendClosing } from './app-mock';
 
 const signedIn = { session: { kind: 'signedIn' } } as const;
 const listens = historyFixture().flatMap((day) => day.entries);
@@ -64,6 +64,21 @@ test('a listen is taken out when its message closes, not before', async ({ page 
   await expect.poll(() => count(called, 'remove_from_history')).toBe(1);
   expect(called.find((call) => call.command === 'remove_from_history')?.args).toContain(
     listens[0]?.removal ?? 'no token',
+  );
+});
+
+test('a removal that still waits is sent before the app quits', async ({ page }) => {
+  const called = await mockApp(page, signedIn);
+  await openHistory(page);
+  await rows(page).first().hover();
+  await rows(page).first().getByRole('button', { name: 'Прибрати з історії' }).click();
+  await expect(toast(page)).toContainText('Видалено з історії');
+  expect(count(called, 'remove_from_history')).toBe(0);
+  await sendClosing(page);
+  await expect.poll(() => count(called, 'closing_done')).toBe(1);
+  expect(count(called, 'remove_from_history')).toBe(1);
+  expect(called.findIndex((call) => call.command === 'remove_from_history')).toBeLessThan(
+    called.findIndex((call) => call.command === 'closing_done'),
   );
 });
 

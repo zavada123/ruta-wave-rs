@@ -37,6 +37,9 @@ declare global {
     readonly sendSettings: (settings: unknown) => void;
     playerAsked?: boolean;
     linksAsked?: boolean;
+    closingAsked?: boolean;
+    /** Tells the interface that the app is quitting, as the Rust side does. */
+    readonly sendClosing: () => void;
     /** Passes the interface a link, as the Rust side does. */
     readonly sendLink: (link: unknown) => void;
     /** Sends the interface the player's state and queue, as the Rust side does. */
@@ -361,6 +364,9 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return options.session?.kind === 'signedIn'
             ? { kind: 'loaded', account: signedInUser.account }
             : { kind: 'signedOut' };
+        case 'closing_subscribe':
+        case 'closing_done':
+          return null;
         case 'notifications_blocked':
           return options.notificationsBlocked === true;
         case 'open_notification_settings':
@@ -540,10 +546,14 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         invoke: async (command: string, args: unknown) => {
           // As Tauri does: a channel goes over as its name.
           const plain: unknown = JSON.parse(JSON.stringify(args ?? {}));
-          const subscribes = ['player_subscribe', 'settings_subscribe', 'links_subscribe'].includes(
-            command,
-          );
+          const subscribes = [
+            'player_subscribe',
+            'settings_subscribe',
+            'links_subscribe',
+            'closing_subscribe',
+          ].includes(command);
           if (command === 'links_subscribe') window.linksAsked = true;
+          if (command === 'closing_subscribe') window.closingAsked = true;
           if (command === 'player_subscribe') window.playerAsked = true;
           if (subscribes && typeof plain === 'object' && plain !== null) {
             for (const [name, value] of Object.entries(plain)) {
@@ -558,6 +568,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     Object.defineProperty(window, 'sendSettings', {
       value: (settings: unknown) => {
         send('settings', settings);
+      },
+    });
+    Object.defineProperty(window, 'sendClosing', {
+      value: () => {
+        send('closing', null);
       },
     });
     Object.defineProperty(window, 'sendLink', {
@@ -613,6 +628,14 @@ export async function sendLink(page: Page, link: MusicLink): Promise<void> {
   await page.evaluate((sent) => {
     window.sendLink(sent);
   }, link);
+}
+
+/** Tells the interface that the app is quitting. */
+export async function sendClosing(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.closingAsked === true);
+  await page.evaluate(() => {
+    window.sendClosing();
+  });
 }
 
 /** How often a command was called. */

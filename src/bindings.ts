@@ -27,6 +27,10 @@ export const commands = {
 	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
 	/** The apps that have ever used the microphone, by name. */
 	callApps: (options?: InvokeOptions) => __TAURI_INVOKE<CallApp[]>("call_apps", undefined, options),
+	/** The page says how to tell it that the app is quitting. */
+	closingSubscribe: (closing: Channel<null>, options?: InvokeOptions) => __TAURI_INVOKE<null>("closing_subscribe", { closing }, options),
+	/** Nothing more waits to be sent; the app, asked to quit, can go. */
+	closingDone: (options?: InvokeOptions) => __TAURI_INVOKE<void>("closing_done", undefined, options),
 	/** Whether Windows itself keeps the app's notes from being shown. */
 	notificationsBlocked: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("notifications_blocked", undefined, options),
 	/** Opens the page of Windows' settings where notes are allowed. */

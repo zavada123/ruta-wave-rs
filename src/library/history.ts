@@ -95,9 +95,7 @@ export class HistoryStore {
           restore();
         },
         redo: hide,
-        commit: () => {
-          this.#send(tokens, account, restore);
-        },
+        commit: () => this.#send(tokens, account, restore),
         // The site cannot be told to remember a listen again.
         final: true,
       },
@@ -113,8 +111,8 @@ export class HistoryStore {
     this.#publish();
   }
 
-  #send(tokens: string[], account: number, restore: () => void): void {
-    if (account !== this.#account) return;
+  #send(tokens: string[], account: number, restore: () => void): Promise<void> | undefined {
+    if (account !== this.#account) return undefined;
     const done = (failed: boolean): void => {
       if (account !== this.#account) return;
       this.#waiting -= 1;
@@ -122,7 +120,7 @@ export class HistoryStore {
       restore();
       this.#notices.show(t('Не вдалося прибрати з історії'));
     };
-    commands.removeFromHistory(tokens).then(
+    return commands.removeFromHistory(tokens).then(
       (reply) => {
         done(reply.kind === 'failed');
       },

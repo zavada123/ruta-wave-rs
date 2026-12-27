@@ -53,6 +53,7 @@ import { useShortcuts, type OwnWindow } from './shell/useShortcuts';
 import { WindowShortcuts } from './shell/WindowShortcuts';
 import { useSidebar } from './shell/useSidebar';
 import { useAccount } from './useAccount';
+import { useClosing } from './useClosing';
 import { useOnline } from './shell/online';
 import { linkedTitle, useLinks } from './useLinks';
 import { useScrollMemory } from './useScrollMemory';
@@ -152,6 +153,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
     [player],
   );
   useShortcuts(dispatch, searchRef, player.notices, openWindow);
+  useClosing(player.notices);
   usePlayerShortcuts(player, tracks, hasSession(account));
   useEffect(() => {
     void settings.connect();

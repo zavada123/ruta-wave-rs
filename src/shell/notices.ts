@@ -10,7 +10,8 @@ const REMEMBERED = 20;
  */
 export interface Deferred {
   readonly undo: () => void;
-  readonly commit: () => void;
+  /** What is being sent, when that takes a while. */
+  readonly commit: () => Promise<void> | undefined;
   /** Does it again after it was taken back; without it there is nothing to redo. */
   readonly redo?: () => void;
   /** Once committed it is done for good. */
@@ -52,7 +53,7 @@ export class Notices {
   readonly snapshot = (): Notice | null => this.#notice;
 
   show(text: string, deferred?: Deferred): void {
-    this.#settle();
+    void this.#settle();
     if (deferred !== undefined) {
       this.#done = [...this.#done, { text, deferred }].slice(-REMEMBERED);
       this.#undone = [];
@@ -66,7 +67,7 @@ export class Notices {
     const step = this.#done.pop();
     if (step === undefined) return false;
     if (this.#deferred === step.deferred) this.#deferred = null;
-    else this.#settle();
+    else void this.#settle();
     this.#close();
     step.deferred.undo();
     if (step.deferred.redo !== undefined) this.#undone.push(step);
@@ -77,11 +78,18 @@ export class Notices {
   redo(): boolean {
     const step = this.#undone.pop();
     if (step?.deferred.redo === undefined) return false;
-    this.#settle();
+    void this.#settle();
     step.deferred.redo();
     this.#done.push(step);
     this.#present(step.text, step.deferred);
     return true;
+  }
+
+  /** Carries out now what waits for its message, before the app goes. */
+  async commitNow(): Promise<void> {
+    const sent = this.#settle();
+    this.#close();
+    await sent;
   }
 
   /** Holds the message while the pointer or the focus is on it. */
@@ -97,7 +105,7 @@ export class Notices {
     this.#since = Date.now();
     this.#timer = window.setTimeout(
       () => {
-        this.#settle();
+        void this.#settle();
         this.#close();
       },
       Math.max(this.#left, 0),
@@ -120,14 +128,15 @@ export class Notices {
     this.resume();
   }
 
-  #settle(): void {
+  #settle(): Promise<void> | undefined {
     const deferred = this.#deferred;
-    if (deferred === null) return;
+    if (deferred === null) return undefined;
     this.#deferred = null;
-    deferred.commit();
+    const sent = deferred.commit();
     if (deferred.final === true) {
       this.#done = this.#done.filter((step) => step.deferred !== deferred);
     }
+    return sent;
   }
 
   #close(): void {

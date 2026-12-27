@@ -45,6 +45,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "settings_set",
         "open_settings",
         "call_apps",
+        "closing_subscribe",
+        "closing_done",
         "notifications_blocked",
         "open_notification_settings",
         "account_menu",

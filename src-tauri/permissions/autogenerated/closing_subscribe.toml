@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-closing-subscribe"
+description = "Enables the closing_subscribe command without any pre-configured scope."
+commands.allow = ["closing_subscribe"]
+
+[[permission]]
+identifier = "deny-closing-subscribe"
+description = "Denies the closing_subscribe command without any pre-configured scope."
+commands.deny = ["closing_subscribe"]
