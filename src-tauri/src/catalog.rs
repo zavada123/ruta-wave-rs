@@ -43,6 +43,8 @@ pub(crate) enum Failure {
     Unavailable,
     /// The sign-in is no longer accepted.
     SessionEnded,
+    /// Too much was asked for in a short while.
+    RateLimited,
     /// The answer, or the app itself, was not as expected.
     Unexpected,
 }
@@ -50,6 +52,7 @@ pub(crate) enum Failure {
 impl From<Error> for Failure {
     fn from(error: Error) -> Self {
         match error {
+            Error::Status(429) => Self::RateLimited,
             Error::Network | Error::Status(_) => Self::Network,
             Error::Unavailable => Self::Unavailable,
             Error::Unauthorized => Self::SessionEnded,

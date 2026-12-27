@@ -77,6 +77,7 @@ const failures: Readonly<Record<Failure, string>> = {
   network: 'Не вдалося підключитися до YouTube Music',
   unavailable: 'Цей трек недоступний',
   sessionEnded: 'Ваш сеанс завершився. Увійдіть знову.',
+  rateLimited: 'YouTube Music обмежує запити, спробуйте пізніше',
   unexpected: didNotStart,
 };
 

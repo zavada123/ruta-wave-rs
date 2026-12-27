@@ -22,7 +22,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": null
+      "setVideoId": null,
+      "rating": null
     },
     {
       "target": {
@@ -45,7 +46,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": null
+      "setVideoId": null,
+      "rating": null
     },
     {
       "target": {
@@ -67,7 +69,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": null
+      "setVideoId": null,
+      "rating": null
     }
   ],
   "continuation": null

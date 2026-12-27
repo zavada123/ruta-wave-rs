@@ -62,7 +62,8 @@
     "available": true,
     "description": null,
     "played": null,
-    "setVideoId": null
+    "setVideoId": null,
+    "rating": null
   },
   "topSubscription": null,
   "results": {
@@ -98,7 +99,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQIIAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -133,7 +135,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQIQAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -170,7 +173,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQIYAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -198,7 +202,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQIgAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -235,7 +240,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgeKAQQoAEABahIQBRAJEBAQAxAEEAoQDhAVEBE%3D"
@@ -271,7 +277,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQJQAWoSEAUQCRAQEAMQBBAKEA4QFRAR"
@@ -296,7 +303,8 @@
             "available": true,
             "description": null,
             "played": null,
-            "setVideoId": null
+            "setVideoId": null,
+            "rating": null
           }
         ],
         "more": "EgWKAQJIAWoSEAUQCRAQEAMQBBAKEA4QFRAR"

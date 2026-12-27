@@ -292,6 +292,8 @@ pub struct Item {
     pub played: Option<u8>,
     /// Its place in the playlist listed, where the site names one.
     pub set_video_id: Option<Token>,
+    /// What the account thinks of the track, where the row says.
+    pub rating: Option<Rating>,
 }
 
 /// How a shelf lays out its items.

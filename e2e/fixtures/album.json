@@ -59,7 +59,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "E09F47EBF57B19B1"
+      "setVideoId": "E09F47EBF57B19B1",
+      "rating": null
     },
     {
       "target": {
@@ -83,7 +84,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "F188FEE803386157"
+      "setVideoId": "F188FEE803386157",
+      "rating": null
     },
     {
       "target": {
@@ -107,7 +109,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "83B4F80246C22A54"
+      "setVideoId": "83B4F80246C22A54",
+      "rating": null
     }
   ],
   "shelves": [
@@ -146,7 +149,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": null
+          "setVideoId": null,
+          "rating": null
         }
       ]
     },
@@ -185,7 +189,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": null
+          "setVideoId": null,
+          "rating": null
         },
         {
           "target": {
@@ -216,7 +221,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": null
+          "setVideoId": null,
+          "rating": null
         },
         {
           "target": {
@@ -239,7 +245,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": null
+          "setVideoId": null,
+          "rating": null
         }
       ]
     }

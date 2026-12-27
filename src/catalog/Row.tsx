@@ -7,6 +7,7 @@ import { MoreButton } from '../menu/MoreButton';
 import { playRequestOf } from '../player/items';
 import { usePlayerStore } from '../player/context';
 import { PlayButton, PlayMark, useIndicator, type Indicator } from '../player/PlayMark';
+import { LikedMark, RowRating } from '../player/RowRating';
 import { usePickedKey } from '../usePickedKey';
 import { Artwork, Explicit } from './Artwork';
 import { CreditLink, CreditList } from './Credits';
@@ -172,6 +173,9 @@ export function Row({
       {density === 'detailed' && (
         <span className="track-album">{item.album && <CreditLink credit={item.album} />}</span>
       )}
+      {item.target.kind === 'song' && (
+        <LikedMark videoId={item.target.videoId} told={item.rating ?? null} />
+      )}
       {duration !== null && <span className="track-duration">{duration}</span>}
       {selection !== undefined ? (
         <SelectButton item={item} selection={selection} />
@@ -180,7 +184,12 @@ export function Row({
       ) : (
         playable && <PlayButton item={item} place="cover" state={state} />
       )}
-      <MoreButton subject={subject} className="row-more" />
+      <span className="row-actions">
+        {item.target.kind === 'song' && (
+          <RowRating title={item.title} videoId={item.target.videoId} told={item.rating ?? null} />
+        )}
+        <MoreButton subject={subject} />
+      </span>
       {action}
     </li>
   );

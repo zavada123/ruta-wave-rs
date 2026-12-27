@@ -1,7 +1,7 @@
 //! Cards and rows.
 
 use rw_domain::artwork::image_url;
-use rw_domain::catalog::{BrowseTarget, Credit, Item, Rank, Subscription, Target, Trend};
+use rw_domain::catalog::{BrowseTarget, Credit, Item, Rank, Rating, Subscription, Target, Trend};
 use rw_domain::{BrowseId, PlaylistId, VideoId};
 use serde_json::Value;
 
@@ -134,6 +134,7 @@ fn bare(target: Target, title: String, renderer: &Value) -> Item {
         description: None,
         played: None,
         set_video_id: None,
+        rating: None,
     }
 }
 
@@ -212,8 +213,27 @@ fn list_row(row: &Value) -> Option<Item> {
         })),
         set_video_id: string(row, "/playlistItemData/playlistSetVideoId")
             .and_then(|place| place.parse().ok()),
+        rating: row_rating(row),
         ..base
     })
+}
+
+/// What the like button in a row's menu shows.
+fn row_rating(row: &Value) -> Option<Rating> {
+    list(row, "/menu/menuRenderer/topLevelButtons")
+        .iter()
+        .find_map(|button| string(button, "/likeButtonRenderer/likeStatus"))
+        .and_then(rating_of)
+}
+
+/// The site's name for a rating.
+pub(crate) fn rating_of(status: &str) -> Option<Rating> {
+    match status {
+        "LIKE" => Some(Rating::Like),
+        "DISLIKE" => Some(Rating::Dislike),
+        "INDIFFERENT" => Some(Rating::Indifferent),
+        _ => None,
+    }
 }
 
 /// A show-page episode row: the whole row plays.

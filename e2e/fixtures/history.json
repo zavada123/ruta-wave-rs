@@ -36,7 +36,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": "289F4A46DF0A30D2"
+          "setVideoId": "289F4A46DF0A30D2",
+          "rating": null
         },
         "removal": "PLACEHOLDER_FEEDBACK_1"
       },
@@ -68,7 +69,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": "56B44F6D10557CC6"
+          "setVideoId": "56B44F6D10557CC6",
+          "rating": null
         },
         "removal": "PLACEHOLDER_FEEDBACK_2"
       }
@@ -105,7 +107,8 @@
           "available": true,
           "description": null,
           "played": null,
-          "setVideoId": "017208FAA85233F9"
+          "setVideoId": "017208FAA85233F9",
+          "rating": null
         },
         "removal": null
       }

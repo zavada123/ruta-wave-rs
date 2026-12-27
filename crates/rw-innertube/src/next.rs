@@ -8,6 +8,7 @@ use rw_domain::catalog::{
 };
 use serde_json::Value;
 
+use crate::items::rating_of;
 use crate::json::{list, string, text_at};
 use crate::page;
 
@@ -123,12 +124,7 @@ fn rating(answer: &Value) -> Option<Rating> {
         .iter()
         .filter_map(|action| action.get("likeButtonRenderer"))
         .find(|button| string(button, "/target/videoId") == Some(served))?;
-    match string(button, "/likeStatus")? {
-        "LIKE" => Some(Rating::Like),
-        "DISLIKE" => Some(Rating::Dislike),
-        "INDIFFERENT" => Some(Rating::Indifferent),
-        _ => None,
-    }
+    rating_of(string(button, "/likeStatus")?)
 }
 
 /// What a lyrics page holds.

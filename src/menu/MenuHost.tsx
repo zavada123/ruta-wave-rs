@@ -5,6 +5,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
   type ReactNode,
+  useMemo,
 } from 'react';
 
 import { pageOf } from '../catalog/items';
@@ -25,7 +26,7 @@ import {
   type MenuAction,
   type MenuSubject,
 } from './actions';
-import { MenuContext, type MenuAnchor, type OpenMenu } from './context';
+import { AccountGateContext, MenuContext, type MenuAnchor, type OpenMenu } from './context';
 import { linkOf } from './links';
 import { Popup, type Choice } from './Popup';
 import { enqueueOf, playOf, radioOf, shuffleOf } from './requests';
@@ -158,6 +159,13 @@ function ItemMenu({
         if (!acts.signedIn) acts.onNeedAccount(signInToRate('like'));
         else if ('videoId' in target) store.ratings.rate(target.videoId, 'like');
         break;
+      case 'likeAll':
+      case 'dislikeAll': {
+        const rating = action === 'likeAll' ? 'like' : 'dislike';
+        if (!acts.signedIn) acts.onNeedAccount(signInToRate(rating));
+        else subject.rateAll?.(rating);
+        break;
+      }
       case 'copyLink':
         if (link !== null) store.copyLink(link);
         break;
@@ -236,10 +244,11 @@ export function MenuHost({
   const closePrompt = useCallback(() => {
     setNeeded(null);
   }, []);
+  const gate = useMemo(() => ({ signedIn, ask: setNeeded }), [signedIn]);
 
   return (
     <MenuContext value={open}>
-      {children}
+      <AccountGateContext value={gate}>{children}</AccountGateContext>
       {shown !== null && (
         <ItemMenu
           key={shown.number}

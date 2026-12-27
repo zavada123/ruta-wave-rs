@@ -41,6 +41,7 @@ interface Props {
   readonly menu?: Item;
   /** Present for one's own playlist, whose name and the rest can be changed. */
   readonly onEdit?: (() => void) | undefined;
+  readonly onRateAll?: ((rating: 'like' | 'dislike') => void) | undefined;
   /** The filter of a track list. */
   readonly children?: ReactNode;
 }
@@ -107,6 +108,7 @@ function Actions({
   share,
   menu,
   onEdit,
+  onRateAll,
   children,
 }: {
   readonly header: PageHeader;
@@ -115,6 +117,7 @@ function Actions({
   readonly share: string | null;
   readonly menu: Item | undefined;
   readonly onEdit: (() => void) | undefined;
+  readonly onRateAll: ((rating: 'like' | 'dislike') => void) | undefined;
   readonly children: ReactNode;
 }): ReactElement {
   const store = usePlayerStore();
@@ -178,7 +181,14 @@ function Actions({
       {header.bookmark && <KeepButton bookmark={header.bookmark} podcast={podcast} />}
       {share !== null && <CopyLink url={share} />}
       {menu !== undefined && (
-        <MoreButton subject={{ item: menu, place: 'header', ...(onEdit && { edit: onEdit }) }} />
+        <MoreButton
+          subject={{
+            item: menu,
+            place: 'header',
+            ...(onEdit && { edit: onEdit }),
+            ...(onRateAll && { rateAll: onRateAll }),
+          }}
+        />
       )}
       {children}
     </div>
@@ -193,6 +203,7 @@ export function Header({
   share,
   menu,
   onEdit,
+  onRateAll,
   children,
 }: Props): ReactElement {
   const description = header.description ?? null;
@@ -222,6 +233,7 @@ export function Header({
           share={share}
           menu={menu}
           onEdit={onEdit}
+          onRateAll={onRateAll}
         >
           {children}
         </Actions>

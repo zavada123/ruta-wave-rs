@@ -1,5 +1,38 @@
-import { commands, type Rating } from '../bindings';
+import { commands, type ChangeReply, type Rating } from '../bindings';
+import { plural } from '../plural';
 import type { Notices } from '../shell/notices';
+
+/** The tracks of a list, and whether all of it could be read. */
+export interface Listed {
+  readonly videoIds: readonly string[];
+  readonly complete: boolean;
+}
+
+/** The most tracks rated in one go, as in the original. */
+export const RATE_ALL_LIMIT = 500;
+
+const failure = 'Не вдалося оновити оцінку';
+const lost = { kind: 'failed', reason: 'unexpected' } as const;
+
+/** What is said after a whole list was gone through. */
+export function ratedMessage(
+  rating: Rating,
+  done: number,
+  total: number,
+  { limited, complete }: { readonly limited: boolean; readonly complete: boolean },
+): string {
+  const liked = rating === 'like';
+  const songs = plural(done, 'пісня', 'пісні', 'пісень');
+  const counted = liked
+    ? `Вподобано ${String(done)} ${plural(done, 'пісню', 'пісні', 'пісень')}`
+    : `Не ${plural(done, 'сподобалася', 'сподобалися', 'сподобалося')} ${String(done)} ${songs}`;
+  const ofAll = `${liked ? 'Вподобано' : 'Не сподобалося'} ${String(done)} з ${String(total)} ${plural(total, 'пісні', 'пісень', 'пісень')}`;
+  // With part of the list unread, how many there are is not known.
+  const said = complete ? ofAll : counted;
+  if (limited) return `${said}. YouTube Music обмежує запити, спробуйте пізніше`;
+  if (!complete) return `${counted}. Решту не вдалося завантажити`;
+  return done === total ? counted : ofAll;
+}
 
 /**
  * What was rated since the app started. A rating shows at once and is taken back when the site
@@ -7,10 +40,13 @@ import type { Notices } from '../shell/notices';
  */
 export class Ratings {
   readonly #notices: Notices;
-  #chosen = new Map<string, Rating>();
+  #chosen: ReadonlyMap<string, Rating> = new Map();
   /** The latest request for each track: an older one that fails no longer matters. */
   readonly #latest = new Map<string, number>();
   #requests = 0;
+  /** Counts the runs over whole lists: only the latest one goes on. */
+  #run = 0;
+  #runs: Promise<void> = Promise.resolve();
   readonly #listeners = new Set<() => void>();
 
   constructor(notices: Notices) {
@@ -24,32 +60,82 @@ export class Ratings {
     };
   };
 
+  readonly snapshot = (): ReadonlyMap<string, Rating> => this.#chosen;
+
   get(videoId: string): Rating | undefined {
     return this.#chosen.get(videoId);
   }
 
   rate(videoId: string, rating: Rating): void {
     const before = this.#chosen.get(videoId);
-    this.#requests += 1;
-    const request = this.#requests;
-    this.#latest.set(videoId, request);
-    this.#chosen.set(videoId, rating);
-    this.#notify();
+    const request = this.#ask(videoId);
+    this.#choose(videoId, rating);
     const failed = (): void => {
       if (this.#latest.get(videoId) !== request) return;
-      if (before === undefined) this.#chosen.delete(videoId);
-      else this.#chosen.set(videoId, before);
-      this.#notify();
-      this.#notices.show('Не вдалося оновити оцінку');
+      this.#choose(videoId, before);
+      this.#notices.show(failure);
     };
     commands.rate(videoId, rating).then((reply) => {
       if (reply.kind === 'failed') failed();
     }, failed);
   }
 
+  /** Rates every track of a list, one after another, and says how that went. */
+  rateAll(rating: Rating, list: () => Promise<Listed>): void {
+    this.#run += 1;
+    const run = this.#run;
+    this.#runs = this.#runs.then(() => this.#rateEach(run, rating, list));
+  }
+
   clear(): void {
+    this.#run += 1;
     this.#chosen = new Map();
     this.#latest.clear();
+    this.#notify();
+  }
+
+  async #rateEach(run: number, rating: Rating, list: () => Promise<Listed>): Promise<void> {
+    // Read through a function: it changes while an answer is awaited.
+    const replaced = (): boolean => run !== this.#run;
+    if (replaced()) return;
+    const listed = await list().catch(() => null);
+    if (replaced()) return;
+    if (listed === null) {
+      this.#notices.show(failure);
+      return;
+    }
+    const videoIds = [...new Set(listed.videoIds)];
+    if (videoIds.length === 0) return;
+    let done = 0;
+    let limited = false;
+    for (const videoId of videoIds.slice(0, RATE_ALL_LIMIT)) {
+      const request = this.#ask(videoId);
+      const reply: ChangeReply = await commands.rate(videoId, rating).catch(() => lost);
+      if (replaced()) return;
+      if (reply.kind === 'done') {
+        done += 1;
+        // Unless it was rated by hand while this was on its way.
+        if (this.#latest.get(videoId) === request) this.#choose(videoId, rating);
+      } else if (reply.reason === 'rateLimited' || reply.reason === 'sessionEnded') {
+        limited = reply.reason === 'rateLimited';
+        break;
+      }
+    }
+    const { complete } = listed;
+    this.#notices.show(ratedMessage(rating, done, videoIds.length, { limited, complete }));
+  }
+
+  #ask(videoId: string): number {
+    this.#requests += 1;
+    this.#latest.set(videoId, this.#requests);
+    return this.#requests;
+  }
+
+  #choose(videoId: string, rating: Rating | undefined): void {
+    const chosen = new Map(this.#chosen);
+    if (rating === undefined) chosen.delete(videoId);
+    else chosen.set(videoId, rating);
+    this.#chosen = chosen;
     this.#notify();
   }
 

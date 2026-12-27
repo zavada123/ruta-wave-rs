@@ -27,7 +27,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "780605BC69C6C250"
+      "setVideoId": "780605BC69C6C250",
+      "rating": null
     },
     {
       "target": {
@@ -56,7 +57,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "4949B9D0837AA5B0"
+      "setVideoId": "4949B9D0837AA5B0",
+      "rating": null
     },
     {
       "target": {
@@ -91,7 +93,8 @@
       "available": true,
       "description": null,
       "played": null,
-      "setVideoId": "BC50DB7391B7A3A4"
+      "setVideoId": "BC50DB7391B7A3A4",
+      "rating": null
     }
   ],
   "continuation": null

@@ -550,6 +550,24 @@ fn an_own_playlist_and_the_next_rows_read_the_same_way() {
 }
 
 #[test]
+fn rows_say_what_the_account_thinks_of_them() {
+    let ratings = |text: &str| {
+        let Some(Entity::Playlist { tracks, .. }) = entity::playlist(&answer(text)) else {
+            panic!("not a playlist");
+        };
+        tracks.iter().map(|track| track.rating).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ratings(include_str!("../tests/fixtures/liked-music.json")),
+        [Some(Rating::Like), Some(Rating::Like)]
+    );
+    assert!(
+        ratings(include_str!("../tests/fixtures/playlist-own.json"))
+            .contains(&Some(Rating::Dislike))
+    );
+}
+
+#[test]
 fn a_show_has_episodes_with_what_was_heard_of_them() {
     let show = answer(include_str!("../tests/fixtures/podcast.json"));
     let Some(Entity::Podcast {
@@ -746,6 +764,13 @@ fn export_pages_for_the_interface_tests() {
         entity_page(
             entity::playlist,
             include_str!("../tests/fixtures/playlist-own.json"),
+        ),
+    );
+    write(
+        "liked-music",
+        entity_page(
+            entity::playlist,
+            include_str!("../tests/fixtures/liked-music.json"),
         ),
     );
     write(

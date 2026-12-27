@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
 import type { BrowseTarget, Entity, Item, Shelf } from '../bindings';
 import { itemKey, type EntityKind } from '../catalog/items';
@@ -7,13 +7,17 @@ import type { PageStore } from '../catalog/pageStore';
 import { ShelfView } from '../catalog/ShelfView';
 import { LoadError, MoreFooter, Skeleton } from '../catalog/states';
 import { usePage } from '../catalog/usePage';
-import { usePlaylistPrompts } from '../playlists/context';
+import { likedBrowseId } from '../library/liked';
+import { usePlayerStore } from '../player/context';
 import { requestOfWatch } from '../player/items';
+import { usePlaylistPrompts } from '../playlists/context';
+import { ConfirmDialog } from '../shell/ConfirmDialog';
 import { ArtistView } from './ArtistView';
 import { EpisodeRow } from './EpisodeRow';
 import { FilterField } from './FilterField';
 import { Header, type PagePlayback } from './Header';
 import { shareUrl } from './links';
+import { everyTrack, recounted, unliked } from './rating';
 import { inFrontOf, without } from './rows';
 import type { EntityData } from './source';
 import { TrackList } from './TrackList';
@@ -89,6 +93,30 @@ function useRemoval(store: Store, target: BrowseTarget, rows: readonly Item[]) {
   };
 }
 
+/** Says that a song left the liked ones while their page was open, and can take that back. */
+function useLeftLiked(liked: boolean, gone: readonly Item[]): void {
+  const player = usePlayerStore();
+  const seen = useRef<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (!liked) return;
+    const now = new Set(
+      gone.flatMap(({ target }) => (target.kind === 'song' ? [target.videoId] : [])),
+    );
+    // What had left before the page was opened is not news.
+    const before = seen.current;
+    seen.current = now;
+    if (before === null) return;
+    const left = [...now].find((videoId) => !before.has(videoId));
+    if (left === undefined) return;
+    player.notices.show('Видалено з вподобаної музики', {
+      undo: () => {
+        player.ratings.rate(left, 'like');
+      },
+      commit: () => undefined,
+    });
+  });
+}
+
 /** An album or a playlist: the header, then tracks that can be filtered. */
 function Tracks({
   store,
@@ -103,8 +131,16 @@ function Tracks({
   readonly filter: string;
   readonly onFilter: (filter: string) => void;
 }): ReactElement {
-  const { header, tracks } = entity;
-  const remove = useRemoval(store, target, tracks);
+  const { header } = entity;
+  const player = usePlayerStore();
+  const chosen = useSyncExternalStore(player.ratings.subscribe, player.ratings.snapshot);
+  const liked = target.browseId === likedBrowseId;
+  // A song no longer liked stays in the page's data, to be back in its place if liked again.
+  const gone = liked ? entity.tracks.filter((track) => unliked(track, chosen)) : [];
+  const tracks = gone.length === 0 ? entity.tracks : entity.tracks.filter((t) => !gone.includes(t));
+  useLeftLiked(liked, gone);
+  const [confirming, setConfirming] = useState(false);
+  const remove = useRemoval(store, target, entity.tracks);
   const { editDetails } = usePlaylistPrompts();
   const own = entity.kind === 'playlist' && entity.owned;
   const edit = own
@@ -140,14 +176,34 @@ function Tracks({
     explicit: header.explicit,
     available: true,
   };
+  function rateAll(rating: 'like' | 'dislike'): void {
+    const more = entity.kind === 'playlist' ? (entity.continuation ?? null) : null;
+    player.ratings.rateAll(rating, () => everyTrack(tracks, more));
+  }
+  const details = header.details ?? null;
   return (
     <>
       <Header
-        header={header}
+        header={{
+          ...header,
+          details: details === null ? null : recounted(details, gone.length),
+          // The liked songs are every account's own: there is nothing to keep or give up.
+          bookmark: liked ? null : (header.bookmark ?? null),
+        }}
         playback={playback}
         share={shareUrl(target, entity)}
         menu={item}
         onEdit={edit}
+        // Only the whole list: a filtered one would leave it unclear what gets rated.
+        onRateAll={
+          filter.trim() === ''
+            ? (rating) => {
+                // Dislikes replace likes, which cannot be got back.
+                if (rating === 'dislike') setConfirming(true);
+                else rateAll(rating);
+              }
+            : undefined
+        }
       >
         <FilterField value={filter} onChange={onFilter} />
       </Header>
@@ -158,6 +214,20 @@ function Tracks({
         filter={filter}
         onRemove={own ? remove : undefined}
       />
+      {confirming && (
+        <ConfirmDialog
+          title="Поставити «Не подобається» всім пісням?"
+          message="Ваші вподобання цих пісень буде замінено. Це не можна скасувати."
+          confirm="Не подобається все"
+          onConfirm={() => {
+            setConfirming(false);
+            rateAll('dislike');
+          }}
+          onClose={() => {
+            setConfirming(false);
+          }}
+        />
+      )}
       {tracks.length === 0 && (
         <p className="empty-note">
           {album ? 'У цьому альбомі немає доступних пісень' : 'Цей плейлист порожній'}

@@ -337,6 +337,8 @@ export type Failure =
 "unavailable" | 
 /**  The sign-in is no longer accepted. */
 "sessionEnded" | 
+/**  Too much was asked for in a short while. */
+"rateLimited" | 
 /**  The answer, or the app itself, was not as expected. */
 "unexpected";
 
@@ -423,6 +425,8 @@ export type Item = {
 	played?: number | null,
 	/**  Its place in the playlist listed, where the site names one. */
 	setVideoId?: Token | null,
+	/**  What the account thinks of the track, where the row says. */
+	rating?: Rating | null,
 };
 
 /**  How a shelf lays out its items. */

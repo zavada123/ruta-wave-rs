@@ -16,6 +16,7 @@ import { usePickedKey } from '../usePickedKey';
 import { usePlayer, usePlayerStore } from './context';
 import { itemOfEntry } from './items';
 import { PanelSkeleton } from './Panel';
+import { RowRating } from './RowRating';
 import { PlayMark } from './PlayMark';
 
 /** Keeps the queue: in a new playlist, or in one there is. */
@@ -211,7 +212,10 @@ function QueueRow({
         onDoubleClick={play}
         onKeyDown={onKeyDown}
       />
-      <MoreButton subject={subject} className="row-more" />
+      <span className="row-actions">
+        <RowRating title={entry.title} videoId={entry.videoId} told={null} />
+        <MoreButton subject={subject} />
+      </span>
     </li>
   );
 }

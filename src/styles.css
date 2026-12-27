@@ -1965,6 +1965,49 @@ h2 {
   margin-top: -24px;
 }
 
+/* Like, dislike and "⋯" lie over the end of a row while it is pointed at, as in the original. */
+.row-actions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-base) 92%, transparent);
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.track:has(> .row-action) > .row-actions {
+  right: 48px;
+}
+
+.track:hover > .row-actions,
+.track:focus-within > .row-actions,
+.track[data-selected='true'] > .row-actions {
+  opacity: 1;
+}
+
+.row-rate svg,
+.liked-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.row-rate .solid,
+.liked-mark .solid {
+  fill: currentcolor;
+}
+
+.liked-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  color: var(--text-secondary);
+}
+
 .row-action {
   position: relative;
   z-index: 1;

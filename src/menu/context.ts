@@ -41,3 +41,17 @@ export function useContextMenu(): (subject: MenuSubject, event: MouseEvent) => v
     });
   };
 }
+
+/** Whether someone is signed in, and how to say that an action needs them to be. */
+export interface AccountGate {
+  readonly signedIn: boolean;
+  readonly ask: (reason: string) => void;
+}
+
+export const AccountGateContext = createContext<AccountGate | null>(null);
+
+export function useAccountGate(): AccountGate {
+  const gate = useContext(AccountGateContext);
+  if (gate === null) throw new Error('no menu above this component');
+  return gate;
+}

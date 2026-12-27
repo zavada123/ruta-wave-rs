@@ -6,6 +6,7 @@ const reasons: Readonly<Record<Failure, string>> = {
   network: 'Перевірте з’єднання та спробуйте ще раз.',
   unavailable: 'Ця сторінка недоступна.',
   sessionEnded: 'Сеанс Google завершився. Вийдіть і увійдіть знову.',
+  rateLimited: 'YouTube Music обмежує запити. Спробуйте пізніше.',
   unexpected: 'YouTube Music відповів не так, як очікувалося.',
 };
 

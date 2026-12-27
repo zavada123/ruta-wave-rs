@@ -175,6 +175,7 @@ function podcastReply(command: string, args: string, options: Options): unknown 
 /** The page of its own that matches the identifier's prefix. */
 function entityFor(args: string, own: boolean): Entity {
   for (const [prefix, name] of [
+    ['"VLLM"', 'liked-music'],
     ['"VL', own ? 'playlist-own' : 'playlist'],
     ['"MPSP', 'podcast'],
     ['"MPREb', 'album'],
