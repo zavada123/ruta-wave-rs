@@ -6,8 +6,8 @@
 use rw_domain::VideoId;
 
 use crate::{
-    Command, Effect, Engine, PageMessage, ProblemKind, QueueEvent, QueueRow, Repeat, Report,
-    RowLink, is_player_navigation,
+    Command, Effect, Engine, Kept, Last, PageMessage, ProblemKind, QueueEvent, QueueRow, Repeat,
+    Report, RowLink, is_player_navigation,
 };
 
 fn video(id: &str) -> VideoId {
@@ -534,5 +534,163 @@ fn a_queue_row_leads_to_the_pages_of_its_artists_and_album() {
     assert_eq!(
         entry.album.as_ref().unwrap().page.browse_id.as_str(),
         "MPREb_1"
+    );
+}
+
+fn left_at(elapsed_ms: u32) -> Kept {
+    Kept {
+        last: Some(Last {
+            video_id: video("one"),
+            playlist_id: None,
+            elapsed_ms,
+        }),
+        ..Kept::default()
+    }
+}
+
+fn kept_place(engine: &Engine) -> u32 {
+    engine.kept().0.last.as_ref().unwrap().elapsed_ms
+}
+
+fn playback(paused: bool, time: f64) -> PageMessage {
+    from("a", Report::Playback { paused, time })
+}
+
+#[test]
+fn the_last_track_is_kept_with_its_place_every_few_seconds() {
+    let mut engine = playing();
+    let last = engine.kept().0.last.clone().unwrap();
+    assert_eq!(last.video_id, video("one"));
+    assert_eq!(last.playlist_id.unwrap().as_str(), "RDAMVMone");
+
+    engine.report(from("a", Report::Time { time: 3.0 }));
+    assert_eq!(kept_place(&engine), 0);
+    engine.report(from("a", Report::Time { time: 5.5 }));
+    assert_eq!(kept_place(&engine), 5_500);
+    // A pause is kept at once, and so is the place at quitting.
+    engine.report(playback(true, 6.0));
+    assert_eq!(kept_place(&engine), 6_000);
+    engine.report(from("a", Report::Time { time: 8.0 }));
+    engine.keep_position();
+    assert_eq!(kept_place(&engine), 8_000);
+}
+
+#[test]
+fn a_track_is_brought_back_quiet_and_where_it_was() {
+    let mut engine = Engine::default();
+    engine.restore(left_at(90_000));
+    let effects = engine.resume(false);
+    assert!(address(&effects).contains("watch?v=one"));
+
+    engine.report(from("a", Report::Ready));
+    let effects = engine.report(from("a", song("one")));
+    assert_eq!(scripts(&effects), ["window.__rwBridge?.run(\"seekTo\",90)"]);
+    // The fresh page is at its start, which is not the place to keep.
+    engine.report(playback(true, 0.0));
+    assert_eq!(kept_place(&engine), 90_000);
+    let effects = engine.report(playback(false, 0.0));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"pause\",null)"]
+    );
+
+    // There: from here on the person decides.
+    engine.report(playback(true, 90.0));
+    assert!(engine.report(playback(false, 91.0)).is_empty());
+    engine.report(from("a", Report::Time { time: 99.0 }));
+    assert_eq!(kept_place(&engine), 99_000);
+}
+
+#[test]
+fn play_pressed_while_a_track_comes_back_starts_it_at_its_place() {
+    let mut engine = Engine::default();
+    engine.restore(left_at(90_000));
+    engine.resume(false);
+    engine.report(from("a", Report::Ready));
+    engine.command(Command::Toggle);
+    let effects = engine.report(from("a", song("one")));
+    assert_eq!(
+        scripts(&effects),
+        [
+            "window.__rwBridge?.run(\"seekTo\",90)",
+            "window.__rwBridge?.run(\"play\",null)"
+        ]
+    );
+}
+
+#[test]
+fn nothing_is_brought_back_once_something_was_chosen() {
+    let mut engine = Engine::default();
+    engine.restore(left_at(90_000));
+    engine.play(video("two"), None, true, false);
+    assert!(engine.resume(false).is_empty());
+    // And only the first time.
+    let mut engine = Engine::default();
+    engine.restore(left_at(90_000));
+    assert!(!engine.resume(false).is_empty());
+    assert!(engine.resume(false).is_empty());
+}
+
+#[test]
+fn another_account_keeps_the_choices_but_not_the_track() {
+    let mut engine = playing();
+    engine.command(Command::SetVolume { level: 30 });
+    let before = engine.kept().1;
+    engine.reset();
+    let (kept, revision) = engine.kept();
+    assert_eq!(kept.last, None);
+    assert_eq!(kept.volume, Some(30));
+    assert_ne!(revision, before);
+    assert_eq!(engine.view().volume, 30);
+    assert!(engine.resume(false).is_empty());
+}
+
+#[test]
+fn choices_are_kept_and_told_to_a_new_page() {
+    let mut engine = playing();
+    engine.command(Command::SetVolume { level: 40 });
+    engine.command(Command::ToggleMute);
+    engine.command(Command::CycleRepeat);
+    engine.command(Command::ToggleShuffle);
+    let kept = engine.kept().0.clone();
+    assert_eq!(kept.volume, Some(40));
+    assert!(kept.muted);
+    assert_eq!(kept.repeat, Repeat::All);
+    assert!(kept.shuffle);
+
+    let mut engine = Engine::default();
+    engine.restore(Kept {
+        repeat: Repeat::One,
+        ..kept
+    });
+    engine.play(video("one"), None, true, false);
+    let effects = engine.report(from("a", Report::Ready));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"setVolume\",40)"]
+    );
+    let effects = engine.report(from(
+        "a",
+        Report::Volume {
+            volume: 100.0,
+            muted: false,
+        },
+    ));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"toggleMute\",null)"]
+    );
+    let effects = engine.report(from("a", Report::Repeat { mode: Repeat::Off }));
+    assert_eq!(effects.len(), 2);
+    let effects = engine.report(from("a", Report::Shuffle { on: false }));
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"toggleShuffle\",null)"]
+    );
+    // What the page says afterwards is only shown.
+    assert!(
+        engine
+            .report(from("a", Report::Shuffle { on: false }))
+            .is_empty()
     );
 }

@@ -2527,6 +2527,7 @@ dependencies = [
  "rw-innertube",
  "rw-player",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "sys-locale",

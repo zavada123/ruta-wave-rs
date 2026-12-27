@@ -1,7 +1,11 @@
 //! The state of the player and what each event asks the app to do.
 
+mod memory;
+
 use std::time::Duration;
 
+pub use memory::{Kept, Last};
+use memory::{Resume, Untold};
 use rw_domain::artwork::image_url;
 use rw_domain::catalog::{BrowseTarget, Credit};
 use rw_domain::{PlaylistId, VideoId};
@@ -71,8 +75,13 @@ pub struct Engine {
     wants_play: bool,
     /// Pause was pressed while the track was still starting.
     holds_pause: bool,
-    /// The level set in the app; a new page brings back the one it stored itself.
-    volume: Option<u8>,
+    /// The choices made in the app and the last track, kept for new pages and launches.
+    kept: Kept,
+    /// Grows with every change of what is kept.
+    kept_revision: u32,
+    /// Where bringing back the last launch's track stands.
+    resume: Resume,
+    untold: Untold,
     problems: u32,
     changes: u32,
     queue: Queue,
@@ -93,20 +102,18 @@ impl Engine {
         (&self.queue, self.queue_revision)
     }
 
-    /// Forgets the track and the page, keeping the chosen volume. For a change of account.
+    /// Forgets the track and the page, keeping the choices. For a change of account.
     pub fn reset(&mut self) {
-        let volume = self.volume;
-        let load = self.load;
-        let queue_revision = self.queue_revision.wrapping_add(1);
+        self.forget_last();
+        let kept = std::mem::take(&mut self.kept);
         *self = Self {
-            load,
-            volume,
-            queue_revision,
+            load: self.load,
+            kept_revision: self.kept_revision,
+            queue_revision: self.queue_revision.wrapping_add(1),
+            resume: Resume::Over,
             ..Self::default()
         };
-        if let Some(volume) = volume {
-            self.view.volume = volume;
-        }
+        self.restore(kept);
     }
 
     /// Starts a track. `mix` asks for the radio of a track that belongs to no list.
@@ -127,6 +134,7 @@ impl Engine {
         self.reloads = 0;
         self.wants_play = true;
         self.holds_pause = false;
+        self.resume = Resume::Over;
         self.navigate()
     }
 
@@ -193,6 +201,7 @@ impl Engine {
         {
             return Vec::new();
         }
+        self.remember_choice(&command);
         let run = |operation, value| vec![Effect::Run(call(operation, value))];
         match command {
             // `Toggle` was turned into one of the first two above.
@@ -259,7 +268,6 @@ impl Engine {
 
     fn set_volume(&mut self, level: u8) -> Vec<Effect> {
         let level = level.min(MAX_VOLUME);
-        self.volume = Some(level);
         self.view.volume = level;
         let mut effects = Vec::new();
         if self.view.muted && level > 0 {
@@ -280,7 +288,8 @@ impl Engine {
             self.document = Some(doc);
             self.view.ad = false;
             self.view.buffering = false;
-            return self.volume.map_or_else(Vec::new, |level| {
+            self.untold = Untold::ALL;
+            return self.kept.volume.map_or_else(Vec::new, |level| {
                 vec![Effect::Run(call("setVolume", Some(f64::from(level))))]
             });
         }
@@ -328,46 +337,63 @@ impl Engine {
                     duration_ms: seconds.and_then(millis).unwrap_or(0),
                 });
             }
-            Report::Playback { paused, time } => {
+            Report::Playback { paused, time } => return self.playback(paused, time),
+            Report::Time { time } => {
                 self.clock(time);
-                self.view.paused = paused;
-                if self.holds_pause {
-                    if !paused {
-                        return vec![Effect::Run(call("pause", None))];
-                    }
-                    // The track is up and quiet: from here on the person decides.
-                    if self.settled {
-                        self.holds_pause = false;
-                    }
-                }
-                if !paused && !self.view.ad {
-                    self.wants_play = false;
-                }
+                self.arrive();
+                self.remember_position(false);
             }
-            Report::Time { time } => self.clock(time),
             Report::Volume { volume, muted } => {
                 if let Some(level) = percent(volume) {
                     self.view.volume = level;
                     self.view.muted = muted;
+                    return self.told_volume(muted);
                 }
             }
             Report::Queue { offset, rows } => self.keep_queue(offset, rows),
             Report::Added { next, added, total } => self.added(next, added, total),
             Report::Removed => self.tell(QueueEvent::Removed),
             Report::Moved => self.tell(QueueEvent::Moved),
-            Report::Repeat { mode } => self.view.repeat = mode,
-            Report::Shuffle { on } => self.view.shuffle = on,
+            Report::Repeat { mode } => {
+                self.view.repeat = mode;
+                return self.told_repeat(mode);
+            }
+            Report::Shuffle { on } => {
+                self.view.shuffle = on;
+                return self.told_shuffle(on);
+            }
             Report::Ad { on } => self.view.ad = on,
             Report::Buffering { on } => self.view.buffering = on,
             Report::Unavailable { video_id } => {
                 if video_id.parse::<VideoId>().is_ok() {
                     self.settled = true;
+                    self.resume = Resume::Over;
                     self.wants_play = false;
                     self.view.starting = None;
                     self.fail(ProblemKind::Unavailable);
                 }
             }
         }
+        Vec::new()
+    }
+
+    fn playback(&mut self, paused: bool, time: f64) -> Vec<Effect> {
+        self.clock(time);
+        self.view.paused = paused;
+        self.arrive();
+        if self.holds_pause {
+            if !paused {
+                return vec![Effect::Run(call("pause", None))];
+            }
+            // The track is up, quiet and in its place: from here on the person decides.
+            if self.settled && !self.resume.is_going() {
+                self.holds_pause = false;
+            }
+        }
+        if !paused && !self.view.ad {
+            self.wants_play = false;
+        }
+        self.remember_position(paused);
         Vec::new()
     }
 
@@ -398,17 +424,18 @@ impl Engine {
             self.view.elapsed_ms = 0;
             self.reloads = 0;
         }
+        // Before anything sounds, so that a brought back track is not heard from its start.
+        let seek = self.seek_back(&song);
+        self.remember_song(&song);
         if let Some(target) = &mut self.target {
             // What plays now is what a reload must bring back.
             target.video = song.video_id.clone();
             target.playlist.clone_from(&song.playlist_id);
         }
         self.view.song = Some(song);
-        if self.wants_play && !self.holds_pause && self.view.paused {
-            vec![Effect::Run(call("play", None))]
-        } else {
-            Vec::new()
-        }
+        let play = (self.wants_play && !self.holds_pause && self.view.paused)
+            .then(|| Effect::Run(call("play", None)));
+        seek.into_iter().chain(play).collect()
     }
 
     fn clock(&mut self, seconds: f64) {

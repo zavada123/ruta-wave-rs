@@ -10,7 +10,7 @@ mod tests;
 mod title;
 mod view;
 
-pub use engine::{Effect, Engine};
+pub use engine::{Effect, Engine, Kept, Last};
 pub use page::is_player_navigation;
 pub use report::{PageMessage, QueueRow, Report, RowLink};
 pub use view::{

@@ -5,25 +5,29 @@
 //! `rw-player`; this module only carries them out.
 
 use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 
 use rw_domain::catalog::Token;
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::Client;
-use rw_player::{Command, Effect, Engine, PageMessage, Queue, View, is_player_navigation};
+use rw_player::{Command, Effect, Engine, Kept, PageMessage, Queue, View, is_player_navigation};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::Channel;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::auth;
 use crate::catalog::{ChangeReply, Failure};
+use crate::{auth, memory};
 
 /// Label of the player window. Its capability allows it one command, `player_report`.
 const PLAYER_WINDOW: &str = "player";
 
 /// The script that runs in the player page, built from `player/`.
 const BRIDGE: &str = include_str!("../player/bridge.js");
+
+/// Changes of what is kept are gathered for this long, so that a dragged slider writes once.
+const KEEP_AFTER: Duration = Duration::from_secs(1);
 
 /// The player's rules, and who is told when the state changes.
 #[derive(Default)]
@@ -36,6 +40,18 @@ struct Shared {
     told: Option<View>,
     queue_listener: Option<Channel<Queue>>,
     told_queue: Option<u32>,
+    /// Which change of what is kept was last written, and whether a write is on its way.
+    written: u32,
+    writing: bool,
+}
+
+impl Player {
+    /// The player as the last launch left it.
+    pub(crate) fn restored(kept: Kept) -> Self {
+        let mut shared = Shared::default();
+        shared.engine.restore(kept);
+        Self(Mutex::new(shared))
+    }
 }
 
 impl std::fmt::Debug for Player {
@@ -109,10 +125,6 @@ pub(crate) enum PlayReply {
 
 /// Sends the state of the player and its queue now and on every change.
 #[tauri::command]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Tauri hands a command its arguments by value"
-)]
 pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>, queued: Channel<Queue>) {
     let player = app.state::<Player>();
     let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -121,6 +133,19 @@ pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>, queued: C
     shared.queue_listener = Some(queued);
     shared.told_queue = None;
     publish(&mut shared);
+    drop(shared);
+    // The interface is up, so the last launch's track can be brought back; only the first
+    // call does anything. Cookies may not be read from a synchronous command on Windows.
+    tauri::async_runtime::spawn(async move { resume(&app) });
+}
+
+fn resume(app: &AppHandle) {
+    // Without knowing the account, the track is better left alone.
+    let Ok(session) = auth::credentials(app) else {
+        return;
+    };
+    // A failure here means the window could not be made; choosing a track tries again.
+    let _gone = apply(app, |engine| engine.resume(session.is_some()));
 }
 
 /// Starts something.
@@ -224,6 +249,10 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
         let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
         let effects = change(&mut shared.engine);
         publish(&mut shared);
+        if !shared.writing && shared.engine.kept().1 != shared.written {
+            shared.writing = true;
+            tauri::async_runtime::spawn(write_later(app.clone()));
+        }
         effects
     };
     for effect in effects {
@@ -244,6 +273,31 @@ fn apply(app: &AppHandle, change: impl FnOnce(&mut Engine) -> Vec<Effect>) -> ta
         }
     }
     Ok(())
+}
+
+async fn write_later(app: AppHandle) {
+    tokio::time::sleep(KEEP_AFTER).await;
+    let player = app.state::<Player>();
+    let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+    shared.writing = false;
+    write(&app, &mut shared);
+}
+
+/// Writes what is kept, with the place in the track as it is now. For quitting.
+pub(crate) fn keep(app: &AppHandle) {
+    let player = app.state::<Player>();
+    let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
+    shared.engine.keep_position();
+    write(app, &mut shared);
+}
+
+/// The lock is held over the write, so that an older state cannot land after a newer one.
+fn write(app: &AppHandle, shared: &mut Shared) {
+    let (kept, change) = shared.engine.kept();
+    // A failed write is tried again with the next change.
+    if change != shared.written && memory::write(app, kept).is_ok() {
+        shared.written = change;
+    }
 }
 
 /// The page load `load` had its time. A function of its own, because a closure inside the
