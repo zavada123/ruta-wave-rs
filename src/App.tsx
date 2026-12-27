@@ -6,10 +6,19 @@ import { OpenContext } from './catalog/open';
 import { PageStore } from './catalog/pageStore';
 import { browseSource, searchSource } from './catalog/sources';
 import { entitySource } from './entity/source';
-import { canGoBack, canGoForward, currentRoute, initialNavigation, navigate } from './navigation';
+import {
+  canGoBack,
+  canGoForward,
+  currentRoute,
+  initialNavigation,
+  navigate,
+  type PlayerTab,
+} from './navigation';
 import { PlayerContext } from './player/context';
 import { PlayerBar } from './player/PlayerBar';
+import { PlayerPage } from './player/PlayerPage';
 import { PlayerStore } from './player/store';
+import { trackStores } from './player/tracks';
 import { usePlayerShortcuts } from './player/usePlayerShortcuts';
 import type { Section } from './sections';
 import { Page } from './shell/Page';
@@ -39,6 +48,7 @@ export function App(): ReactElement {
   const [searches] = useState(() => new PageStore(searchSource));
   const [entities] = useState(() => new PageStore(entitySource));
   const [player] = useState(() => new PlayerStore());
+  const [tracks] = useState(trackStores);
   usePlayerShortcuts(player);
   useEffect(() => {
     player.connect();
@@ -57,10 +67,17 @@ export function App(): ReactElement {
     pages.clear();
     searches.clear();
     entities.clear();
-  }, [signedIn, pages, searches, entities]);
+    tracks.details.clear();
+    tracks.lyrics.clear();
+    tracks.related.clear();
+  }, [signedIn, pages, searches, entities, tracks]);
 
   const open = useCallback((target: BrowseTarget, title: string) => {
     dispatch({ type: 'open', route: { kind: 'browse', target, title } });
+  }, []);
+
+  const closePlayer = useCallback(() => {
+    dispatch({ type: 'closePlayer' });
   }, []);
 
   function selectSection(section: Section): void {
@@ -101,7 +118,12 @@ export function App(): ReactElement {
               onSignIn={signIn}
             />
           )}
-          <main ref={contentRef} onScroll={rememberScroll} className="content">
+          <main
+            ref={contentRef}
+            onScroll={rememberScroll}
+            className="content"
+            inert={navigation.playerPage.open}
+          >
             <div className="column">
               <Page
                 section={navigation.section}
@@ -129,7 +151,23 @@ export function App(): ReactElement {
               />
             </div>
           </main>
-          <PlayerBar />
+          <PlayerPage
+            open={navigation.playerPage.open}
+            tab={navigation.playerPage.tab}
+            stores={tracks}
+            onTab={(tab: PlayerTab) => {
+              dispatch({ type: 'playerTab', tab });
+            }}
+            onClose={closePlayer}
+          />
+          <PlayerBar
+            pageOpen={navigation.playerPage.open}
+            pageTab={navigation.playerPage.tab}
+            stores={tracks}
+            onTogglePage={(tab) => {
+              dispatch({ type: 'togglePlayer', tab });
+            }}
+          />
           <Toasts account={account} onDismiss={dismissNotice} />
         </div>
       </OpenContext>

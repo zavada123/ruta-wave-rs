@@ -1,0 +1,79 @@
+{
+  "playingFrom": "Airbag Mix",
+  "source": null,
+  "chips": [
+    {
+      "title": "All",
+      "selected": true,
+      "playlistId": "RDAMVMjNY_wLukVW0"
+    },
+    {
+      "title": "Popular",
+      "selected": false,
+      "playlistId": "RDATpYvjNY_wLukVW0"
+    },
+    {
+      "title": "Discover",
+      "selected": false,
+      "playlistId": "RDATiXvjNY_wLukVW0"
+    },
+    {
+      "title": "Deep cuts",
+      "selected": false,
+      "playlistId": "RDATpXvjNY_wLukVW0"
+    },
+    {
+      "title": "Downbeat",
+      "selected": false,
+      "playlistId": "RDATmcvjNY_wLukVW0"
+    },
+    {
+      "title": "Chill",
+      "selected": false,
+      "playlistId": "RDATmXvjNY_wLukVW0"
+    },
+    {
+      "title": "2000s",
+      "selected": false,
+      "playlistId": "RDATd-vjNY_wLukVW0"
+    },
+    {
+      "title": "1990s",
+      "selected": false,
+      "playlistId": "RDATd_vjNY_wLukVW0"
+    },
+    {
+      "title": "Focus",
+      "selected": false,
+      "playlistId": "RDATmavjNY_wLukVW0"
+    },
+    {
+      "title": "Rock",
+      "selected": false,
+      "playlistId": "RDATgFXvjNY_wLukVW0"
+    },
+    {
+      "title": "Instrumental",
+      "selected": false,
+      "playlistId": "RDATnXvjNY_wLukVW0"
+    },
+    {
+      "title": "Alternative",
+      "selected": false,
+      "playlistId": "RDATgXvjNY_wLukVW0"
+    },
+    {
+      "title": "Trip rock",
+      "selected": false,
+      "playlistId": "RDATG02pnx3lEvjNY_wLukVW0"
+    }
+  ],
+  "lyrics": {
+    "browseId": "MPLYt_yXhSI4FCUo6-1",
+    "params": null
+  },
+  "related": {
+    "browseId": "MPTRt_yXhSI4FCUo6-1",
+    "params": null
+  }
+}

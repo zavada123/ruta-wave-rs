@@ -6,6 +6,8 @@
 	var QUEUE_WAIT = 3e4;
 	/** How long a requested track may take to show before the page's home screen means it is gone. */
 	var REQUEST_WAIT = 15e3;
+	/** The most queue rows sent at once. A longer queue is sent as the rows around the current one. */
+	var MAX_ROWS = 500;
 	function isRecord(value) {
 		return typeof value === "object" && value !== null;
 	}
@@ -45,6 +47,63 @@
 	var player = () => document.getElementById("movie_player");
 	var playerBar = () => document.querySelector("ytmusic-player-bar");
 	var queueStore = () => field(document.querySelector("#queue"), "queue", "store", "store");
+	function queueItems() {
+		const items = field(call(queueStore(), "getState").value, "queue", "items");
+		return Array.isArray(items) ? items : null;
+	}
+	/** What a queue row holds. A song with a video version is wrapped together with it. */
+	function inner(row) {
+		return field(row, "playlistPanelVideoRenderer") ?? field(row, "playlistPanelVideoWrapperRenderer", "primaryRenderer", "playlistPanelVideoRenderer");
+	}
+	function isSelected(row) {
+		return field(inner(row), "selected") === true || field(row, "playlistPanelVideoWrapperRenderer", "selected") === true;
+	}
+	/** The words of a formatted text of the page. */
+	function words(value) {
+		const runs = field(value, "runs");
+		if (!Array.isArray(runs)) return "";
+		return runs.map((run) => text(field(run, "text")) ?? "").join("");
+	}
+	function queueRow(row) {
+		const item = inner(row);
+		const videoId = text(field(item, "videoId"));
+		if (videoId === null) return null;
+		const by = field(item, "longBylineText", "runs");
+		const covers = field(item, "thumbnail", "thumbnails");
+		const cover = Array.isArray(covers) ? covers.at(-1) : void 0;
+		const length = words(field(item, "lengthText"));
+		return {
+			videoId,
+			title: words(field(item, "title")),
+			artist: Array.isArray(by) ? text(field(by[0], "text")) ?? "" : "",
+			artwork: text(field(cover, "url")),
+			length: length === "" ? null : length,
+			selected: isSelected(row)
+		};
+	}
+	/** The rows to send, or `null` when one cannot be read: leaving it out would move the rest. */
+	function queueWindow(items) {
+		const current = items.findIndex(isSelected);
+		const offset = Math.max(0, Math.min(current - MAX_ROWS / 2, items.length - MAX_ROWS));
+		const rows = [];
+		for (const item of items.slice(offset, offset + MAX_ROWS)) {
+			const row = queueRow(item);
+			if (row === null) return null;
+			rows.push(row);
+		}
+		return {
+			offset,
+			rows
+		};
+	}
+	/** Plays one row of the queue, unless the page has reordered it since the app saw it. */
+	function jump(index, track) {
+		if (field(inner(queueItems()?.[index]), "videoId") !== track) return false;
+		return call(document.querySelector("#queue"), "dispatch", {
+			type: "SET_INDEX",
+			payload: index
+		}).taken;
+	}
 	function click(selector) {
 		const element = document.querySelector(selector);
 		if (!(element instanceof HTMLElement)) return false;
@@ -55,8 +114,9 @@
 		const { taken, value } = call(player(), "isMuted");
 		return taken ? value === true : null;
 	}
-	function operate(operation, value) {
+	function operate(operation, value, track) {
 		switch (operation) {
+			case "jump": return value !== null && track !== void 0 && jump(value, track);
 			case "play": return call(player(), "playVideo").taken;
 			case "pause": return call(player(), "pauseVideo").taken;
 			case "next": return click(".next-button.ytmusic-player-bar") || call(player(), "nextVideo").taken;
@@ -79,9 +139,9 @@
 			default: return false;
 		}
 	}
-	function run(operation, value) {
+	function run(operation, value, track) {
 		try {
-			return operate(operation, value);
+			return operate(operation, value, track);
 		} catch {
 			return false;
 		}
@@ -165,7 +225,21 @@
 		}
 		let lastRepeat = null;
 		let lastShuffle = null;
+		let lastRows = "";
+		function rows() {
+			const items = queueItems();
+			const part = items === null ? null : queueWindow(items);
+			if (part === null) return;
+			const json = JSON.stringify(part);
+			if (json === lastRows) return;
+			lastRows = json;
+			post({
+				type: "queue",
+				...part
+			});
+		}
 		function queue() {
+			rows();
 			const state = field(call(queueStore(), "getState").value, "queue");
 			if (!isRecord(state)) return;
 			const repeat = repeatOf(state["repeatMode"]);

@@ -51,3 +51,11 @@ pub(crate) fn call(operation: &'static str, value: Option<f64>) -> String {
     let value = value.map_or_else(|| "null".to_owned(), |value| value.to_string());
     format!("window.__rwBridge?.run(\"{operation}\",{value})")
 }
+
+/// The call that plays one row of the queue. A [`VideoId`] holds nothing that could end the text.
+pub(crate) fn jump(index: u32, video: &VideoId) -> String {
+    format!(
+        "window.__rwBridge?.run(\"jump\",{index},\"{}\")",
+        video.as_str()
+    )
+}

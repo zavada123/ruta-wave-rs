@@ -1,0 +1,221 @@
+import { Play } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+
+import type { QueueEntry, TrackDetails } from '../bindings';
+import { Artwork } from '../catalog/Artwork';
+import { ChipRow } from '../catalog/ChipRow';
+import { useOpen } from '../catalog/open';
+import type { PageState } from '../catalog/pageStore';
+import { Empty } from '../catalog/states';
+import { useEnterKey } from '../useEnterKey';
+import { usePlayer, usePlayerStore } from './context';
+import { PanelSkeleton } from './Panel';
+import { PlayMark } from './PlayMark';
+
+/** Where the queue plays from. */
+function Source({
+  state,
+}: {
+  readonly state: PageState<TrackDetails> | null;
+}): ReactElement | null {
+  const open = useOpen();
+  if (state?.status === 'loading') {
+    return <span className="bone queue-name-bone" aria-hidden />;
+  }
+  const details = state?.status === 'loaded' ? state.data : null;
+  const name = details?.playingFrom ?? null;
+  if (name === null) return null;
+  const source = details?.source ?? null;
+  return (
+    <div className="queue-head">
+      <p className="queue-caption">Грає з</p>
+      {source === null ? (
+        <p className="queue-name">{name}</p>
+      ) : (
+        <button
+          type="button"
+          className="queue-name text-button"
+          onClick={() => {
+            open(source, name);
+          }}
+        >
+          {name}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Other selections for the radio that follows the track. */
+function Selections({
+  state,
+}: {
+  readonly state: PageState<TrackDetails> | null;
+}): ReactElement | null {
+  const store = usePlayerStore();
+  const chips = state?.status === 'loaded' ? state.data.chips : [];
+  if (chips.length === 0) return null;
+  return (
+    <ChipRow
+      chips={chips.map((chip) => ({
+        title: chip.title,
+        selected: chip.selected,
+        // The track starts again, followed by the other selection.
+        onSelect: () => {
+          const view = store.snapshot().view;
+          const song = view?.song ?? null;
+          if (song === null || view?.ad === true) return;
+          store.start(
+            { kind: 'track', videoId: song.videoId, playlistId: chip.playlistId },
+            { title: song.title, subtitle: song.artist, artwork: song.artwork ?? null },
+          );
+        },
+      }))}
+    />
+  );
+}
+
+/** One click picks a row, two play it. */
+function QueueRow({
+  entry,
+  index,
+  picked,
+  onPick,
+}: {
+  readonly entry: QueueEntry;
+  /** Where the row stands in the page's queue. */
+  readonly index: number;
+  readonly picked: boolean;
+  readonly onPick: () => void;
+}): ReactElement {
+  const store = usePlayerStore();
+  const paused = usePlayer((snapshot) => snapshot.view?.paused !== false);
+  function play(): void {
+    store.command({ kind: 'jump', index, videoId: entry.videoId });
+  }
+  useEnterKey(picked, play);
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    play();
+  }
+  const current = entry.selected;
+  const action = current ? (paused ? 'Відтворити' : 'Пауза') : 'Відтворити';
+  return (
+    <li
+      className="track"
+      data-density="compact"
+      data-selected={picked}
+      aria-current={current ? 'true' : undefined}
+    >
+      <Artwork src={entry.artwork ?? null} round={false}>
+        {current && <PlayMark state={paused ? 'paused' : 'playing'} />}
+        <button
+          type="button"
+          className="play-art"
+          aria-label={`${action}: ${entry.title}`}
+          onClick={() => {
+            if (current) store.command({ kind: 'toggle' });
+            else play();
+          }}
+        >
+          {!current && <Play aria-hidden />}
+        </button>
+      </Artwork>
+      <span className="track-text">
+        <span className="title" title={entry.title}>
+          {entry.title}
+        </span>
+        <span className="track-byline">{entry.artist}</span>
+      </span>
+      {(entry.length ?? null) !== null && <span className="track-duration">{entry.length}</span>}
+      <button
+        type="button"
+        className="play-cover"
+        aria-label={entry.title}
+        aria-pressed={picked}
+        onClick={onPick}
+        onDoubleClick={play}
+        onKeyDown={onKeyDown}
+      />
+    </li>
+  );
+}
+
+function QueueList(): ReactElement {
+  const queue = usePlayer((snapshot) => snapshot.queue);
+  const [picked, setPicked] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const shown = useRef(false);
+  const current = queue.entries.findIndex((entry) => entry.selected);
+
+  // The current track stays in the middle as the queue moves on.
+  useEffect(() => {
+    const element = list.current;
+    const row = element?.querySelector<HTMLElement>('[aria-current="true"]') ?? null;
+    if (element === null || row === null) return;
+    const still = !shown.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    shown.current = true;
+    element.scrollTo({
+      top: row.offsetTop - (element.clientHeight - row.offsetHeight) / 2,
+      behavior: still ? 'auto' : 'smooth',
+    });
+  }, [current, queue.offset]);
+
+  // Esc lets go of the picked row before it closes the page.
+  useEffect(() => {
+    if (picked === null) return;
+    function onEscape(event: globalThis.KeyboardEvent): void {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setPicked(null);
+    }
+    window.addEventListener('keydown', onEscape, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onEscape, { capture: true });
+    };
+  }, [picked]);
+
+  return (
+    <div className="queue-scroll" ref={list}>
+      <ol className="rows" aria-label="Черга">
+        {queue.entries.map((entry, position) => {
+          const index = queue.offset + position;
+          const key = `${String(index)}-${entry.videoId}`;
+          return (
+            <QueueRow
+              key={key}
+              entry={entry}
+              index={index}
+              picked={picked === key}
+              onPick={() => {
+                setPicked(key);
+              }}
+            />
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export function UpNext({
+  state,
+}: {
+  readonly state: PageState<TrackDetails> | null;
+}): ReactElement {
+  const empty = usePlayer((snapshot) => snapshot.queue.entries.length === 0);
+  return (
+    <>
+      <Source state={state} />
+      <Selections state={state} />
+      {!empty ? (
+        <QueueList />
+      ) : state?.status === 'loading' ? (
+        <PanelSkeleton />
+      ) : (
+        <Empty title="Ваша черга порожня" message="Увімкніть пісню." />
+      )}
+    </>
+  );
+}

@@ -83,3 +83,25 @@ test('taking a filter off after "Show all" goes back', () => {
   const state = run(all, more, search(null));
   expect(state.histories.home.pages).toHaveLength(1);
 });
+
+test('the player page opens on a tab and the same button closes it', () => {
+  const lyrics: NavigationAction = { type: 'togglePlayer', tab: 'lyrics' };
+  expect(run(lyrics).playerPage).toEqual({ open: true, tab: 'lyrics' });
+  expect(run(lyrics, lyrics).playerPage.open).toBe(false);
+  expect(run(lyrics, { type: 'togglePlayer', tab: 'upNext' }).playerPage).toEqual({
+    open: true,
+    tab: 'upNext',
+  });
+  // Without a tab it opens as it was left.
+  const any: NavigationAction = { type: 'togglePlayer', tab: null };
+  expect(run(lyrics, any, any).playerPage).toEqual({ open: true, tab: 'lyrics' });
+});
+
+test('back closes the player page before it leaves the page under it', () => {
+  const over = run(charts, { type: 'togglePlayer', tab: null });
+  expect(canGoBack(over)).toBe(true);
+  const back = navigate(over, { type: 'back' });
+  expect(back.playerPage.open).toBe(false);
+  expect(currentRoute(back)).toEqual(chartsRoute);
+  expect(run({ type: 'togglePlayer', tab: null }, charts).playerPage.open).toBe(false);
+});

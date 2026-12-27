@@ -1,9 +1,10 @@
-import { useEffect, type KeyboardEvent, type ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
 import { playRequestOf } from '../player/items';
 import { usePlayerStore } from '../player/context';
 import { PlayButton, PlayMark, useIndicator, type Indicator } from '../player/PlayMark';
+import { useEnterKey } from '../useEnterKey';
 import { Artwork, Explicit } from './Artwork';
 import { CreditLink, CreditList } from './Credits';
 import { byline, pageOf, type RowDensity } from './items';
@@ -68,20 +69,7 @@ function SelectButton({
   function play(): void {
     if (item.available) store.play(item);
   }
-  // A click leaves no focus on the row (see useNativeFeel), so Enter is read from the page.
-  const picked = selection.selected && item.available;
-  useEffect(() => {
-    if (!picked) return;
-    function onEnter(event: globalThis.KeyboardEvent): void {
-      if (event.key !== 'Enter' || event.repeat || event.target !== document.body) return;
-      event.preventDefault();
-      store.play(item);
-    }
-    window.addEventListener('keydown', onEnter);
-    return () => {
-      window.removeEventListener('keydown', onEnter);
-    };
-  }, [picked, item, store]);
+  useEnterKey(selection.selected && item.available, play);
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
     if (event.key !== 'Enter') return;
     event.preventDefault();

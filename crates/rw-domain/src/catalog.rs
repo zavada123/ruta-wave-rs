@@ -467,6 +467,96 @@ pub struct ListPart {
     pub continuation: Option<Token>,
 }
 
+/// Another selection for the radio that follows a track.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueChip {
+    /// Its label.
+    pub title: String,
+    /// Whether it is the current one.
+    pub selected: bool,
+    /// The radio to play the track from.
+    pub playlist_id: PlaylistId,
+}
+
+/// What the site tells beside the track that plays.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackDetails {
+    /// The name of the list the queue came from.
+    pub playing_from: Option<String>,
+    /// That list's page, when it is a playlist or an album.
+    pub source: Option<BrowseTarget>,
+    /// Other selections for the radio.
+    pub chips: Vec<QueueChip>,
+    /// Where the words of the song are.
+    pub lyrics: Option<BrowseTarget>,
+    /// Where related music is.
+    pub related: Option<BrowseTarget>,
+}
+
+/// The words of a song as one text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlainLyrics {
+    /// Lines separated by line feeds; blank lines part the verses.
+    pub text: String,
+    /// Who they are from.
+    pub source: Option<String>,
+}
+
+/// One line of a song and when it is sung.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimedLine {
+    /// The words.
+    pub text: String,
+    /// Milliseconds into the track.
+    pub start_ms: u32,
+    /// Where it ends, when that is known.
+    pub end_ms: Option<u32>,
+}
+
+/// The words of a song line by line, in the order sung.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimedLyrics {
+    /// The lines, sorted by their start.
+    pub lines: Vec<TimedLine>,
+    /// Who they are from.
+    pub source: Option<String>,
+}
+
+/// What there is of a song's words. Neither means there are none.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Lyrics {
+    /// The words as one text.
+    pub plain: Option<PlainLyrics>,
+    /// The words with their times.
+    pub timed: Option<TimedLyrics>,
+}
+
+/// A text about an artist.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    /// Its heading.
+    pub title: Option<String>,
+    /// The text.
+    pub text: String,
+}
+
+/// What the site shows as related to a track.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Related {
+    /// Tracks, albums, artists and playlists.
+    pub shelves: Vec<Shelf>,
+    /// About the artist.
+    pub about: Option<About>,
+}
+
 /// A catalogue page, or the next part of one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

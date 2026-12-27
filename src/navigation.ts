@@ -11,10 +11,19 @@ interface History {
   readonly ahead: readonly Route[];
 }
 
+export type PlayerTab = 'upNext' | 'lyrics' | 'related';
+
+/** The page that slides up over the content, and the tab it shows. */
+interface PlayerPageState {
+  readonly open: boolean;
+  readonly tab: PlayerTab;
+}
+
 /** Each section remembers its own pages, as in the original. */
 export interface Navigation {
   readonly section: Section;
   readonly histories: Readonly<Record<Section, History>>;
+  readonly playerPage: PlayerPageState;
 }
 
 export type NavigationAction =
@@ -23,7 +32,11 @@ export type NavigationAction =
   /** Shows another variant of the page in place, as a search filter does. */
   | { readonly type: 'replace'; readonly route: Route }
   | { readonly type: 'back' }
-  | { readonly type: 'forward' };
+  | { readonly type: 'forward' }
+  /** Opens the player page on a tab, or closes it when it already shows that tab. */
+  | { readonly type: 'togglePlayer'; readonly tab: PlayerTab | null }
+  | { readonly type: 'playerTab'; readonly tab: PlayerTab }
+  | { readonly type: 'closePlayer' };
 
 export const historyLimit = 32;
 const queryLimit = 200;
@@ -33,6 +46,7 @@ const empty: History = { pages: [], ahead: [] };
 export const initialNavigation: Navigation = {
   section: 'home',
   histories: { home: empty, explore: empty, library: empty, podcasts: empty },
+  playerPage: { open: false, tab: 'upNext' },
 };
 
 export function currentRoute(state: Navigation): Route | null {
@@ -40,7 +54,8 @@ export function currentRoute(state: Navigation): Route | null {
 }
 
 export function canGoBack(state: Navigation): boolean {
-  return state.histories[state.section].pages.length > 0;
+  // Back closes the player page before it walks the pages under it.
+  return state.playerPage.open || state.histories[state.section].pages.length > 0;
 }
 
 export function canGoForward(state: Navigation): boolean {
@@ -59,7 +74,38 @@ function withHistory(state: Navigation, history: History): Navigation {
   return { ...state, histories: { ...state.histories, [state.section]: history } };
 }
 
+function closed(state: Navigation): Navigation {
+  return state.playerPage.open
+    ? { ...state, playerPage: { ...state.playerPage, open: false } }
+    : state;
+}
+
 export function navigate(state: Navigation, action: NavigationAction): Navigation {
+  switch (action.type) {
+    case 'togglePlayer': {
+      const { open, tab } = state.playerPage;
+      const wanted = action.tab ?? tab;
+      const stays = !open || (action.tab !== null && action.tab !== tab);
+      return { ...state, playerPage: { open: stays, tab: wanted } };
+    }
+    case 'playerTab':
+      return { ...state, playerPage: { ...state.playerPage, tab: action.tab } };
+    case 'closePlayer':
+      return closed(state);
+    case 'back':
+      return state.playerPage.open ? closed(state) : walk(state, action);
+    case 'select':
+    case 'open':
+    case 'replace':
+    case 'forward':
+      // Going anywhere else shows where one went.
+      return walk(closed(state), action);
+  }
+}
+
+type Walk = Extract<NavigationAction, { type: 'select' | 'open' | 'replace' | 'back' | 'forward' }>;
+
+function walk(state: Navigation, action: Walk): Navigation {
   const history = state.histories[state.section];
   switch (action.type) {
     case 'select':

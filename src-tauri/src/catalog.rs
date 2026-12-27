@@ -1,8 +1,10 @@
 //! Browsing and searching, as the signed-in person or as a guest.
 
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, ListPart, Page, Query, SearchPage, Token,
+    BrowseTarget, CountryCode, Entity, ListPart, Lyrics, Page, Query, Related, SearchPage, Token,
+    TrackDetails,
 };
+use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::{Client, Error};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -127,6 +129,87 @@ pub(crate) enum ListReply {
         /// Why.
         reason: Failure,
     },
+}
+
+/// What surrounds a track on the player page, or why it is not known.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum DetailsReply {
+    /// It is known.
+    Loaded {
+        /// Where it plays from and what else there is.
+        details: Box<TrackDetails>,
+    },
+    /// It is not.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// The words of a track, or why there are none to show.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum LyricsReply {
+    /// The words, which may turn out to be none.
+    Loaded {
+        /// Them.
+        lyrics: Box<Lyrics>,
+    },
+    /// They could not be asked for.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+/// Music like a track, or why there is none to show.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum RelatedReply {
+    /// The shelves, which may turn out to be none.
+    Loaded {
+        /// Them.
+        related: Box<Related>,
+    },
+    /// They could not be asked for.
+    Failed {
+        /// Why.
+        reason: Failure,
+    },
+}
+
+impl From<Result<TrackDetails, Failure>> for DetailsReply {
+    fn from(outcome: Result<TrackDetails, Failure>) -> Self {
+        match outcome {
+            Ok(details) => Self::Loaded {
+                details: Box::new(details),
+            },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<Lyrics, Failure>> for LyricsReply {
+    fn from(outcome: Result<Lyrics, Failure>) -> Self {
+        match outcome {
+            Ok(lyrics) => Self::Loaded {
+                lyrics: Box::new(lyrics),
+            },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
+}
+
+impl From<Result<Related, Failure>> for RelatedReply {
+    fn from(outcome: Result<Related, Failure>) -> Self {
+        match outcome {
+            Ok(related) => Self::Loaded {
+                related: Box::new(related),
+            },
+            Err(reason) => Self::Failed { reason },
+        }
+    }
 }
 
 impl From<Result<Entity, Failure>> for EntityReply {
@@ -264,4 +347,46 @@ mod tests {
         assert_eq!(region_of("zh-Hant-TW").as_deref(), Some("TW"));
         assert_eq!(region_of("uk"), None);
     }
+}
+
+/// What surrounds a track of the queue it plays in.
+#[tauri::command]
+pub(crate) async fn track_details(
+    app: AppHandle,
+    video_id: VideoId,
+    playlist_id: Option<PlaylistId>,
+) -> DetailsReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        Ok(client
+            .track_details(&video_id, playlist_id.as_ref(), session.as_ref())
+            .await?)
+    }
+    .await
+    .into()
+}
+
+/// The words behind a track's lyrics tab.
+#[tauri::command]
+pub(crate) async fn lyrics(app: AppHandle, target: BrowseTarget) -> LyricsReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        Ok(client.lyrics(&target, session.as_ref()).await?)
+    }
+    .await
+    .into()
+}
+
+/// The shelves behind a track's related tab.
+#[tauri::command]
+pub(crate) async fn related(app: AppHandle, target: BrowseTarget) -> RelatedReply {
+    let client = app.state::<Client>();
+    async {
+        let session = auth::credentials(&app).map_err(|_cause| Failure::Unexpected)?;
+        Ok(client.related(&target, session.as_ref()).await?)
+    }
+    .await
+    .into()
 }

@@ -1,5 +1,9 @@
 import {
+  ChevronDown,
+  ChevronUp,
+  ListMusic,
   LoaderCircle,
+  MicVocal,
   Pause,
   Play,
   Repeat,
@@ -12,9 +16,11 @@ import { useState, type ReactElement } from 'react';
 
 import type { Command, Repeat as RepeatMode } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
+import type { PlayerTab } from '../navigation';
 import { usePlayer, usePlayerStore } from './context';
 import { formatTime } from './items';
 import { ProgressLine } from './ProgressLine';
+import { hasNoLyrics, useCurrentDetails, type TrackStores } from './tracks';
 import { VolumeControl } from './VolumeControl';
 
 const repeatTitles: Readonly<Record<RepeatMode, string>> = {
@@ -92,7 +98,7 @@ function PlayPause(): ReactElement {
   );
 }
 
-function NowPlaying(): ReactElement {
+function NowPlaying({ onPage }: { readonly onPage: () => void }): ReactElement {
   const pending = usePlayer((snapshot) => snapshot.pending);
   const song = usePlayer((snapshot) => snapshot.view?.song ?? null);
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
@@ -101,19 +107,90 @@ function NowPlaying(): ReactElement {
   const artwork = pending !== null ? pending.artwork : (song?.artwork ?? null);
   return (
     <div className="now">
-      <Artwork src={artwork} round={false} />
+      <button
+        type="button"
+        className="now-cover"
+        aria-label="Відкрити сторінку програвача"
+        title="Відкрити сторінку програвача"
+        onClick={onPage}
+      >
+        <Artwork src={artwork} round={false} />
+      </button>
       <div className="now-text">
-        <span className="title" title={title}>
+        <button type="button" className="title now-title" title={title} onClick={onPage}>
           {title}
-        </span>
+        </button>
         {byline !== null && <span className="track-byline">{byline}</span>}
       </div>
     </div>
   );
 }
 
+/** The buttons that open the player page, on a tab or as it was left. */
+function PageButtons({
+  open,
+  tab,
+  stores,
+  onToggle,
+}: {
+  readonly open: boolean;
+  readonly tab: PlayerTab;
+  readonly stores: TrackStores;
+  readonly onToggle: (tab: PlayerTab | null) => void;
+}): ReactElement {
+  const noLyrics = hasNoLyrics(useCurrentDetails(stores).state);
+  const page = open ? 'Закрити сторінку програвача' : 'Відкрити сторінку програвача';
+  return (
+    <>
+      <button
+        type="button"
+        className="icon"
+        aria-label="Черга"
+        title="Черга"
+        aria-pressed={open && tab === 'upNext'}
+        onClick={() => {
+          onToggle('upNext');
+        }}
+      >
+        <ListMusic aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="icon"
+        aria-label="Текст"
+        title="Текст"
+        aria-pressed={open && tab === 'lyrics'}
+        disabled={noLyrics}
+        onClick={() => {
+          onToggle('lyrics');
+        }}
+      >
+        <MicVocal aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="icon"
+        aria-label={page}
+        title={page}
+        onClick={() => {
+          onToggle(null);
+        }}
+      >
+        {open ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+      </button>
+    </>
+  );
+}
+
+interface Props {
+  readonly pageOpen: boolean;
+  readonly pageTab: PlayerTab;
+  readonly stores: TrackStores;
+  readonly onTogglePage: (tab: PlayerTab | null) => void;
+}
+
 /** The bar at the bottom, there only while something plays or is about to. */
-export function PlayerBar(): ReactElement | null {
+export function PlayerBar({ pageOpen, pageTab, stores, onTogglePage }: Props): ReactElement | null {
   const shown = usePlayer(
     (snapshot) => snapshot.pending !== null || (snapshot.view?.song ?? null) !== null,
   );
@@ -144,9 +221,14 @@ export function PlayerBar(): ReactElement | null {
           <Shuffle aria-hidden />
         </BarButton>
       </div>
-      <NowPlaying />
+      <NowPlaying
+        onPage={() => {
+          onTogglePage(null);
+        }}
+      />
       <div className="options">
         <VolumeControl />
+        <PageButtons open={pageOpen} tab={pageTab} stores={stores} onToggle={onTogglePage} />
       </div>
     </footer>
   );

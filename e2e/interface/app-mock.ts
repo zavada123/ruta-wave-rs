@@ -7,19 +7,24 @@ import type {
   Entity,
   Failure,
   ListPart,
+  Lyrics,
   Page as Catalogue,
   PlayReply,
+  Queue,
+  Related,
   SearchPage,
   Session,
   SignInReply,
+  TrackDetails,
   View,
 } from '../../src/bindings';
 
 declare global {
   interface Window {
     readonly appCommand: (command: string, args: unknown) => Promise<unknown>;
-    /** Sends the interface the player's state, as the Rust side does. */
+    /** Sends the interface the player's state and queue, as the Rust side does. */
     readonly sendPlayerView: (view: unknown) => void;
+    readonly sendPlayerQueue: (queue: unknown) => void;
   }
 }
 
@@ -68,6 +73,36 @@ export function listFixture(name: string): ListPart {
   return value;
 }
 
+function isDetails(value: unknown): value is TrackDetails {
+  return typeof value === 'object' && value !== null && 'chips' in value;
+}
+
+function isLyrics(value: unknown): value is Lyrics {
+  return typeof value === 'object' && value !== null && 'timed' in value;
+}
+
+function isRelated(value: unknown): value is Related {
+  return typeof value === 'object' && value !== null && 'about' in value;
+}
+
+export function detailsFixture(): TrackDetails {
+  const value = fixture('track-details');
+  if (!isDetails(value)) throw new Error('track-details is not about a track');
+  return value;
+}
+
+export function lyricsFixture(): Lyrics {
+  const value = fixture('lyrics');
+  if (!isLyrics(value)) throw new Error('lyrics is not words');
+  return value;
+}
+
+export function relatedFixture(): Related {
+  const value = fixture('related');
+  if (!isRelated(value)) throw new Error('related is not related music');
+  return value;
+}
+
 /** The page of its own that matches the identifier's prefix. */
 function entityFor(args: string): Entity {
   for (const [prefix, name] of [
@@ -99,6 +134,28 @@ interface Options {
   readonly entityFailure?: Failure;
   /** The page for a browse request, in place of the fixtures. */
   readonly browse?: (args: string) => Catalogue | null;
+  /** What surrounds a track, its words and what is like it, in place of the fixtures. */
+  readonly details?: TrackDetails;
+  readonly lyrics?: Lyrics;
+  readonly related?: Related;
+  /** Fails this many requests of the player page's tabs before answering. */
+  readonly tabFailures?: { count: number; readonly command: string };
+}
+
+/** What a command of the player page's tabs answers. */
+function tabReply(command: string, options: Options): unknown {
+  if (options.tabFailures?.command === command && options.tabFailures.count > 0) {
+    options.tabFailures.count -= 1;
+    return { kind: 'failed', reason: 'network' };
+  }
+  switch (command) {
+    case 'track_details':
+      return { kind: 'loaded', details: options.details ?? detailsFixture() };
+    case 'lyrics':
+      return { kind: 'loaded', lyrics: options.lyrics ?? lyricsFixture() };
+    default:
+      return { kind: 'loaded', related: options.related ?? relatedFixture() };
+  }
 }
 
 function browseFixture(args: string): Catalogue {
@@ -149,6 +206,10 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         case 'player_subscribe':
         case 'player_command':
           return null;
+        case 'track_details':
+        case 'lyrics':
+        case 'related':
+          return tabReply(command, options);
         case 'player_play':
           return options.play ?? ({ kind: 'starting' } satisfies PlayReply);
         case 'browse':
@@ -185,10 +246,15 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     },
   );
   await page.addInitScript(() => {
-    // Enough of Tauri's channels for the player's state: numbered callbacks, numbered messages.
+    // Enough of Tauri's channels for the player: numbered callbacks, numbered messages.
     const callbacks = new Map<number, (message: unknown) => void>();
-    let channel = 0;
-    let sent = 0;
+    const channels = new Map<string, { readonly id: number; sent: number }>();
+    function send(name: string, message: unknown): void {
+      const channel = channels.get(name);
+      if (channel === undefined) return;
+      callbacks.get(channel.id)?.({ message, index: channel.sent });
+      channel.sent += 1;
+    }
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       value: {
         transformCallback: (callback: (message: unknown) => void) => {
@@ -199,9 +265,11 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
         invoke: async (command: string, args: unknown) => {
           // As Tauri does: a channel goes over as its name.
           const plain: unknown = JSON.parse(JSON.stringify(args ?? {}));
-          if (command === 'player_subscribe') {
-            const name = /__CHANNEL__:(\d+)/.exec(JSON.stringify(plain));
-            channel = Number(name?.[1]);
+          if (command === 'player_subscribe' && typeof plain === 'object' && plain !== null) {
+            for (const [name, value] of Object.entries(plain)) {
+              const id = Number(/__CHANNEL__:(\d+)/.exec(String(value))?.[1]);
+              channels.set(name, { id, sent: 0 });
+            }
           }
           return window.appCommand(command, plain);
         },
@@ -209,8 +277,12 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
     });
     Object.defineProperty(window, 'sendPlayerView', {
       value: (view: unknown) => {
-        callbacks.get(channel)?.({ message: view, index: sent });
-        sent += 1;
+        send('updates', view);
+      },
+    });
+    Object.defineProperty(window, 'sendPlayerQueue', {
+      value: (queue: unknown) => {
+        send('queued', queue);
       },
     });
   });
@@ -221,6 +293,12 @@ export async function sendView(page: Page, view: View): Promise<void> {
   await page.evaluate((sent) => {
     window.sendPlayerView(sent);
   }, view);
+}
+
+export async function sendQueue(page: Page, queue: Queue): Promise<void> {
+  await page.evaluate((sent) => {
+    window.sendPlayerQueue(sent);
+  }, queue);
 }
 
 /** How often a command was called. */

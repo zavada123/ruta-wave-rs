@@ -23,8 +23,14 @@ export const commands = {
 	search: (query: Query, filter: Token | null, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search", { query, filter }, options),
 	/** The next part of filtered search results. */
 	searchMore: (token: Token, options?: InvokeOptions) => __TAURI_INVOKE<SearchReply>("search_more", { token }, options),
-	/** Sends the state of the player now and on every change. */
-	playerSubscribe: (updates: Channel<View>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates }, options),
+	/** What surrounds a track of the queue it plays in. */
+	trackDetails: (videoId: VideoId, playlistId: PlaylistId | null, options?: InvokeOptions) => __TAURI_INVOKE<DetailsReply>("track_details", { videoId, playlistId }, options),
+	/** The words behind a track's lyrics tab. */
+	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
+	/** The shelves behind a track's related tab. */
+	related: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<RelatedReply>("related", { target }, options),
+	/** Sends the state of the player and its queue now and on every change. */
+	playerSubscribe: (updates: Channel<View>, queued: Channel<Queue>, options?: InvokeOptions) => __TAURI_INVOKE<void>("player_subscribe", { updates, queued }, options),
 	/** Starts something. */
 	playerPlay: (request: PlayRequest, options?: InvokeOptions) => __TAURI_INVOKE<PlayReply>("player_play", { request }, options),
 	/** Plays, pauses, skips and so on. */
@@ -39,6 +45,14 @@ export const commands = {
 };
 
 /* Types */
+/**  A text about an artist. */
+export type About = {
+	/**  Its heading. */
+	title?: string | null,
+	/**  The text. */
+	text: string,
+};
+
 /**  An artist's page. */
 export type ArtistPage = {
 	/**  Their name. */
@@ -109,7 +123,13 @@ level: number } |
 /**  Shuffle the queue or not. */
 { kind: "toggleShuffle" } | 
 /**  Off, all, one. */
-{ kind: "cycleRepeat" };
+{ kind: "cycleRepeat" } | 
+/**  Play this row of the queue. */
+{ kind: "jump"; 
+/**  Where the row stands in the page's queue. */
+index: number; 
+/**  The track in it, so that a queue that has moved on is left alone. */
+videoId: VideoId };
 
 /**  The site searched for something other than what was typed. */
 export type Correction = {
@@ -139,6 +159,17 @@ export type Credit = {
 	/**  Its page. */
 	page: BrowseTarget,
 };
+
+/**  What surrounds a track on the player page, or why it is not known. */
+export type DetailsReply = 
+/**  It is known. */
+{ kind: "loaded"; 
+/**  Where it plays from and what else there is. */
+details: TrackDetails } | 
+/**  It is not. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  The page of an album, an artist, a playlist or a podcast show. */
 export type Entity = 
@@ -286,6 +317,25 @@ part: ListPart } |
 /**  Why. */
 reason: Failure };
 
+/**  What there is of a song's words. Neither means there are none. */
+export type Lyrics = {
+	/**  The words as one text. */
+	plain?: PlainLyrics | null,
+	/**  The words with their times. */
+	timed?: TimedLyrics | null,
+};
+
+/**  The words of a track, or why there are none to show. */
+export type LyricsReply = 
+/**  The words, which may turn out to be none. */
+{ kind: "loaded"; 
+/**  Them. */
+lyrics: Lyrics } | 
+/**  They could not be asked for. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
+
 /**  Who a page is by. Some, such as the site's own lists, have no page. */
 export type Owner = {
 	/**  Their name. */
@@ -328,6 +378,14 @@ page: Page } |
 { kind: "failed"; 
 /**  Why. */
 reason: Failure };
+
+/**  The words of a song as one text. */
+export type PlainLyrics = {
+	/**  Lines separated by line feeds; blank lines part the verses. */
+	text: string,
+	/**  Who they are from. */
+	source?: string | null,
+};
 
 /**  Whether a start was taken on. */
 export type PlayReply = 
@@ -378,6 +436,56 @@ export type ProblemKind =
 /**  What a person typed to search for. */
 export type Query = string;
 
+/**  What is queued. Sent apart from [`View`], which changes many times a second. */
+export type Queue = {
+	/**  Where the first entry stands in the page's queue. */
+	offset: number,
+	/**  The tracks. */
+	entries: QueueEntry[],
+};
+
+/**  Another selection for the radio that follows a track. */
+export type QueueChip = {
+	/**  Its label. */
+	title: string,
+	/**  Whether it is the current one. */
+	selected: boolean,
+	/**  The radio to play the track from. */
+	playlistId: PlaylistId,
+};
+
+/**  A track in the queue. */
+export type QueueEntry = {
+	/**  The track. */
+	videoId: VideoId,
+	/**  Its name. */
+	title: string,
+	/**  Who made it. */
+	artist: string,
+	/**  Its cover. */
+	artwork?: string | null,
+	/**  How long it is, such as "3:45". */
+	length?: string | null,
+	/**  Whether it is the current one. */
+	selected: boolean,
+};
+
+/**  A row of the page's queue, as the page has it. */
+export type QueueRow = {
+	/**  The track. */
+	videoId: string,
+	/**  Its name. */
+	title: string,
+	/**  Who made it. */
+	artist: string,
+	/**  Its cover. */
+	artwork?: string | null,
+	/**  How long it is, such as "3:45". */
+	length?: string | null,
+	/**  Whether it is the current row. */
+	selected: boolean,
+};
+
 /**  A place in a chart. */
 export type Rank = {
 	/**  Counted from one. */
@@ -385,6 +493,25 @@ export type Rank = {
 	/**  How it moved, when the chart says. */
 	trend?: Trend | null,
 };
+
+/**  What the site shows as related to a track. */
+export type Related = {
+	/**  Tracks, albums, artists and playlists. */
+	shelves: Shelf[],
+	/**  About the artist. */
+	about?: About | null,
+};
+
+/**  Music like a track, or why there is none to show. */
+export type RelatedReply = 
+/**  The shelves, which may turn out to be none. */
+{ kind: "loaded"; 
+/**  Them. */
+related: Related } | 
+/**  They could not be asked for. */
+{ kind: "failed"; 
+/**  Why. */
+reason: Failure };
 
 /**  Whether the queue or the track starts over. */
 export type Repeat = 
@@ -452,7 +579,13 @@ on: boolean } |
 /**  The site refused the track. */
 { type: "unavailable"; 
 /**  The track. */
-videoId: string };
+videoId: string } | 
+/**  What is queued. A long queue comes as the rows around the current one. */
+{ type: "queue"; 
+/**  Where the first of these rows stands in the page's queue. */
+offset: number; 
+/**  The rows. */
+rows: QueueRow[] };
 
 /**  The matches of a search. */
 export type Results = 
@@ -622,8 +755,40 @@ page: BrowseTarget } |
 /**  The page. */
 page: BrowseTarget };
 
+/**  One line of a song and when it is sung. */
+export type TimedLine = {
+	/**  The words. */
+	text: string,
+	/**  Milliseconds into the track. */
+	startMs: number,
+	/**  Where it ends, when that is known. */
+	endMs?: number | null,
+};
+
+/**  The words of a song line by line, in the order sung. */
+export type TimedLyrics = {
+	/**  The lines, sorted by their start. */
+	lines: TimedLine[],
+	/**  Who they are from. */
+	source?: string | null,
+};
+
 /**  An opaque value `YouTube Music` hands out and takes back: page parameters or a continuation. */
 export type Token = string;
+
+/**  What the site tells beside the track that plays. */
+export type TrackDetails = {
+	/**  The name of the list the queue came from. */
+	playingFrom?: string | null,
+	/**  That list's page, when it is a playlist or an album. */
+	source?: BrowseTarget | null,
+	/**  Other selections for the radio. */
+	chips: QueueChip[],
+	/**  Where the words of the song are. */
+	lyrics?: BrowseTarget | null,
+	/**  Where related music is. */
+	related?: BrowseTarget | null,
+};
 
 /**  Which way a chart entry moved. */
 export type Trend = 

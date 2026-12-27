@@ -6,10 +6,10 @@ use rw_domain::artwork::image_url;
 use rw_domain::{PlaylistId, VideoId};
 use url::Url;
 
-use crate::page::{call, mix_of, watch_url};
-use crate::report::{PageMessage, Report};
+use crate::page::{call, jump, mix_of, watch_url};
+use crate::report::{PageMessage, QueueRow, Report};
 use crate::title::clean;
-use crate::view::{Command, Problem, ProblemKind, Song, View};
+use crate::view::{Command, Problem, ProblemKind, Queue, QueueEntry, Song, View};
 
 /// How long a page load may take before it is tried again.
 const PAGE_TIMEOUT: Duration = Duration::from_secs(15);
@@ -18,6 +18,9 @@ const RELOADS: u8 = 2;
 /// Longer than any track; a larger time is not believed.
 const MAX_SECONDS: f64 = 1e6;
 const MAX_VOLUME: u8 = 100;
+/// The most rows of the queue that are kept, and the most bytes of a name in one.
+const MAX_ROWS: usize = 500;
+const MAX_NAME: usize = 1024;
 const PODCAST_EPISODE: &str = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE";
 
 /// Something the app must do for the engine.
@@ -64,6 +67,9 @@ pub struct Engine {
     /// The level set in the app; a new page brings back the one it stored itself.
     volume: Option<u8>,
     problems: u32,
+    queue: Queue,
+    /// Grows with every change of the queue.
+    queue_revision: u32,
 }
 
 impl Engine {
@@ -73,13 +79,21 @@ impl Engine {
         &self.view
     }
 
+    /// What is queued, and a number that changes whenever that does.
+    #[must_use]
+    pub fn queue(&self) -> (&Queue, u32) {
+        (&self.queue, self.queue_revision)
+    }
+
     /// Forgets the track and the page, keeping the chosen volume. For a change of account.
     pub fn reset(&mut self) {
         let volume = self.volume;
         let load = self.load;
+        let queue_revision = self.queue_revision.wrapping_add(1);
         *self = Self {
             load,
             volume,
+            queue_revision,
             ..Self::default()
         };
         if let Some(volume) = volume {
@@ -151,7 +165,7 @@ impl Engine {
                 self.view.starting = None;
             }
             // Choosing another track means to hear it.
-            Command::Next | Command::Previous => self.holds_pause = false,
+            Command::Next | Command::Previous | Command::Jump { .. } => self.holds_pause = false,
             _ => {}
         }
         if self.document.is_none() {
@@ -160,7 +174,10 @@ impl Engine {
         if self.view.ad
             && matches!(
                 command,
-                Command::Next | Command::SeekTo { .. } | Command::SeekBy { .. }
+                Command::Next
+                    | Command::SeekTo { .. }
+                    | Command::SeekBy { .. }
+                    | Command::Jump { .. }
             )
         {
             return Vec::new();
@@ -178,6 +195,7 @@ impl Engine {
             Command::ToggleMute => run("toggleMute", None),
             Command::ToggleShuffle => run("toggleShuffle", None),
             Command::CycleRepeat => run("cycleRepeat", None),
+            Command::Jump { index, video_id } => vec![Effect::Run(jump(index, &video_id))],
         }
     }
 
@@ -275,6 +293,7 @@ impl Engine {
                     self.view.muted = muted;
                 }
             }
+            Report::Queue { offset, rows } => self.keep_queue(offset, rows),
             Report::Repeat { mode } => self.view.repeat = mode,
             Report::Shuffle { on } => self.view.shuffle = on,
             Report::Ad { on } => self.view.ad = on,
@@ -289,6 +308,21 @@ impl Engine {
             }
         }
         Vec::new()
+    }
+
+    /// Takes the page's queue whole or not at all: dropping one row would move the ones after it.
+    fn keep_queue(&mut self, offset: u32, rows: Vec<QueueRow>) {
+        if rows.len() > MAX_ROWS {
+            return;
+        }
+        let Some(entries) = rows.into_iter().map(entry).collect() else {
+            return;
+        };
+        let queue = Queue { offset, entries };
+        if queue != self.queue {
+            self.queue = queue;
+            self.queue_revision = self.queue_revision.wrapping_add(1);
+        }
     }
 
     fn song(&mut self, song: Song) -> Vec<Effect> {
@@ -376,4 +410,24 @@ fn percent(volume: f64) -> Option<u8> {
     (0.0..=f64::from(MAX_VOLUME))
         .contains(&volume)
         .then(|| volume.round() as u8)
+}
+
+fn entry(row: QueueRow) -> Option<QueueEntry> {
+    Some(QueueEntry {
+        video_id: row.video_id.parse().ok()?,
+        title: clean(shortened(&row.title)),
+        artist: shortened(&row.artist).to_owned(),
+        artwork: row.artwork.as_deref().and_then(image_url),
+        length: row.length.map(|length| shortened(&length).to_owned()),
+        selected: row.selected,
+    })
+}
+
+/// The start of a name the page made absurdly long.
+fn shortened(name: &str) -> &str {
+    let mut end = name.len().min(MAX_NAME);
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    name.get(..end).unwrap_or_default()
 }

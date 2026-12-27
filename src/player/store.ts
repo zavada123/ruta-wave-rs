@@ -1,7 +1,7 @@
 import { Channel } from '@tauri-apps/api/core';
 
 import { commands } from '../bindings';
-import type { Command, Failure, Item, PlayRequest, ProblemKind, View } from '../bindings';
+import type { Command, Failure, Item, PlayRequest, ProblemKind, Queue, View } from '../bindings';
 import { playRequestOf, requestKey } from './items';
 
 /** How long a start may take before it is given up. */
@@ -25,6 +25,7 @@ export interface Pending extends Chosen {
 
 export interface PlayerSnapshot {
   readonly view: View | null;
+  readonly queue: Queue;
   readonly pending: Pending | null;
   readonly notice: string | null;
 }
@@ -45,7 +46,12 @@ const failures: Readonly<Record<Failure, string>> = {
 
 /** The player as the interface knows it: what Rust reports, and what was just chosen. */
 export class PlayerStore {
-  #snapshot: PlayerSnapshot = { view: null, pending: null, notice: null };
+  #snapshot: PlayerSnapshot = {
+    view: null,
+    queue: { offset: 0, entries: [] },
+    pending: null,
+    notice: null,
+  };
   readonly #listeners = new Set<() => void>();
   #startTimer: number | undefined;
   #noticeTimer: number | undefined;
@@ -67,7 +73,10 @@ export class PlayerStore {
     const updates = new Channel<View>((view) => {
       this.#update(view);
     });
-    commands.playerSubscribe(updates).catch(() => {
+    const queued = new Channel<Queue>((queue) => {
+      this.#set({ queue });
+    });
+    commands.playerSubscribe(updates, queued).catch(() => {
       // Asked again the next time the app connects.
       this.#connected = false;
     });

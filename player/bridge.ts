@@ -1,13 +1,13 @@
 // What runs inside the music site's page in the hidden player window. It reports what plays and
 // carries out the few operations the app sends. The page's own objects are not typed by
 // anyone, so each is checked before it is touched. Ported from the original's bridge.
-import type { Repeat, Report } from '../src/bindings';
+import type { QueueRow, Repeat, Report } from '../src/bindings';
 
 export type Post = (report: Report) => void;
 
 export interface Bridge {
-  /** Whether the page took the operation. */
-  readonly run: (operation: string, value: number | null) => boolean;
+  /** Whether the page took the operation. `track` says which track a queue row must hold. */
+  readonly run: (operation: string, value: number | null, track?: string) => boolean;
 }
 
 type Method = (...args: unknown[]) => unknown;
@@ -18,6 +18,8 @@ const PLAYER_WAIT = 30_000;
 const QUEUE_WAIT = 30_000;
 /** How long a requested track may take to show before the page's home screen means it is gone. */
 const REQUEST_WAIT = 15_000;
+/** The most queue rows sent at once. A longer queue is sent as the rows around the current one. */
+const MAX_ROWS = 500;
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null;
@@ -70,6 +72,71 @@ const playerBar = (): Element | null => document.querySelector('ytmusic-player-b
 const queueStore = (): unknown =>
   field(document.querySelector('#queue'), 'queue', 'store', 'store');
 
+function queueItems(): readonly unknown[] | null {
+  const items = field(call(queueStore(), 'getState').value, 'queue', 'items');
+  return Array.isArray(items) ? items : null;
+}
+
+/** What a queue row holds. A song with a video version is wrapped together with it. */
+function inner(row: unknown): unknown {
+  return (
+    field(row, 'playlistPanelVideoRenderer') ??
+    field(row, 'playlistPanelVideoWrapperRenderer', 'primaryRenderer', 'playlistPanelVideoRenderer')
+  );
+}
+
+function isSelected(row: unknown): boolean {
+  return (
+    field(inner(row), 'selected') === true ||
+    field(row, 'playlistPanelVideoWrapperRenderer', 'selected') === true
+  );
+}
+
+/** The words of a formatted text of the page. */
+function words(value: unknown): string {
+  const runs = field(value, 'runs');
+  if (!Array.isArray(runs)) return '';
+  return runs.map((run: unknown) => text(field(run, 'text')) ?? '').join('');
+}
+
+function queueRow(row: unknown): QueueRow | null {
+  const item = inner(row);
+  const videoId = text(field(item, 'videoId'));
+  if (videoId === null) return null;
+  const by = field(item, 'longBylineText', 'runs');
+  const covers = field(item, 'thumbnail', 'thumbnails');
+  const cover: unknown = Array.isArray(covers) ? covers.at(-1) : undefined;
+  const length = words(field(item, 'lengthText'));
+  return {
+    videoId,
+    title: words(field(item, 'title')),
+    artist: Array.isArray(by) ? (text(field(by[0], 'text')) ?? '') : '',
+    artwork: text(field(cover, 'url')),
+    length: length === '' ? null : length,
+    selected: isSelected(row),
+  };
+}
+
+/** The rows to send, or `null` when one cannot be read: leaving it out would move the rest. */
+function queueWindow(items: readonly unknown[]): { offset: number; rows: QueueRow[] } | null {
+  const current = items.findIndex(isSelected);
+  const offset = Math.max(0, Math.min(current - MAX_ROWS / 2, items.length - MAX_ROWS));
+  const rows: QueueRow[] = [];
+  for (const item of items.slice(offset, offset + MAX_ROWS)) {
+    const row = queueRow(item);
+    if (row === null) return null;
+    rows.push(row);
+  }
+  return { offset, rows };
+}
+
+/** Plays one row of the queue, unless the page has reordered it since the app saw it. */
+function jump(index: number, track: string): boolean {
+  if (field(inner(queueItems()?.[index]), 'videoId') !== track) return false;
+  return call(document.querySelector('#queue'), 'dispatch', { type: 'SET_INDEX', payload: index })
+    .taken;
+}
+
 function click(selector: string): boolean {
   const element = document.querySelector(selector);
   if (!(element instanceof HTMLElement)) return false;
@@ -82,8 +149,10 @@ function muted(): boolean | null {
   return taken ? value === true : null;
 }
 
-function operate(operation: string, value: number | null): boolean {
+function operate(operation: string, value: number | null, track: string | undefined): boolean {
   switch (operation) {
+    case 'jump':
+      return value !== null && track !== undefined && jump(value, track);
     case 'play':
       return call(player(), 'playVideo').taken;
     case 'pause':
@@ -123,9 +192,9 @@ function operate(operation: string, value: number | null): boolean {
   }
 }
 
-function run(operation: string, value: number | null): boolean {
+function run(operation: string, value: number | null, track?: string): boolean {
   try {
-    return operate(operation, value);
+    return operate(operation, value, track);
   } catch {
     // The page's own code threw; the operation did not happen.
     return false;
@@ -218,7 +287,21 @@ function attach(post: Post, element: HTMLElement, video: HTMLVideoElement): void
 
   let lastRepeat: Repeat | null = null;
   let lastShuffle: boolean | null = null;
+  let lastRows = '';
+
+  function rows(): void {
+    const items = queueItems();
+    const part = items === null ? null : queueWindow(items);
+    if (part === null) return;
+    // The page's store changes with every tick of playback; only a different queue is sent.
+    const json = JSON.stringify(part);
+    if (json === lastRows) return;
+    lastRows = json;
+    post({ type: 'queue', ...part });
+  }
+
   function queue(): void {
+    rows();
     const state = field(call(queueStore(), 'getState').value, 'queue');
     if (!isRecord(state)) return;
     const repeat = repeatOf(state['repeatMode']);

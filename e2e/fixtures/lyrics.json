@@ -1,0 +1,51 @@
+{
+  "plain": {
+    "text": "Placeholder line 1\nPlaceholder line 2\n\nPlaceholder line 3",
+    "source": "Source: LyricFind"
+  },
+  "timed": {
+    "lines": [
+      {
+        "text": "Placeholder line 1",
+        "startMs": 170,
+        "endMs": 7120
+      },
+      {
+        "text": "Placeholder line 2",
+        "startMs": 7120,
+        "endMs": 14830
+      },
+      {
+        "text": "Placeholder line 3",
+        "startMs": 14830,
+        "endMs": 25140
+      },
+      {
+        "text": "Placeholder line 4",
+        "startMs": 25140,
+        "endMs": 30730
+      },
+      {
+        "text": "Placeholder line 5",
+        "startMs": 30730,
+        "endMs": 38590
+      },
+      {
+        "text": "Placeholder line 6",
+        "startMs": 38590,
+        "endMs": 50990
+      },
+      {
+        "text": "Placeholder line 7",
+        "startMs": 50990,
+        "endMs": 55690
+      },
+      {
+        "text": "Placeholder line 8",
+        "startMs": 55690,
+        "endMs": 61890
+      }
+    ],
+    "source": "Source: Musixmatch"
+  }
+}

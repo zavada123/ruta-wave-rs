@@ -6,7 +6,8 @@
 use rw_domain::VideoId;
 
 use crate::{
-    Command, Effect, Engine, PageMessage, ProblemKind, Repeat, Report, is_player_navigation,
+    Command, Effect, Engine, PageMessage, ProblemKind, QueueRow, Repeat, Report,
+    is_player_navigation,
 };
 
 fn video(id: &str) -> VideoId {
@@ -232,7 +233,7 @@ fn an_advertisement_blocks_skipping_and_keeps_the_song() {
         Command::SeekTo { ms: 10_000 },
         Command::SeekBy { ms: 10_000 },
     ] {
-        assert!(engine.command(command).is_empty(), "{command:?}");
+        assert!(engine.command(command.clone()).is_empty(), "{command:?}");
     }
     assert!(!engine.command(Command::Pause).is_empty());
     engine.report(from("a", song("advert")));
@@ -290,7 +291,7 @@ fn times_that_make_no_sense_are_not_used() {
 fn nothing_is_sent_before_there_is_a_page() {
     let mut engine = Engine::default();
     for command in [Command::Play, Command::Next, Command::ToggleShuffle] {
-        assert!(engine.command(command).is_empty(), "{command:?}");
+        assert!(engine.command(command.clone()).is_empty(), "{command:?}");
     }
 }
 
@@ -308,7 +309,7 @@ fn a_message_is_read_only_when_it_is_one() {
         r#"{"doc":"a","report":{"type":"eval"}}"#,
         &format!(
             r#"{{"doc":"a","report":{{"type":"ready"}},"x":"{}"}}"#,
-            "x".repeat(70_000)
+            "x".repeat(600_000)
         ),
     ] {
         assert_eq!(PageMessage::parse(bad), None);
@@ -327,4 +328,92 @@ fn the_player_window_stays_on_the_music_site() {
     ] {
         assert!(!allowed(other), "{other}");
     }
+}
+
+fn row(id: &str, selected: bool) -> QueueRow {
+    QueueRow {
+        video_id: id.to_owned(),
+        title: "Обійми (Official Video)".to_owned(),
+        artist: "Океан Ельзи".to_owned(),
+        artwork: Some("http://example.com/a.jpg".to_owned()),
+        length: Some("4:00".to_owned()),
+        selected,
+    }
+}
+
+fn queued(rows: Vec<QueueRow>) -> Report {
+    Report::Queue { offset: 3, rows }
+}
+
+#[test]
+fn the_queue_of_the_page_is_kept_and_counted() {
+    let mut engine = playing();
+    let (queue, before) = engine.queue();
+    assert!(queue.entries.is_empty());
+
+    engine.report(from("a", queued(vec![row("one", true), row("two", false)])));
+    let (queue, after) = engine.queue();
+    assert_eq!(queue.offset, 3);
+    assert_eq!(queue.entries.len(), 2);
+    let first = queue.entries.first().unwrap();
+    assert_eq!(
+        (first.title.as_str(), first.selected, first.artwork.as_ref()),
+        ("Обійми", true, None)
+    );
+    assert_ne!(before, after);
+
+    // The same again changes nothing.
+    engine.report(from("a", queued(vec![row("one", true), row("two", false)])));
+    assert_eq!(engine.queue().1, after);
+}
+
+#[test]
+fn a_queue_that_cannot_be_read_whole_is_left_out() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true)])));
+    let kept = engine.queue().1;
+    engine.report(from(
+        "a",
+        queued(vec![row("two", true), row("no way", false)]),
+    ));
+    engine.report(from("a", queued(vec![row("two", false); 501])));
+    engine.report(from("stale", queued(vec![row("two", true)])));
+    assert_eq!(engine.queue().1, kept);
+    assert_eq!(engine.queue().0.entries.len(), 1);
+}
+
+#[test]
+fn another_account_starts_with_an_empty_queue() {
+    let mut engine = playing();
+    engine.report(from("a", queued(vec![row("one", true)])));
+    let before = engine.queue().1;
+    engine.reset();
+    assert!(engine.queue().0.entries.is_empty());
+    assert_ne!(engine.queue().1, before);
+}
+
+#[test]
+fn a_row_is_played_by_its_place_and_its_track() {
+    let mut engine = playing();
+    let jump = Command::Jump {
+        index: 4,
+        video_id: video("two"),
+    };
+    let effects = engine.command(jump.clone());
+    assert_eq!(
+        scripts(&effects),
+        ["window.__rwBridge?.run(\"jump\",4,\"two\")"]
+    );
+    engine.report(from("a", Report::Ad { on: true }));
+    assert!(engine.command(jump).is_empty());
+}
+
+#[test]
+fn a_very_long_name_is_cut_between_letters() {
+    let mut engine = playing();
+    let mut long = row("one", true);
+    long.artist = "я".repeat(1000);
+    engine.report(from("a", queued(vec![long])));
+    let artist = &engine.queue().0.entries.first().unwrap().artist;
+    assert_eq!(artist.chars().count(), 512);
 }

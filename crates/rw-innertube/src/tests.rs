@@ -9,12 +9,13 @@ use std::fs;
 use std::path::Path;
 
 use rw_domain::catalog::{
-    Entity, Header, Item, Layout, Page, Results, SearchKind, SearchPage, SearchSection, Shelf,
-    Target, Token,
+    Entity, Header, Item, Layout, Lyrics, Page, PlainLyrics, Results, SearchKind, SearchPage,
+    SearchSection, Shelf, Target, Token,
 };
 use serde_json::Value;
 
-use crate::{entity, next, page, search};
+use crate::next::{self, Words};
+use crate::{entity, page, search};
 
 fn answer(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -248,6 +249,93 @@ fn a_playlist_starts_with_the_first_track_of_its_queue() {
     let found = next::first_track(&answer(include_str!("../tests/fixtures/next-album.json")));
     assert_eq!(found, "jNY_wLukVW0".parse().ok());
     assert_eq!(next::first_track(&answer("{}")), None);
+}
+
+#[test]
+fn a_radio_names_itself_its_other_selections_and_its_tabs() {
+    let radio = next::details(&answer(include_str!("../tests/fixtures/next-radio.json"))).unwrap();
+    assert_eq!(radio.playing_from.as_deref(), Some("Airbag Mix"));
+    assert_eq!(radio.source, None);
+    assert_eq!(radio.chips.len(), 13);
+    assert_eq!(radio.chips[0].title, "All");
+    assert!(radio.chips[0].selected);
+    assert!(!radio.chips[1].selected);
+    assert_eq!(radio.chips[1].playlist_id.as_str(), "RDATpYvjNY_wLukVW0");
+    let lyrics = radio.lyrics.unwrap();
+    assert_eq!(lyrics.browse_id.as_str(), "MPLYt_yXhSI4FCUo6-1");
+    let related = radio.related.unwrap();
+    assert_eq!(related.browse_id.as_str(), "MPTRt_yXhSI4FCUo6-1");
+}
+
+#[test]
+fn an_album_queue_leads_back_to_its_list_and_a_song_may_have_no_words() {
+    let album = next::details(&answer(include_str!("../tests/fixtures/next-album.json"))).unwrap();
+    assert_eq!(album.playing_from.as_deref(), Some("OK Computer"));
+    let source = album.source.unwrap();
+    assert_eq!(
+        source.browse_id.as_str(),
+        "VLOLAK5uy_nc6afxSnmK8OFML8dF9q_0D1MBMXsGnL4"
+    );
+    assert!(album.chips.is_empty());
+
+    let silent = next::details(&answer(include_str!(
+        "../tests/fixtures/next-no-lyrics.json"
+    )))
+    .unwrap();
+    assert_eq!(silent.lyrics, None);
+    assert!(silent.related.is_some());
+    assert_eq!(next::details(&answer("{}")), None);
+}
+
+fn plain(text: &str) -> PlainLyrics {
+    let Some(Words::Some(words)) = next::plain_lyrics(&answer(text)) else {
+        panic!("no words");
+    };
+    words
+}
+
+#[test]
+fn words_come_as_one_text_or_not_at_all() {
+    let words = plain(include_str!("../tests/fixtures/lyrics.json"));
+    assert_eq!(
+        words.text,
+        "Placeholder line 1\nPlaceholder line 2\n\nPlaceholder line 3"
+    );
+    assert_eq!(words.source.as_deref(), Some("Source: LyricFind"));
+    let none = next::plain_lyrics(&answer(include_str!("../tests/fixtures/lyrics-none.json")));
+    assert_eq!(none, Some(Words::None));
+    assert_eq!(next::plain_lyrics(&answer("{}")), None);
+}
+
+#[test]
+fn timed_words_are_in_order_and_each_line_ends() {
+    let timed =
+        next::timed_lyrics(&answer(include_str!("../tests/fixtures/timed-lyrics.json"))).unwrap();
+    assert!(timed.lines.len() > 3);
+    assert!(timed.source.is_some());
+    assert!(timed.lines.windows(2).all(
+        |pair| matches!(pair, [line, next] if line.start_ms <= next.start_ms
+                && line.end_ms.is_some_and(|end| end <= next.start_ms))
+    ));
+    for name in [
+        include_str!("../tests/fixtures/timed-lyrics-none.json"),
+        include_str!("../tests/fixtures/timed-lyrics-untimed.json"),
+        "{}",
+    ] {
+        assert_eq!(next::timed_lyrics(&answer(name)), None);
+    }
+}
+
+#[test]
+fn related_music_comes_in_shelves_with_a_word_about_the_artist() {
+    let related = next::related(&answer(include_str!("../tests/fixtures/related.json"))).unwrap();
+    assert!(related.shelves.len() >= 3);
+    assert!(related.shelves.iter().all(|shelf| !shelf.items.is_empty()));
+    let about = related.about.unwrap();
+    assert!(about.text.starts_with("Radiohead are"));
+    // The site at times says there is nothing where there is.
+    let nothing = next::related(&answer(r#"{"contents":{"messageRenderer":{}}}"#)).unwrap();
+    assert!(nothing.shelves.is_empty() && nothing.about.is_none());
 }
 
 fn album() -> (Header, Vec<Item>, Vec<Shelf>) {
@@ -550,5 +638,20 @@ fn export_pages_for_the_interface_tests() {
     write(
         "playlist-more",
         serde_json::to_string_pretty(&entity::more_tracks(&answer(tracks)).unwrap()).unwrap(),
+    );
+    let radio = include_str!("../tests/fixtures/next-radio.json");
+    write(
+        "track-details",
+        serde_json::to_string_pretty(&next::details(&answer(radio)).unwrap()).unwrap(),
+    );
+    let words = Lyrics {
+        plain: Some(plain(include_str!("../tests/fixtures/lyrics.json"))),
+        timed: next::timed_lyrics(&answer(include_str!("../tests/fixtures/timed-lyrics.json"))),
+    };
+    write("lyrics", serde_json::to_string_pretty(&words).unwrap());
+    let related = include_str!("../tests/fixtures/related.json");
+    write(
+        "related",
+        serde_json::to_string_pretty(&next::related(&answer(related)).unwrap()).unwrap(),
     );
 }

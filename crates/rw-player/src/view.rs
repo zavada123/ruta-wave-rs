@@ -104,8 +104,36 @@ impl Default for View {
     }
 }
 
+/// A track in the queue.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueEntry {
+    /// The track.
+    pub video_id: VideoId,
+    /// Its name.
+    pub title: String,
+    /// Who made it.
+    pub artist: String,
+    /// Its cover.
+    pub artwork: Option<String>,
+    /// How long it is, such as "3:45".
+    pub length: Option<String>,
+    /// Whether it is the current one.
+    pub selected: bool,
+}
+
+/// What is queued. Sent apart from [`View`], which changes many times a second.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Queue {
+    /// Where the first entry stands in the page's queue.
+    pub offset: u32,
+    /// The tracks.
+    pub entries: Vec<QueueEntry>,
+}
+
 /// What a person can do to the player.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Command {
     /// Sound on.
@@ -139,4 +167,12 @@ pub enum Command {
     ToggleShuffle,
     /// Off, all, one.
     CycleRepeat,
+    /// Play this row of the queue.
+    #[serde(rename_all = "camelCase")]
+    Jump {
+        /// Where the row stands in the page's queue.
+        index: u32,
+        /// The track in it, so that a queue that has moved on is left alone.
+        video_id: VideoId,
+    },
 }

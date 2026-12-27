@@ -6,8 +6,8 @@ use specta::Type;
 
 use crate::view::Repeat;
 
-/// Longest message read, in bytes.
-const MAX_MESSAGE: usize = 64 * 1024;
+/// Longest message read, in bytes. A full queue takes about a third of it.
+const MAX_MESSAGE: usize = 512 * 1024;
 
 /// One thing the page saw.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -82,6 +82,31 @@ pub enum Report {
         /// The track.
         video_id: String,
     },
+    /// What is queued. A long queue comes as the rows around the current one.
+    Queue {
+        /// Where the first of these rows stands in the page's queue.
+        offset: u32,
+        /// The rows.
+        rows: Vec<QueueRow>,
+    },
+}
+
+/// A row of the page's queue, as the page has it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueRow {
+    /// The track.
+    pub video_id: String,
+    /// Its name.
+    pub title: String,
+    /// Who made it.
+    pub artist: String,
+    /// Its cover.
+    pub artwork: Option<String>,
+    /// How long it is, such as "3:45".
+    pub length: Option<String>,
+    /// Whether it is the current row.
+    pub selected: bool,
 }
 
 /// A report and the page load it came from, so that a page being replaced is not heard.

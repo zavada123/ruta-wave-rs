@@ -7,19 +7,26 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN};
 use reqwest::{StatusCode, redirect};
 use rw_domain::catalog::{
-    BrowseTarget, CountryCode, Entity, EntityKind, ListPart, Page, Query, SearchPage, Token,
+    BrowseTarget, CountryCode, Entity, EntityKind, ListPart, Lyrics, Page, Query, Related,
+    SearchPage, Token, TrackDetails,
 };
 use rw_domain::{PlaylistId, VideoId};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use tokio::sync::OnceCell;
 
-use crate::{entity, next, page, search};
+use crate::next::{self, Words};
+use crate::{entity, page, search};
 
 const SITE: &str = "https://music.youtube.com";
 const CHARTS: &str = "FEmusic_charts";
 /// Used until the site's page tells the current one.
 const BUILT_IN_VERSION: &str = "1.20261115.14.00";
+/// The site's phone app, which alone is told when each line of a song is sung.
+const MOBILE_CLIENT: &str = "ANDROID_MUSIC";
+const MOBILE_VERSION: &str = "7.27.52";
+const MOBILE_USER_AGENT: &str =
+    "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14) gzip";
 /// Matches the engine of the app's web view.
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0";
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
@@ -289,6 +296,69 @@ impl Client {
         next::first_track(&answer).ok_or(Error::Unavailable)
     }
 
+    /// What the site tells beside a track: where the queue came from, its radios, and where
+    /// its words and related music are.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn track_details(
+        &self,
+        video: &VideoId,
+        playlist: Option<&PlaylistId>,
+        credentials: Option<&Credentials>,
+    ) -> Result<TrackDetails, Error> {
+        let mut body = json!({ "videoId": video.as_str() });
+        if let Some(playlist) = playlist {
+            insert_value(&mut body, "playlistId", Value::from(playlist.as_str()));
+        }
+        let answer = self.post("next", body, credentials).await?;
+        next::details(&answer).ok_or(Error::Unreadable)
+    }
+
+    /// The words of a song, from the page its details name.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`]. Times that cannot be had are left out, not an error.
+    pub async fn lyrics(
+        &self,
+        target: &BrowseTarget,
+        credentials: Option<&Credentials>,
+    ) -> Result<Lyrics, Error> {
+        let body = json!({ "browseId": target.browse_id.as_str() });
+        let plain = self.post("browse", body.clone(), credentials);
+        // Asked as a guest whoever is signed in, so the session goes to the web client only.
+        let timed = self.post_mobile("browse", body);
+        let (plain, timed) = tokio::join!(plain, timed);
+        let timed = timed.ok().and_then(|answer| next::timed_lyrics(&answer));
+        match plain.and_then(|answer| next::plain_lyrics(&answer).ok_or(Error::Unreadable)) {
+            Ok(Words::Some(plain)) => Ok(Lyrics {
+                plain: Some(plain),
+                timed,
+            }),
+            Ok(Words::None) => Ok(Lyrics { plain: None, timed }),
+            // The timed words are enough to show.
+            Err(_) if timed.is_some() => Ok(Lyrics { plain: None, timed }),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// What is related to a track, from the page its details name.
+    ///
+    /// # Errors
+    ///
+    /// See [`Error`].
+    pub async fn related(
+        &self,
+        target: &BrowseTarget,
+        credentials: Option<&Credentials>,
+    ) -> Result<Related, Error> {
+        let body = json!({ "browseId": target.browse_id.as_str() });
+        let answer = self.post("browse", body, credentials).await?;
+        next::related(&answer).ok_or(Error::Unreadable)
+    }
+
     /// Forgets the guest identity, so nothing of one session follows into the next.
     pub fn forget(&self) {
         *self.visitor.lock().unwrap_or_else(PoisonError::into_inner) = None;
@@ -336,11 +406,44 @@ impl Client {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs());
         let headers = headers(credentials, visitor.as_deref(), now).ok_or(Error::Unauthorized)?;
+        let answer = self.send(endpoint, &headers, &body).await?;
+        if credentials.is_none() {
+            self.remember_visitor(&answer);
+        }
+        Ok(answer)
+    }
+
+    /// Asks as the phone app, with no cookies and no guest identity.
+    async fn post_mobile(&self, endpoint: &str, mut body: Value) -> Result<Value, Error> {
+        insert_value(
+            &mut body,
+            "context",
+            json!({ "client": {
+                "clientName": MOBILE_CLIENT,
+                "clientVersion": MOBILE_VERSION,
+                "hl": self.language,
+                "gl": self.region,
+            }}),
+        );
+        let mut headers = HeaderMap::new();
+        headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        headers.insert(
+            reqwest::header::USER_AGENT,
+            HeaderValue::from_static(MOBILE_USER_AGENT),
+        );
+        self.send(endpoint, &headers, &body).await
+    }
+
+    async fn send(
+        &self,
+        endpoint: &str,
+        headers: &HeaderMap,
+        body: &Value,
+    ) -> Result<Value, Error> {
         let url = format!("{SITE}/youtubei/v1/{endpoint}?prettyPrint=false");
         let payload = body.to_string();
-
         let mut attempt = 1;
-        let answer = loop {
+        loop {
             let request = self
                 .http
                 .post(&url)
@@ -355,13 +458,9 @@ impl Client {
                     tokio::time::sleep(RETRY_DELAY * attempt).await;
                     attempt += 1;
                 }
-                outcome => break outcome?,
+                outcome => break outcome,
             }
-        };
-        if credentials.is_none() {
-            self.remember_visitor(&answer);
         }
-        Ok(answer)
     }
 
     fn remember_visitor(&self, answer: &Value) {

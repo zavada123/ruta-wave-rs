@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 use rw_domain::catalog::Token;
 use rw_domain::{PlaylistId, VideoId};
 use rw_innertube::Client;
-use rw_player::{Command, Effect, Engine, PageMessage, View, is_player_navigation};
+use rw_player::{Command, Effect, Engine, PageMessage, Queue, View, is_player_navigation};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::Channel;
@@ -34,6 +34,8 @@ struct Shared {
     engine: Engine,
     listener: Option<Channel<View>>,
     told: Option<View>,
+    queue_listener: Option<Channel<Queue>>,
+    told_queue: Option<u32>,
 }
 
 impl std::fmt::Debug for Player {
@@ -85,17 +87,19 @@ pub(crate) enum PlayReply {
     },
 }
 
-/// Sends the state of the player now and on every change.
+/// Sends the state of the player and its queue now and on every change.
 #[tauri::command]
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Tauri hands a command its arguments by value"
 )]
-pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>) {
+pub(crate) fn player_subscribe(app: AppHandle, updates: Channel<View>, queued: Channel<Queue>) {
     let player = app.state::<Player>();
     let mut shared = player.0.lock().unwrap_or_else(PoisonError::into_inner);
     shared.listener = Some(updates);
     shared.told = None;
+    shared.queue_listener = Some(queued);
+    shared.told_queue = None;
     publish(&mut shared);
 }
 
@@ -205,6 +209,7 @@ fn expire(app: &AppHandle, load: u64) {
 }
 
 fn publish(shared: &mut Shared) {
+    publish_queue(shared);
     let view = shared.engine.view();
     if shared.told.as_ref() == Some(view) {
         return;
@@ -214,6 +219,19 @@ fn publish(shared: &mut Shared) {
         && listener.send(view.clone()).is_ok()
     {
         shared.told = Some(view);
+    }
+}
+
+/// The queue goes apart from the state, which changes many times a second.
+fn publish_queue(shared: &mut Shared) {
+    let (queue, revision) = shared.engine.queue();
+    if shared.told_queue == Some(revision) {
+        return;
+    }
+    if let Some(listener) = &shared.queue_listener
+        && listener.send(queue.clone()).is_ok()
+    {
+        shared.told_queue = Some(revision);
     }
 }
 

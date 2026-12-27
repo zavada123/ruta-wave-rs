@@ -1,0 +1,189 @@
+{
+  "shelves": [
+    {
+      "title": "You might also like",
+      "strapline": null,
+      "more": null,
+      "layout": "rows",
+      "items": [
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "g0az4OkM02Y",
+            "playlistId": null,
+            "video": false
+          },
+          "title": "Planet Telex",
+          "subtitle": "Radiohead • The Bends",
+          "artists": [
+            {
+              "name": "Radiohead",
+              "page": {
+                "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+                "params": null
+              }
+            }
+          ],
+          "album": {
+            "name": "The Bends",
+            "page": {
+              "browseId": "MPREb_xsmDKhqhQrG",
+              "params": null
+            }
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        {
+          "target": {
+            "kind": "song",
+            "videoId": "Qnk4jiWamm4",
+            "playlistId": null,
+            "video": false
+          },
+          "title": "Just",
+          "subtitle": "Radiohead • The Bends",
+          "artists": [
+            {
+              "name": "Radiohead",
+              "page": {
+                "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+                "params": null
+              }
+            }
+          ],
+          "album": {
+            "name": "The Bends",
+            "page": {
+              "browseId": "MPREb_xsmDKhqhQrG",
+              "params": null
+            }
+          },
+          "thumbnail": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        }
+      ]
+    },
+    {
+      "title": "Similar artists",
+      "strapline": null,
+      "more": null,
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UCbchKSYoDnilVrYQYsKPhxg",
+              "params": null
+            }
+          },
+          "title": "Jeff Buckley",
+          "subtitle": "740K subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://lh3.googleusercontent.com/zr20vq4zoD1eFXonRd93rOY26wk159ns7yVf9R81Eyevrg-RTueCjmxZNpwO_3jq7Jt1kjoyUEcJbg=w544-h544-p-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        {
+          "target": {
+            "kind": "artist",
+            "page": {
+              "browseId": "UCgXVrNtoMd3CusXrRMX3Tqg",
+              "params": null
+            }
+          },
+          "title": "Thom Yorke",
+          "subtitle": "315K subscribers",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://lh3.googleusercontent.com/2xRbt_iwYTfOr2FIXvkjR76pEEwGhZidE6aTCbahbwHZzr_QwaaWBJcNLGGx8oT0o8O9_NKiDxIhsos=w544-h544-p-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        }
+      ]
+    },
+    {
+      "title": "Radiohead",
+      "strapline": "MORE FROM",
+      "more": {
+        "browseId": "UCr_iyUANcn9OX_yy9piYoLw",
+        "params": null
+      },
+      "layout": "cards",
+      "items": [
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_E7NpKw54NIT",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_m8Yan_MSAia_ZYmZpl6xm1AINDg8LF1NI"
+          },
+          "title": "KID A MNESIA",
+          "subtitle": "Album • 2021",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/xKX7vViVFA060KCM-JtJSpGBI3o-pt45fL1Nrl1WaOr0GVfdlcEeDyyAKnHF3-Urh0T36n0bx50_Woc=w544-h544-l90-rj",
+          "explicit": false,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        },
+        {
+          "target": {
+            "kind": "album",
+            "page": {
+              "browseId": "MPREb_YtIbyjkuDJN",
+              "params": null
+            },
+            "playlistId": "OLAK5uy_mXbNXlc9onrp6Rb6XnX2noXE0khaT1A8E"
+          },
+          "title": "In Rainbows (Disk 2)",
+          "subtitle": "Album • 2016",
+          "artists": [],
+          "album": null,
+          "thumbnail": "https://yt3.googleusercontent.com/34czD9R-iLgQ4CXS2HUjYdz-V9CKptCleqLOP3oRpC0iadmlI3vY92rlgoRdnC96QusnHR0vdr-fgZgT-A=w544-h544-l90-rj",
+          "explicit": true,
+          "duration": null,
+          "rank": null,
+          "stripe": null,
+          "available": true,
+          "description": null,
+          "played": null
+        }
+      ]
+    }
+  ],
+  "about": {
+    "title": "About the artist",
+    "text": "Radiohead are an English rock band formed in Abingdon, Oxfordshire, in 1985. The members are Thom Yorke; brothers Jonny Greenwood and Colin Greenwood; Ed O'Brien; and Philip Selway. They have worked with the producer Nigel Godrich and the cover artist Stanley Donwood since 1994. Radiohead's experimental approach is credited with advancing the sound of alternative rock.\nRadiohead signed to EMI in 1991 and released their debut album, Pablo Honey, in 1993. Their debut single, \"Creep\", was a worldwide hit, and their popularity and critical standing rose with The Bends in 1995. Their third album, OK Computer, is acclaimed as a landmark record and one of the greatest albums in popular music, with complex production and themes of modern alienation. Their fourth album, Kid A, marked a dramatic change in style, incorporating influences from electronic music, jazz, classical music and krautrock. Though Kid A divided listeners, it was later named the best album of the decade by multiple outlets. It was followed by Amnesiac, recorded in the same sessions. Radiohead's final album for EMI, Hail to the Thief, blended rock and electronic music, with lyrics addressing the war on terror.\n\nFrom Wikipedia (https://en.wikipedia.org/wiki/Radiohead) under Creative Commons Attribution CC-BY-SA 3.0 (http://creativecommons.org/licenses/b...)"
+  }
+}

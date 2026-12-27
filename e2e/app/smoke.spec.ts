@@ -70,8 +70,43 @@ async function plays(page: Page): Promise<boolean> {
   await expect(title).not.toHaveText(first, slow);
   await expect(pause).toBeVisible(slow);
   await obeys(bar);
+  await opensPlayerPage(page);
   await pause.click(slow);
   return true;
+}
+
+/** The player page over the real queue: a jump in it, then what the site says about the track. */
+async function opensPlayerPage(page: Page): Promise<void> {
+  const slow = { timeout: 45_000 };
+  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const sheet = page.getByRole('region', { name: 'Сторінка програвача' });
+  const title = bar.locator('.now .title');
+  await bar.getByRole('button', { name: 'Черга', exact: true }).click();
+
+  const rows = sheet.getByRole('list', { name: 'Черга' }).getByRole('listitem');
+  await expect.poll(() => rows.count(), slow).toBeGreaterThan(3);
+  await expect(sheet.locator('[aria-current="true"] .title')).toHaveText(await title.innerText());
+  const third = rows.nth(3);
+  const chosen = await third.locator('.title').innerText();
+  await third.locator('button[aria-pressed]').dblclick();
+  await expect(title).toHaveText(chosen, slow);
+  await expect(sheet.locator('[aria-current="true"] .title')).toHaveText(chosen, slow);
+
+  // What the site says about a track differs from one time to the next, so only that each tab
+  // settles on an answer is checked, not on a failure.
+  for (const tab of ['Текст', 'Схоже']) {
+    const button = sheet.getByRole('tab', { name: tab });
+    if (await button.isDisabled()) continue;
+    await button.click();
+    await expect(sheet.getByRole('status', { name: 'Завантаження' })).toBeHidden(slow);
+    await expect(sheet.getByRole('tabpanel')).not.toBeEmpty();
+    await expect(sheet.getByRole('alert')).toBeHidden();
+    const answer = await sheet.getByRole('tabpanel').innerText();
+    test.info().annotations.push({ type: tab, description: answer.slice(0, 200) });
+    process.stdout.write(`${tab}: ${answer.slice(0, 200).replaceAll('\n', ' / ')}\n`);
+  }
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
 }
 
 /** Elapsed and total time as the bar shows them, in seconds. */
