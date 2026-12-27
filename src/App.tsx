@@ -32,6 +32,7 @@ import {
   storable,
   type PlayerTab,
 } from './navigation';
+import { ArtworkTint } from './player/ArtworkTint';
 import { PlayerContext } from './player/context';
 import { PlaylistEdits } from './playlists/edits';
 import { PlaylistHost } from './playlists/PlaylistHost';
@@ -64,7 +65,10 @@ function isCountryCode(text: string): boolean {
 export function App({ settings: given }: { readonly settings?: SettingsStore }): ReactElement {
   const { account, signIn, signOut, dismissNotice } = useAccount();
   const [settings] = useState(() => given ?? new SettingsStore());
-  const { showDislikeButton } = useSyncExternalStore(settings.subscribe, settings.snapshot);
+  const { showDislikeButton, artworkColors } = useSyncExternalStore(
+    settings.subscribe,
+    settings.snapshot,
+  );
   const [navigation, dispatch] = useReducer(navigate, null, () =>
     startingNavigation(settings.snapshot().openingPage, window.localStorage.getItem('navigation')),
   );
@@ -290,6 +294,7 @@ export function App({ settings: given }: { readonly settings?: SettingsStore }):
 
   return (
     <PlayerContext value={player}>
+      <ArtworkTint enabled={artworkColors} />
       <OpenContext value={open}>
         <PlaylistHost
           signedIn={signedIn}

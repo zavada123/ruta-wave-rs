@@ -12,6 +12,7 @@ mod notify;
 mod player;
 mod playlists;
 mod settings;
+mod theme;
 mod tray;
 
 use std::path::Path;

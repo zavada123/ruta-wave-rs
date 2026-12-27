@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-artwork-tint"
+description = "Enables the artwork_tint command without any pre-configured scope."
+commands.allow = ["artwork_tint"]
+
+[[permission]]
+identifier = "deny-artwork-tint"
+description = "Denies the artwork_tint command without any pre-configured scope."
+commands.deny = ["artwork_tint"]

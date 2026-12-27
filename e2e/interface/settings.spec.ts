@@ -45,6 +45,7 @@ test('the settings window sets what the app keeps', async ({ page }) => {
       hideFromTaskbar: false,
       openAtLogin: true,
       notify: false,
+      artworkColors: true,
       pauseDuringCalls: true,
       resumeAfterCall: true,
       callExceptions: [],

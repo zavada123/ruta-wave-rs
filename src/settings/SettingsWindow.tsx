@@ -138,6 +138,13 @@ function General({ settings, onChange }: PanelProps): ReactElement {
             onChange({ alwaysOnTop });
           }}
         />
+        <Toggle
+          title="Кольори обкладинки"
+          checked={settings.artworkColors}
+          onChange={(artworkColors) => {
+            onChange({ artworkColors });
+          }}
+        />
       </div>
     </>
   );

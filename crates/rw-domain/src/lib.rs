@@ -8,6 +8,7 @@ mod id;
 mod link;
 pub mod playlist;
 pub mod sign_in;
+pub mod tint;
 
 pub use id::{BrowseId, ChannelId, InvalidId, PageId, PlaylistId, VideoId};
 pub use link::{LinkSection, MusicLink};

@@ -26,6 +26,7 @@ import type {
   SignInReply,
   Subscription,
   Suggestions,
+  Tint,
   TrackDetails,
   View,
 } from '../../src/bindings';
@@ -320,6 +321,7 @@ const defaultSettings: Settings = {
   hideFromTaskbar: false,
   openAtLogin: false,
   notify: true,
+  artworkColors: true,
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],
@@ -352,6 +354,8 @@ export async function mockApp(page: Page, options: Options = {}): Promise<Call[]
           return true;
         case 'links_subscribe':
           return null;
+        case 'artwork_tint':
+          return { base: '#472727', headerTop: '#522d2d' } satisfies Tint;
         case 'player_subscribe':
         case 'player_command':
           return null;
@@ -575,6 +579,16 @@ export async function sendQueue(page: Page, queue: Queue): Promise<void> {
   await page.evaluate((sent) => {
     window.sendPlayerQueue(sent);
   }, queue);
+}
+
+/** Tells the interface of a change made to the settings, over the defaults. */
+export async function sendSettings(page: Page, settings: Partial<Settings>): Promise<void> {
+  await page.evaluate(
+    (sent) => {
+      window.sendSettings(sent);
+    },
+    { ...defaultSettings, ...settings },
+  );
 }
 
 export async function sendLink(page: Page, link: MusicLink): Promise<void> {

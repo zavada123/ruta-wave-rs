@@ -33,6 +33,8 @@ export const commands = {
 	accountSwitch: (channel: BrandChannel | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("account_switch", { channel }, options),
 	/** Sends the links that ask the app to open something, now and as they come. */
 	linksSubscribe: (links: Channel<MusicLink>, options?: InvokeOptions) => __TAURI_INVOKE<void>("links_subscribe", { links }, options),
+	/** The colours for the cover at `address`; `None` when it cannot be had. */
+	artworkTint: (address: string, options?: InvokeOptions) => __TAURI_INVOKE<Tint | null>("artwork_tint", { address }, options),
 	/** The words behind a track's lyrics tab. */
 	lyrics: (target: BrowseTarget, options?: InvokeOptions) => __TAURI_INVOKE<LyricsReply>("lyrics", { target }, options),
 	/** The shelves behind a track's related tab. */
@@ -1163,6 +1165,8 @@ export type Settings = {
 	openAtLogin: boolean,
 	/**  Whether a note tells of the next track while the app is not in front. */
 	notify: boolean,
+	/**  Whether the window takes its colours from the cover of the current track. */
+	artworkColors: boolean,
 	/**  Whether another app's call pauses the music. */
 	pauseDuringCalls: boolean,
 	/**  Whether it plays again after the call, if the pause was the app's own. */
@@ -1300,6 +1304,14 @@ export type TimedLyrics = {
 	lines: TimedLine[],
 	/**  Who they are from. */
 	source?: string | null,
+};
+
+/**  The colours taken from a cover, as `#rrggbb`. */
+export type Tint = {
+	/**  The window's. */
+	base: string,
+	/**  The top of the header of an album or a playlist. */
+	headerTop: string,
 };
 
 /**  An opaque value `YouTube Music` hands out and takes back: page parameters or a continuation. */

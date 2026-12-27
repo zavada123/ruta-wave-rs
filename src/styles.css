@@ -1,6 +1,7 @@
 /* The colours of the original RutaWave, dark appearance. */
 :root {
   --theme-base: #313131;
+  --theme-header-top: #383838;
   --surface-inverse: #f1f1f1;
   --surface-fill: rgb(255 255 255 / 10%);
   --surface-raised: #3f3f3f;
@@ -1328,7 +1329,7 @@ h2 {
 
 /* The pages of albums, artists, playlists and shows. */
 .column:has(> .entity:not([data-kind='artist'])) {
-  background: linear-gradient(#3d3d3d, transparent 400px);
+  background: linear-gradient(var(--theme-header-top), transparent 400px);
 }
 
 .entity {

@@ -13,6 +13,7 @@ export const defaultSettings: Settings = {
   hideFromTaskbar: false,
   openAtLogin: false,
   notify: true,
+  artworkColors: true,
   pauseDuringCalls: true,
   resumeAfterCall: true,
   callExceptions: [],

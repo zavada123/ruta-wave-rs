@@ -58,6 +58,8 @@ pub(crate) struct Settings {
     pub(crate) open_at_login: bool,
     /// Whether a note tells of the next track while the app is not in front.
     pub(crate) notify: bool,
+    /// Whether the window takes its colours from the cover of the current track.
+    pub(crate) artwork_colors: bool,
     /// Whether another app's call pauses the music.
     pub(crate) pause_during_calls: bool,
     /// Whether it plays again after the call, if the pause was the app's own.
@@ -78,6 +80,7 @@ impl Default for Settings {
             hide_from_taskbar: false,
             open_at_login: false,
             notify: true,
+            artwork_colors: true,
             pause_during_calls: true,
             resume_after_call: true,
             call_exceptions: Vec::new(),
