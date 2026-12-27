@@ -3,7 +3,8 @@ import type { Notices } from '../shell/notices';
 
 /** What is said about one kind of choice: keeping a list, following an artist. */
 export interface Words {
-  readonly taken: (chosen: boolean) => string;
+  /** Absent where a change shows for itself. */
+  readonly taken?: (chosen: boolean) => string;
   readonly refused: string;
 }
 
@@ -64,8 +65,9 @@ export class Choices {
       }
       if (account !== this.#account) return;
       this.#changed();
-      if (!said || !current()) return;
-      this.#notices.show(this.#words.taken(value), {
+      const taken = this.#words.taken?.(value);
+      if (!said || taken === undefined || !current()) return;
+      this.#notices.show(taken, {
         undo: () => {
           if (account === this.#account) this.set(id, !value);
         },

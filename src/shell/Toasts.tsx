@@ -42,7 +42,7 @@ export function Toasts({
                 notices.undo();
               }}
             >
-              Відмінити
+              Скасувати
             </button>
           )}
         </div>

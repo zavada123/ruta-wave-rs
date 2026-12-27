@@ -8,7 +8,7 @@ const MOST = 150;
 const COUNTED = MOST - 20;
 
 const privacies: readonly { readonly value: Privacy; readonly label: string }[] = [
-  { value: 'public', label: 'Публічний' },
+  { value: 'public', label: 'Відкритий' },
   { value: 'unlisted', label: 'За посиланням' },
   { value: 'private', label: 'Приватний' },
 ];
@@ -78,7 +78,7 @@ export function NewPlaylistDialog({
         {length >= COUNTED && (
           <p className="field-hint">
             <span role="status">
-              {length > MOST ? `Назва може мати до ${String(MOST)} символів.` : ''}
+              {length > MOST ? `Назва може містити до ${String(MOST)} символів.` : ''}
             </span>
             <span>
               {length}/{MOST}

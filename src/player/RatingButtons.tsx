@@ -1,5 +1,5 @@
 import { ThumbsDown, ThumbsUp, type LucideIcon } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 
 import type { Rating } from '../bindings';
 import { usePlayerStore } from './context';
@@ -25,6 +25,7 @@ interface Props {
 export function RatingButtons({ stores, signedIn, onSignIn }: Props): ReactElement {
   const { ratings } = usePlayerStore();
   const { videoId, rating } = useCurrentRating(stores);
+  const [asked, setAsked] = useState<Rating>('like');
   return (
     <div className="ratings">
       {buttons.map(({ rating: each, label, Icon }) => (
@@ -38,7 +39,8 @@ export function RatingButtons({ stores, signedIn, onSignIn }: Props): ReactEleme
           disabled={videoId === null}
           popoverTarget={signedIn ? undefined : 'rating-prompt'}
           onClick={() => {
-            if (signedIn && videoId !== null) ratings.rate(videoId, toggled(rating, each));
+            if (!signedIn) setAsked(each);
+            else if (videoId !== null) ratings.rate(videoId, toggled(rating, each));
           }}
         >
           <Icon className={rating === each && signedIn ? 'solid' : undefined} aria-hidden />
@@ -46,7 +48,7 @@ export function RatingButtons({ stores, signedIn, onSignIn }: Props): ReactEleme
       ))}
       {!signedIn && (
         <div id="rating-prompt" className="menu menu-prompt" popover="auto">
-          <p>{signInToRate}</p>
+          <p>{signInToRate(asked)}</p>
           <button
             type="button"
             className="pill prominent"

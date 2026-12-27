@@ -72,7 +72,7 @@ function Time(): ReactElement {
     <button
       type="button"
       className="time"
-      title={remaining ? 'Показати тривалість' : 'Показати, скільки залишилось'}
+      title={remaining ? 'Показати тривалість' : 'Показати час, що залишився'}
       onClick={() => {
         setRemaining(!remaining);
       }}
@@ -229,7 +229,7 @@ export function PlayerBar(props: Props): ReactElement | null {
   const shuffle = usePlayer((snapshot) => snapshot.view?.shuffle === true);
   if (!shown) return null;
   return (
-    <footer className="player-bar" aria-label="Плеєр">
+    <footer className="player-bar" aria-label="Програвач">
       <ProgressLine />
       <div className="transport">
         <BarButton label="Попередній" command={{ kind: 'previous' }}>

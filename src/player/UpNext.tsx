@@ -56,7 +56,7 @@ function SaveQueue(): ReactElement {
             },
             {
               key: 'add',
-              label: 'Додати в плейлист…',
+              label: 'Додати до плейлиста…',
               run: () => {
                 playlists.addTo(videoIds, at);
               },
@@ -291,7 +291,10 @@ export function UpNext({
       ) : state?.status === 'loading' ? (
         <PanelSkeleton />
       ) : (
-        <Empty title="Ваша черга порожня" message="Увімкніть пісню." />
+        <Empty
+          title="Ваша черга порожня"
+          message="Увімкніть пісню або скористайтеся «Грати наступним» чи «Додати до черги»."
+        />
       )}
     </>
   );

@@ -83,7 +83,7 @@ test('an album page plays, shuffles, filters and copies its link', async ({ page
   await filter.press('Escape');
   await expect(main.getByRole('button', { name: 'Airbag', exact: true })).toBeVisible();
 
-  await main.getByRole('button', { name: 'Копіювати посилання' }).click();
+  await main.getByRole('button', { name: 'Скопіювати посилання' }).click();
   await expect(page.getByText('Посилання скопійовано')).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(
@@ -101,7 +101,7 @@ test('an artist page plays its buttons and leads to more', async ({ page }) => {
   await expect(main.getByRole('region', { name: 'Про виконавця' })).toContainText(
     '5,409,889,352 views',
   );
-  await main.getByRole('button', { name: 'Більше' }).click();
+  await main.getByRole('button', { name: 'Більше', exact: true }).click();
   await expect(main.getByRole('button', { name: 'Менше' })).toBeVisible();
 
   await main.getByRole('button', { name: 'Перемішати' }).click();
@@ -150,7 +150,7 @@ test('a show page plays the latest episode and tells what was heard', async ({ p
   await expect(main.getByRole('heading', { level: 1, name: 'DOU Podcast' })).toBeVisible();
   await expect(main).toContainText('Прослухано');
   await expect(main.getByRole('progressbar', { name: 'Прослухано 30%' })).toBeVisible();
-  await main.getByRole('button', { name: 'Відтворити найновіший' }).click();
+  await main.getByRole('button', { name: 'Слухати останній' }).click();
   await main.getByRole('button', { name: /^Відтворити: Освіта/ }).click();
   await expect.poll(() => count(called, 'player_play')).toBe(1);
 });

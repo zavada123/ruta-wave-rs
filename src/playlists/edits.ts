@@ -73,8 +73,8 @@ export class PlaylistEdits {
     const refused = (reason: Failure): void => {
       this.#notices.show(
         reason === 'sessionEnded'
-          ? 'Сеанс завершився. Увійдіть знову'
-          : `Не вдалося додати в ${title}`,
+          ? 'Ваш сеанс завершився. Увійдіть знову.'
+          : `Не вдалося додати до «${title}»`,
       );
     };
     commands.playlistAdd(playlistId, videoIds.slice(0, MOST)).then(
@@ -86,11 +86,11 @@ export class PlaylistEdits {
         }
         const { rows } = reply;
         if (rows.length === 0) {
-          this.#notices.show(`Вже є в ${title}`);
+          this.#notices.show(`Вже в «${title}»`);
           return;
         }
         this.#changed(playlistId);
-        this.#notices.show(`Додано до ${title}`, {
+        this.#notices.show(`Додано до «${title}»`, {
           undo: () => {
             this.#takeOut(playlistId, rows, account);
           },
@@ -117,7 +117,7 @@ export class PlaylistEdits {
         return { kind: 'failed' };
       }
       this.#changed('');
-      this.#notices.show('Плейлист міг бути створений');
+      this.#notices.show('Плейлист, імовірно, створено');
       return { kind: 'mayExist' };
     }
     const { playlistId } = reply;

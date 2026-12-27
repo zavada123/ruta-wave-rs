@@ -87,12 +87,17 @@ test('a guest is asked to sign in, and an advertisement is not rated', async ({ 
   const called = await mockApp(page);
   await play(page);
   await like(page).click();
-  const prompt = page.getByText('Увійдіть, щоб ставити оцінки');
+  const prompt = page.getByText('Увійдіть, щоб вподобати пісні');
   await expect(prompt).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(prompt).toBeHidden();
+  await dislike(page).click();
+  const other = page.getByText('Увійдіть, щоб позначати пісні як небажані');
+  await expect(other).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(other).toBeHidden();
   await page.keyboard.press('Control+Alt+KeyL');
-  await expect(page.getByRole('alert')).toHaveText('Увійдіть, щоб ставити оцінки');
+  await expect(page.getByRole('alert')).toHaveText('Увійдіть, щоб вподобати пісні');
 
   await sendView(page, { ...playing, ad: true });
   await expect(like(page)).toBeDisabled();

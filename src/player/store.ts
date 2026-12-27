@@ -46,20 +46,20 @@ const problems: Readonly<Record<ProblemKind, string>> = {
   timeout: didNotStart,
 };
 
-const notAdded = 'Не вдалося додати в чергу';
+const notAdded = 'Не вдалося додати до черги';
 
 /** What to say about a change of the queue. */
 function queueNotice(event: QueueEvent): string {
   switch (event.kind) {
     case 'added': {
-      if (event.added === event.total) return event.next ? 'Буде наступним' : 'Додано в чергу';
-      const part = `перші ${String(event.added)} із ${String(event.total)} пісень`;
-      return event.next ? `Наступними будуть ${part}` : `Додано в чергу ${part}`;
+      if (event.added === event.total) return event.next ? 'Гратиме наступним' : 'Додано до черги';
+      const part = `перші ${String(event.added)} з ${String(event.total)} пісень`;
+      return event.next ? `Далі гратимуть ${part}` : `До черги додано ${part}`;
     }
     case 'addFailed':
       return notAdded;
     case 'removed':
-      return 'Прибрано з черги';
+      return 'Видалено з черги';
   }
 }
 
@@ -74,9 +74,9 @@ export function chosenOf(item: Item): Chosen {
 }
 
 const failures: Readonly<Record<Failure, string>> = {
-  network: 'Немає зв’язку з YouTube Music',
+  network: 'Не вдалося підключитися до YouTube Music',
   unavailable: 'Цей трек недоступний',
-  sessionEnded: 'Сеанс завершився. Увійдіть знову',
+  sessionEnded: 'Ваш сеанс завершився. Увійдіть знову.',
   unexpected: didNotStart,
 };
 

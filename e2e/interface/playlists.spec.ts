@@ -78,11 +78,11 @@ async function addFromSearch(page: Page): Promise<void> {
     .filter({ hasText: firstSong().title })
     .first();
   await row.click({ button: 'right', position: { x: 300, y: 12 } });
-  await page.getByRole('menuitem', { name: 'Додати в плейлист…' }).click();
+  await page.getByRole('menuitem', { name: 'Додати до плейлиста…' }).click();
 }
 
 function popover(page: Page): Locator {
-  return page.getByRole('dialog', { name: 'Додати в плейлист' });
+  return page.getByRole('dialog', { name: 'Додати до плейлиста' });
 }
 
 function dialog(page: Page): Locator {
@@ -103,11 +103,11 @@ test('a guest is asked to sign in, for a song and for a new playlist', async ({ 
   const called = await mockApp(page);
   await addFromSearch(page);
   await expect(
-    page.getByText('Увійдіть, щоб додавати пісні в плейлисти').filter({ visible: true }),
+    page.getByText('Увійдіть, щоб додавати пісні до плейлистів').filter({ visible: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(
-    page.getByText('Увійдіть, щоб додавати пісні в плейлисти').filter({ visible: true }),
+    page.getByText('Увійдіть, щоб додавати пісні до плейлистів').filter({ visible: true }),
   ).toHaveCount(0);
   await page.keyboard.press('Control+KeyN');
   await expect(
@@ -138,13 +138,13 @@ test('a song goes into a playlist that is found by name, and can be taken back',
   await search.press('Backspace');
   await lines.first().click();
   await expect(popover(page)).toHaveCount(0);
-  await expect(toast(page)).toContainText(`Додано до ${second.title}`);
+  await expect(toast(page)).toContainText(`Додано до «${second.title}»`);
   expect(sent(called, 'playlist_add')).toEqual([
     { playlistId: second.playlistId, videoIds: [firstSong().videoId] },
   ]);
   expect(count(called, 'player_command')).toBe(0);
 
-  await toast(page).getByRole('button', { name: 'Відмінити' }).click();
+  await toast(page).getByRole('button', { name: 'Скасувати' }).click();
   await expect
     .poll(() => sent(called, 'playlist_remove'))
     .toEqual([
@@ -160,11 +160,11 @@ const unchanged: readonly {
   readonly added: AddReply;
   readonly said: string;
 }[] = [
-  { name: 'was there', added: { kind: 'added', rows: [] }, said: 'Вже є в' },
+  { name: 'was there', added: { kind: 'added', rows: [] }, said: 'Вже в' },
   {
     name: 'was refused',
     added: { kind: 'failed', reason: 'network' },
-    said: 'Не вдалося додати в',
+    said: 'Не вдалося додати до',
   },
 ];
 
@@ -174,8 +174,8 @@ for (const { name, added, said } of unchanged) {
     await addFromSearch(page);
     const title = own()[0]?.title ?? '';
     await popover(page).getByRole('button', { name: title }).click();
-    await expect(toast(page)).toContainText(`${said} ${title}`);
-    await expect(toast(page).getByRole('button', { name: 'Відмінити' })).toHaveCount(0);
+    await expect(toast(page)).toContainText(`${said} «${title}»`);
+    await expect(toast(page).getByRole('button', { name: 'Скасувати' })).toHaveCount(0);
   });
 }
 
@@ -202,7 +202,7 @@ test('a new playlist is asked for, listed at once and opened', async ({ page }) 
   await expect(create).toBeDisabled();
   await title.fill('є'.repeat(151));
   await expect(dialog(page).getByText('151/150')).toBeVisible();
-  await expect(dialog(page).getByText('Назва може мати до 150 символів.')).toBeVisible();
+  await expect(dialog(page).getByText('Назва може містити до 150 символів.')).toBeVisible();
   await expect(create).toBeDisabled();
   await title.fill('  Дорога  ');
   await expect(dialog(page).getByText('/150')).toHaveCount(0);
@@ -245,7 +245,7 @@ const unmade: readonly {
     name: 'may have been made',
     created: { kind: 'failed', reason: 'network', mayExist: true },
     stays: false,
-    said: 'Плейлист міг бути створений',
+    said: 'Плейлист, імовірно, створено',
   },
 ];
 
@@ -267,7 +267,7 @@ test('the queue is kept in a new playlist or in one there is', async ({ page }) 
   await page.goto('/');
   await sendView(page, playing);
   await sendQueue(page, queue);
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
   await bar.getByRole('button', { name: 'Черга', exact: true }).click();
   const save = page.getByRole('button', { name: 'Зберегти чергу як плейлист' });
   await save.click();
@@ -276,7 +276,7 @@ test('the queue is kept in a new playlist or in one there is', async ({ page }) 
   await expect(dialog(page)).toHaveCount(0);
 
   await save.click();
-  await page.getByRole('menuitem', { name: 'Додати в плейлист…' }).click();
+  await page.getByRole('menuitem', { name: 'Додати до плейлиста…' }).click();
   const title = own()[0]?.title ?? '';
   await popover(page).getByRole('button', { name: title }).click();
   expect(sent(called, 'playlist_add')).toEqual([

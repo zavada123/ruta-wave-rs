@@ -50,7 +50,7 @@ function commands(called: readonly Call[]): string[] {
 }
 
 function bar(page: Page) {
-  return page.getByRole('contentinfo', { name: 'Плеєр' });
+  return page.getByRole('contentinfo', { name: 'Програвач' });
 }
 
 test('plays a song from the list and shows it in the bar at once', async ({ page }) => {
@@ -148,7 +148,7 @@ test('shows the time left, the repeat mode, an advertisement and a problem', asy
   await searched(page);
   await sendView(page, { ...playing, repeat: 'one', shuffle: true });
   const player = bar(page);
-  await player.getByTitle('Показати, скільки залишилось').click();
+  await player.getByTitle('Показати час, що залишився').click();
   await expect(player).toContainText('1:00 / -3:00');
   await expect(player.getByRole('button', { name: 'Повтор: один' })).toHaveAttribute(
     'aria-pressed',

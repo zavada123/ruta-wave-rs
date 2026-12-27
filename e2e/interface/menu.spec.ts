@@ -104,15 +104,15 @@ test('the right button on a song opens its menu, with the queue locked until som
   await songRow(page).click({ button: 'right', position: { x: 300, y: 12 } });
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'Відтворити',
-    'Увімкнути радіо',
-    'Відтворити наступним',
-    'Додати в чергу',
-    'Додати в плейлист…',
+    'Запустити радіо',
+    'Грати наступною',
+    'Додати до черги',
+    'Додати до плейлиста…',
     'Перейти до виконавця',
-    'Копіювати посилання',
+    'Скопіювати посилання',
   ]);
-  await expect(item(page, 'Відтворити наступним')).toBeDisabled();
-  await expect(item(page, 'Додати в чергу')).toBeDisabled();
+  await expect(item(page, 'Грати наступною')).toBeDisabled();
+  await expect(item(page, 'Додати до черги')).toBeDisabled();
 
   // A press elsewhere closes it.
   await page.getByRole('banner').click({ position: { x: 5, y: 5 } });
@@ -123,7 +123,7 @@ test('radio starts the mix of the song', async ({ page }) => {
   const called = await mockApp(page);
   await searched(page);
   await songRow(page).click({ button: 'right', position: { x: 300, y: 12 } });
-  await item(page, 'Увімкнути радіо').click();
+  await item(page, 'Запустити радіо').click();
   await expect(menu(page)).toBeHidden();
   const { videoId } = firstSong();
   await expect
@@ -139,11 +139,11 @@ test('adds a song next and at the end, and says how it went', async ({ page }) =
   await started(page);
   const row = songRow(page);
   await row.hover();
-  await row.getByRole('button', { name: 'Інші дії' }).click();
-  await item(page, 'Відтворити наступним').click();
+  await row.getByRole('button', { name: 'Більше дій' }).click();
+  await item(page, 'Грати наступною').click();
   await row.hover();
-  await row.getByRole('button', { name: 'Інші дії' }).click();
-  await item(page, 'Додати в чергу').click();
+  await row.getByRole('button', { name: 'Більше дій' }).click();
+  await item(page, 'Додати до черги').click();
   const { videoId } = firstSong();
   const tracks = { kind: 'tracks', videoIds: [videoId] };
   await expect
@@ -157,12 +157,12 @@ test('adds a song next and at the end, and says how it went', async ({ page }) =
     ...playing,
     queueChange: { number: 1, event: { kind: 'added', next: true, added: 1, total: 1 } },
   });
-  await expect(page.getByText('Буде наступним')).toBeVisible();
+  await expect(page.getByText('Гратиме наступним')).toBeVisible();
   await sendView(page, {
     ...playing,
     queueChange: { number: 2, event: { kind: 'addFailed' } },
   });
-  await expect(page.getByText('Не вдалося додати в чергу')).toBeVisible();
+  await expect(page.getByText('Не вдалося додати до черги')).toBeVisible();
 });
 
 test('says when the list to add could not be had', async ({ page }) => {
@@ -170,8 +170,8 @@ test('says when the list to add could not be had', async ({ page }) => {
   await searched(page);
   await started(page);
   await songRow(page).click({ button: 'right', position: { x: 300, y: 12 } });
-  await item(page, 'Додати в чергу').click();
-  await expect(page.getByText('Не вдалося додати в чергу')).toBeVisible();
+  await item(page, 'Додати до черги').click();
+  await expect(page.getByText('Не вдалося додати до черги')).toBeVisible();
 });
 
 test('an album card adds its list, asking its page which that is', async ({ page }) => {
@@ -183,11 +183,11 @@ test('an album card adds its list, asking its page which that is', async ({ page
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'Відкрити',
     'Відтворити',
-    'Увімкнути радіо',
-    'Відтворити наступним',
-    'Додати в чергу',
+    'Запустити радіо',
+    'Грати наступною',
+    'Додати до черги',
   ]);
-  await item(page, 'Додати в чергу').click();
+  await item(page, 'Додати до черги').click();
   await expect.poll(() => count(called, 'player_enqueue')).toBe(1);
   expect(count(called, 'entity')).toBe(1);
   expect(sent(called, 'player_enqueue')[0]).toMatch(
@@ -212,15 +212,15 @@ test('the menu is worked with the keyboard', async ({ page }) => {
   await mockApp(page);
   await searched(page);
   await started(page);
-  const more = songRow(page).getByRole('button', { name: 'Інші дії' });
+  const more = songRow(page).getByRole('button', { name: 'Більше дій' });
   await more.focus();
   await page.keyboard.press('Enter');
   await expect(item(page, 'Відтворити')).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(item(page, 'Увімкнути радіо')).toBeFocused();
+  await expect(item(page, 'Запустити радіо')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
-  await expect(item(page, 'Копіювати посилання')).toBeFocused();
+  await expect(item(page, 'Скопіювати посилання')).toBeFocused();
   await page.keyboard.press('Home');
   await expect(item(page, 'Відтворити')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -233,7 +233,7 @@ test('the button of a menu closes it again', async ({ page }) => {
   await searched(page);
   const row = songRow(page);
   await row.hover();
-  const more = row.getByRole('button', { name: 'Інші дії' });
+  const more = row.getByRole('button', { name: 'Більше дій' });
   await more.click();
   await expect(menu(page)).toBeVisible();
   await more.click();
@@ -245,7 +245,7 @@ test('copies the address of a song', async ({ page, context }) => {
   await mockApp(page);
   await searched(page);
   await songRow(page).click({ button: 'right', position: { x: 300, y: 12 } });
-  await item(page, 'Копіювати посилання').click();
+  await item(page, 'Скопіювати посилання').click();
   await expect(page.getByText('Посилання скопійовано')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     `https://music.youtube.com/watch?v=${firstSong().videoId}`,
@@ -285,26 +285,26 @@ test('a queue row can be moved up or taken out, the playing one cannot', async (
   const called = await mockApp(page);
   await page.goto('/');
   await started(page);
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
   await bar.getByRole('button', { name: 'Черга' }).click();
   const rows = page.getByRole('list', { name: 'Черга' }).getByRole('listitem');
 
   await rows.nth(0).click({ button: 'right' });
   await expect(menu(page).getByRole('menuitem')).toHaveText([
-    'Додати в плейлист…',
+    'Додати до плейлиста…',
     'Перейти до альбому',
     'Перейти до виконавця',
     'Подобається',
-    'Копіювати посилання',
+    'Скопіювати посилання',
   ]);
   await page.keyboard.press('Escape');
   // Escape closed the menu and left the player page open.
   await expect(rows.nth(0)).toBeVisible();
 
   await rows.nth(2).click({ button: 'right' });
-  await item(page, 'Відтворити наступним').click();
+  await item(page, 'Грати наступною').click();
   await rows.nth(1).click({ button: 'right' });
-  await item(page, 'Прибрати з черги').click();
+  await item(page, 'Видалити з черги').click();
   await expect
     .poll(() => sent(called, 'player_command'))
     .toEqual([
@@ -312,7 +312,7 @@ test('a queue row can be moved up or taken out, the playing one cannot', async (
       JSON.stringify({ command: { kind: 'remove', index: 1, videoId: 'track1' } }),
     ]);
   await sendView(page, { ...playing, queueChange: { number: 1, event: { kind: 'removed' } } });
-  await expect(page.getByText('Прибрано з черги')).toBeVisible();
+  await expect(page.getByText('Видалено з черги')).toBeVisible();
 });
 
 test('asks a guest who likes from the queue to sign in', async ({ page }) => {
@@ -320,7 +320,7 @@ test('asks a guest who likes from the queue to sign in', async ({ page }) => {
   await page.goto('/');
   await started(page);
   await page
-    .getByRole('contentinfo', { name: 'Плеєр' })
+    .getByRole('contentinfo', { name: 'Програвач' })
     .getByRole('button', { name: 'Черга' })
     .click();
   await page
@@ -330,7 +330,7 @@ test('asks a guest who likes from the queue to sign in', async ({ page }) => {
     .click({ button: 'right' });
   await item(page, 'Подобається').click();
   await expect(
-    page.getByText('Увійдіть, щоб ставити оцінки').filter({ visible: true }),
+    page.getByText('Увійдіть, щоб вподобати пісні').filter({ visible: true }),
   ).toBeVisible();
   expect(count(called, 'rate')).toBe(0);
 });
@@ -339,14 +339,14 @@ test('the bar has a menu for the playing song, with its pages', async ({ page })
   await mockApp(page);
   await page.goto('/');
   await started(page);
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
-  await bar.getByRole('button', { name: 'Інші дії' }).click();
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
+  await bar.getByRole('button', { name: 'Більше дій' }).click();
   await expect(menu(page).getByRole('menuitem')).toHaveText([
-    'Увімкнути радіо',
-    'Додати в плейлист…',
+    'Запустити радіо',
+    'Додати до плейлиста…',
     'Перейти до альбому',
     'Перейти до виконавця',
-    'Копіювати посилання',
+    'Скопіювати посилання',
     'Відкрити сторінку програвача',
   ]);
   // It opens upwards from the bar, and stays inside the window.
@@ -371,8 +371,8 @@ test('a submenu opens and closes with the arrows', async ({ page }) => {
   await page.goto('/');
   await started(page);
   await page
-    .getByRole('contentinfo', { name: 'Плеєр' })
-    .getByRole('button', { name: 'Інші дії' })
+    .getByRole('contentinfo', { name: 'Програвач' })
+    .getByRole('button', { name: 'Більше дій' })
     .focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');
@@ -399,7 +399,7 @@ test('a listen is taken out of the history from its menu', async ({ page }) => {
   const first = page.getByRole('main').getByRole('listitem').first();
   await first.click({ button: 'right', position: { x: 300, y: 12 } });
   await item(page, 'Прибрати з історії').click();
-  await expect(page.getByRole('button', { name: 'Відмінити' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скасувати' })).toBeVisible();
 });
 
 test('a playlist at the side has a menu', async ({ page }) => {
@@ -412,9 +412,9 @@ test('a playlist at the side has a menu', async ({ page }) => {
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     'Відтворити',
     'Перемішати',
-    'Відтворити наступним',
-    'Додати в чергу',
-    'Копіювати посилання',
+    'Грати наступною',
+    'Додати до черги',
+    'Скопіювати посилання',
   ]);
   await item(page, 'Відтворити').click();
   await expect.poll(() => count(called, 'player_play')).toBe(1);

@@ -77,7 +77,7 @@ function SortSelect({
   const value = options.some((option) => option.value === chosen) ? chosen : fallback;
   return (
     <label className="country">
-      Сортування
+      Сортувати
       <select
         value={value ?? ''}
         onChange={(event) => {

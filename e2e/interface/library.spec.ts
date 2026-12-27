@@ -47,7 +47,7 @@ test('the side lists the playlists with the liked songs first, and opens them', 
   await page.goto('/');
   const rows = side(page).getByRole('button');
   await expect(rows.first()).toContainText('Вподобана музика');
-  await expect(rows.first()).toContainText('Автоматичний');
+  await expect(rows.first()).toContainText('Створено автоматично');
   // The site's own entry for the liked songs is not listed a second time.
   await expect(rows).toHaveCount(sidebarFixture().length);
 
@@ -118,7 +118,7 @@ test('the liked songs play in order or shuffled', async ({ page }) => {
 test('the site’s own orders are asked for and remembered', async ({ page }) => {
   const called = await mockApp(page, signedIn);
   await openLibrary(page);
-  const select = page.getByLabel('Сортування');
+  const select = page.getByLabel('Сортувати');
   await expect(select).toHaveValue('Recently saved');
   const titles = libraryFixture('playlists').items.map((item) => item.title);
   const reversed = titles.toReversed().filter((title) => title !== 'Liked music');
@@ -141,11 +141,11 @@ test('a part without the site’s orders is sorted by name here', async ({ page 
   const titles = libraryFixture('albums').items.map((item) => item.title);
   await expect(cards(page)).toHaveText(titles);
 
-  await page.getByLabel('Сортування').selectOption('az');
+  await page.getByLabel('Сортувати').selectOption('az');
   await expect(cards(page)).toHaveText(
     titles.toSorted((first, second) => first.localeCompare(second, 'uk')),
   );
-  await page.getByLabel('Сортування').selectOption('default');
+  await page.getByLabel('Сортувати').selectOption('default');
   await expect(cards(page)).toHaveText(titles);
 });
 

@@ -70,7 +70,7 @@ export function AddToPlaylist({
       className="menu add-to"
       popover="manual"
       role="dialog"
-      aria-label="Додати в плейлист"
+      aria-label="Додати до плейлиста"
       ref={box}
       onKeyDown={(event) => {
         // These keys are for what is in here, not for the player or the page behind.
@@ -126,7 +126,7 @@ export function AddToPlaylist({
           </button>
         ))}
         {state.status === 'loaded' && shown.length === 0 && (
-          <p>{wanted === '' ? 'Ще немає плейлистів' : 'Нічого не знайдено'}</p>
+          <p>{wanted === '' ? 'Тут з’являтимуться ваші плейлисти.' : 'Нічого не знайдено'}</p>
         )}
       </div>
     </div>

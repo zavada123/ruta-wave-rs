@@ -11,8 +11,8 @@ export const librarySections = [
 export const librarySectionInfo: Readonly<
   Record<LibrarySection, { readonly title: string; readonly empty: string }>
 > = {
-  playlists: { title: 'Плейлисти', empty: 'Тут з’являться ваші плейлисти.' },
-  songs: { title: 'Пісні', empty: 'Тут з’являться вподобані пісні.' },
+  playlists: { title: 'Плейлисти', empty: 'Тут з’являтимуться ваші плейлисти.' },
+  songs: { title: 'Пісні', empty: 'Тут з’являться пісні, які вам подобаються.' },
   albums: { title: 'Альбоми', empty: 'Тут з’являться збережені альбоми.' },
   artists: { title: 'Виконавці', empty: 'Тут з’являться виконавці, яких ви слухаєте.' },
   subscriptions: {

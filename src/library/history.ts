@@ -82,18 +82,15 @@ export class HistoryStore {
       this.#publish();
     };
     const count = String(tokens.length);
-    this.#notices.show(
-      tokens.length === 1 ? 'Прибрано з історії' : `Прибрано з історії: ${count}`,
-      {
-        undo: () => {
-          if (account === this.#account) this.#waiting -= 1;
-          restore();
-        },
-        commit: () => {
-          this.#send(tokens, account, restore);
-        },
+    this.#notices.show(tokens.length === 1 ? 'Видалено з історії' : `Видалено ${count} з історії`, {
+      undo: () => {
+        if (account === this.#account) this.#waiting -= 1;
+        restore();
       },
-    );
+      commit: () => {
+        this.#send(tokens, account, restore);
+      },
+    });
   }
 
   clear(): void {

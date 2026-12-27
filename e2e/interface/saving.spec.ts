@@ -32,7 +32,7 @@ function keep(page: Page): Locator {
 }
 
 function giveUp(page: Page): Locator {
-  return page.getByRole('main').getByRole('button', { name: 'Прибрати з бібліотеки' });
+  return page.getByRole('main').getByRole('button', { name: 'Видалити з бібліотеки' });
 }
 
 test('a guest is asked to sign in before keeping an album', async ({ page }) => {
@@ -40,7 +40,7 @@ test('a guest is asked to sign in before keeping an album', async ({ page }) => 
   await onSearched(page, 'Альбоми', 'OK Computer');
   await keep(page).click();
   await expect(
-    page.getByText('Увійдіть, щоб зберігати в бібліотеку').filter({ visible: true }),
+    page.getByText('Увійдіть, щоб зберегти в бібліотеку').filter({ visible: true }),
   ).toBeVisible();
   expect(count(called, 'set_saved')).toBe(0);
 });
@@ -87,8 +87,8 @@ test('a card’s menu keeps a list, and that can be taken back', async ({ page }
   const card = page.getByRole('main').locator('.card-item').filter({ hasText: 'Feel-Good Pop' });
   await card.first().click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Зберегти в бібліотеку' }).click();
-  await expect(toast(page)).toContainText('Збережено в бібліотеку');
-  await toast(page).getByRole('button', { name: 'Відмінити' }).click();
+  await expect(toast(page)).toContainText('Збережено в бібліотеці');
+  await toast(page).getByRole('button', { name: 'Скасувати' }).click();
   await expect.poll(() => sent(called)).toMatchObject([{ saved: true }, { saved: false }]);
 });
 
@@ -98,7 +98,7 @@ test('an album of the library is offered to be given up', async ({ page }) => {
   await page.getByRole('button', { name: 'Бібліотека', exact: true }).click();
   await page.getByRole('tab', { name: 'Альбоми' }).click();
   await page.getByRole('main').locator('.card-item').first().click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Прибрати з бібліотеки' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Видалити з бібліотеки' })).toBeVisible();
   await page.keyboard.press('Escape');
   // The liked songs are neither kept nor given up.
   await page.getByRole('tab', { name: 'Плейлисти' }).click();

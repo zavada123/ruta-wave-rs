@@ -55,7 +55,7 @@ test('a listen is taken out when its message closes, not before', async ({ page 
   await rows(page).first().hover();
   await rows(page).first().getByRole('button', { name: 'Прибрати з історії' }).click();
   await expect(rows(page)).toHaveCount(listens.length - 1);
-  await expect(toast(page)).toContainText('Прибрано з історії');
+  await expect(toast(page)).toContainText('Видалено з історії');
   await page.mouse.move(0, 0);
   await page.clock.runFor(5000);
   expect(count(called, 'remove_from_history')).toBe(0);
@@ -75,7 +75,7 @@ test('a removal can be taken back by the button or Ctrl+Z', async ({ page }) => 
   await first(page).click(bare);
   await page.keyboard.press('Delete');
   await expect(rows(page)).toHaveCount(listens.length - 1);
-  await toast(page).getByRole('button', { name: 'Відмінити' }).click();
+  await toast(page).getByRole('button', { name: 'Скасувати' }).click();
   await expect(rows(page)).toHaveCount(listens.length);
 
   await first(page).click(bare);

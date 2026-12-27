@@ -70,7 +70,7 @@ export function usePlayerShortcuts(
       if (rating !== null) {
         event.preventDefault();
         if (signedIn) rateCurrent(store, tracks, rating);
-        else store.notify(signInToRate);
+        else store.notify(signInToRate(rating));
         return;
       }
       const command = commandOf(event, store);

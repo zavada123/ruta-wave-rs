@@ -39,7 +39,7 @@ async function plays(page: Page): Promise<boolean> {
     .getByRole('button', { name: /^Відтворити: / })
     .first()
     .click();
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
   const slow = { timeout: 45_000 };
   const pause = bar.getByRole('button', { name: 'Пауза' });
   const play = bar.getByRole('button', { name: 'Відтворити' });
@@ -54,10 +54,7 @@ async function plays(page: Page): Promise<boolean> {
     process.stdout.write(`Playback not checked on this machine. The app said: ${reason}\n`);
     return false;
   }
-  await expect(bar.getByTitle('Показати, скільки залишилось')).toHaveText(
-    /^0:0[2-9]|^0:[1-5]/,
-    slow,
-  );
+  await expect(bar.getByTitle('Показати час, що залишився')).toHaveText(/^0:0[2-9]|^0:[1-5]/, slow);
   await pause.click();
   await expect(play).toBeVisible();
   await play.click();
@@ -81,8 +78,8 @@ async function addsToQueue(page: Page): Promise<void> {
   const main = page.getByRole('main');
   const slow = { timeout: 45_000 };
   for (const [region, action, said] of [
-    ['Пісні', 'Додати в чергу', 'Додано в чергу'],
-    ['Альбоми', 'Відтворити наступним', 'Буде наступним'],
+    ['Пісні', 'Додати до черги', 'Додано до черги'],
+    ['Альбоми', 'Грати наступною', 'Гратиме наступним'],
   ] as const) {
     await main
       .getByRole('region', { name: region })
@@ -97,7 +94,7 @@ async function addsToQueue(page: Page): Promise<void> {
 /** The player page over the real queue: a jump in it, then what the site says about the track. */
 async function opensPlayerPage(page: Page): Promise<void> {
   const slow = { timeout: 45_000 };
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
   const sheet = page.getByRole('region', { name: 'Сторінка програвача' });
   const title = bar.locator('.now .title');
   await bar.getByRole('button', { name: 'Черга', exact: true }).click();
@@ -115,11 +112,11 @@ async function opensPlayerPage(page: Page): Promise<void> {
   const last = rows.last();
   const moved = await last.locator('.title').innerText();
   await last.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Відтворити наступним' }).click();
+  await page.getByRole('menuitem', { name: 'Грати наступною' }).click();
   await expect(sheet.locator('[aria-current="true"] + li .title')).toHaveText(moved, slow);
   const length = await rows.count();
   await rows.last().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Прибрати з черги' }).click();
+  await page.getByRole('menuitem', { name: 'Видалити з черги' }).click();
   await expect.poll(() => rows.count(), slow).toBe(length - 1);
 
   // What the site says about a track differs from one time to the next, so only that each tab
@@ -141,7 +138,7 @@ async function opensPlayerPage(page: Page): Promise<void> {
 
 /** Elapsed and total time as the bar shows them, in seconds. */
 async function times(bar: Locator): Promise<{ elapsed: number; total: number }> {
-  const text = await bar.getByTitle('Показати, скільки залишилось').innerText();
+  const text = await bar.getByTitle('Показати час, що залишився').innerText();
   const seconds = (clock: string): number =>
     clock.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
   const [elapsed = '', total = ''] = text.split(' / ');
@@ -195,7 +192,7 @@ async function opensPages(page: Page, sound: boolean): Promise<void> {
   const main = page.getByRole('main');
   const back = page.getByRole('banner').getByRole('button', { name: 'Назад' });
   const rows = main.locator('.entity .rows > li');
-  const bar = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const bar = page.getByRole('contentinfo', { name: 'Програвач' });
   const slow = { timeout: 45_000 };
   const open = async (region: string): Promise<void> => {
     await main

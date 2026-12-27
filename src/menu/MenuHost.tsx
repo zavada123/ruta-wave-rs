@@ -21,7 +21,7 @@ import { linkOf } from './links';
 import { Popup, type Choice } from './Popup';
 import { enqueueOf, playOf, radioOf, shuffleOf } from './requests';
 
-const cannotPlay = 'Не вдалося це відтворити';
+const cannotPlay = 'Не вдалося відтворити';
 
 interface Shown {
   readonly subject: MenuSubject;
@@ -73,7 +73,7 @@ function ItemMenu({
 
   function add(next: boolean): void {
     const failed = (): void => {
-      store.notify('Не вдалося додати в чергу');
+      store.notify('Не вдалося додати до черги');
     };
     enqueueOf(item).then((request) => {
       if (request === null) failed();
@@ -133,7 +133,7 @@ function ItemMenu({
         break;
       }
       case 'like':
-        if (!acts.signedIn) acts.onNeedAccount(signInToRate);
+        if (!acts.signedIn) acts.onNeedAccount(signInToRate('like'));
         else if ('videoId' in target) store.ratings.rate(target.videoId, 'like');
         break;
       case 'copyLink':

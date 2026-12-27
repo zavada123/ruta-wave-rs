@@ -19,7 +19,7 @@ export function likedMusic(items: readonly Item[]): Item {
       playlistId: likedPlaylistId,
     },
     title: likedTitle,
-    subtitle: 'Автоматичний плейлист',
+    subtitle: 'Створено автоматично',
     artists: [],
     album: null,
     thumbnail: listed?.thumbnail ?? null,

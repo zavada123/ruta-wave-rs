@@ -95,7 +95,7 @@ test('says why a track did not play, then lets the notice go', async () => {
   store.play(song);
   await vi.advanceTimersByTimeAsync(0);
   expect(store.snapshot().pending).toBeNull();
-  expect(store.notices.snapshot()?.text).toBe('Немає зв’язку з YouTube Music');
+  expect(store.notices.snapshot()?.text).toBe('Не вдалося підключитися до YouTube Music');
   await vi.advanceTimersByTimeAsync(3000);
   expect(store.notices.snapshot()).toBeNull();
 

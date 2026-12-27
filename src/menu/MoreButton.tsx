@@ -18,8 +18,8 @@ export function MoreButton({
     <button
       type="button"
       className={className === undefined ? 'icon more' : `icon more ${className}`}
-      aria-label="Інші дії"
-      title="Інші дії"
+      aria-label="Більше дій"
+      title="Більше дій"
       aria-haspopup="menu"
       onClick={(event) => {
         // A click made with Enter or space counts no presses of the mouse.

@@ -45,7 +45,7 @@ test('a clicked button keeps no focus, so a key draws no ring and space plays', 
   const called = await mockApp(page);
   await page.goto('/');
   await sendView(page, playing);
-  const player = page.getByRole('contentinfo', { name: 'Плеєр' });
+  const player = page.getByRole('contentinfo', { name: 'Програвач' });
 
   await player.getByRole('button', { name: 'Наступний' }).click();
   expect(await focused(page)).toBe('body');

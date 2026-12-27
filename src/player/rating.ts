@@ -5,7 +5,11 @@ import { usePlayer, usePlayerStore } from './context';
 import type { PlayerStore } from './store';
 import { useCurrentDetails, type TrackStores } from './tracks';
 
-export const signInToRate = 'Увійдіть, щоб ставити оцінки';
+export function signInToRate(rating: Rating): string {
+  return rating === 'dislike'
+    ? 'Увійдіть, щоб позначати пісні як небажані'
+    : 'Увійдіть, щоб вподобати пісні';
+}
 
 /** Pressing what is already chosen takes it back. */
 export function toggled(current: Rating, pressed: Rating): Rating {

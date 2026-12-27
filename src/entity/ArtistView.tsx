@@ -63,7 +63,7 @@ export function ArtistView({ artist, target }: Props): ReactElement {
         {share !== null && <CopyLink url={share} />}
       </div>
       {artist.shelves.length === 0 && (
-        <p className="empty-note">Від цього виконавця ще нічого немає</p>
+        <p className="empty-note">Від цього виконавця поки нічого немає</p>
       )}
       {artist.shelves.map((shelf, index) => {
         const more = shelf.more ?? null;

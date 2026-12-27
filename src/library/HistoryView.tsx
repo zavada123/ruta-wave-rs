@@ -100,7 +100,7 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
       )}
       {state.status === 'loaded' &&
         (state.days.length === 0 ? (
-          <Empty title="Тут з’являються пісні, які ви слухаєте" message={null} />
+          <Empty title="Тут з’являться пісні, які ви слухаєте" message={null} />
         ) : (
           state.days.map((day) => (
             <Day

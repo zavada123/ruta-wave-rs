@@ -50,11 +50,10 @@ export function keepingOf(
 }
 
 export const keepingWords: Words = {
-  taken: (saved) => (saved ? 'Збережено в бібліотеку' : 'Прибрано з бібліотеки'),
+  taken: (saved) => (saved ? 'Збережено в бібліотеці' : 'Видалено з бібліотеки'),
   refused: 'Не вдалося оновити бібліотеку',
 };
 
 export const followingWords: Words = {
-  taken: (followed) => (followed ? 'Ви підписалися' : 'Ви відписалися'),
   refused: 'Не вдалося оновити підписку',
 };

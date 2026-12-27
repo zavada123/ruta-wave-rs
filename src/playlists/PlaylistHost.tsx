@@ -26,9 +26,9 @@ type Asked =
 /** Each one asked for is another: what an old one still reports does not reach the new. */
 type Shown = Asked & { readonly number: number };
 
-const signInToAdd = 'Увійдіть, щоб додавати пісні в плейлисти';
+const signInToAdd = 'Увійдіть, щоб додавати пісні до плейлистів';
 const signInToCreate = 'Увійдіть, щоб створювати плейлисти';
-const signInToKeep = 'Увійдіть, щоб зберігати в бібліотеку';
+const signInToKeep = 'Увійдіть, щоб зберегти в бібліотеку';
 const signInToKeepShows = 'Увійдіть, щоб зберігати подкасти';
 const signInToFollow = 'Увійдіть, щоб підписатися';
 

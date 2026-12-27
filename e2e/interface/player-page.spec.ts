@@ -58,7 +58,7 @@ async function started(page: Page, tracks = queue(40, 0)): Promise<void> {
 }
 
 function bar(page: Page) {
-  return page.getByRole('contentinfo', { name: 'Плеєр' });
+  return page.getByRole('contentinfo', { name: 'Програвач' });
 }
 
 function sheet(page: Page) {

@@ -93,7 +93,7 @@ function KeepButton({
       }}
     >
       <Bookmark aria-hidden fill={saved ? 'currentColor' : 'none'} />
-      {saved ? 'Прибрати з бібліотеки' : 'Зберегти в бібліотеку'}
+      {saved ? 'Видалити з бібліотеки' : 'Зберегти в бібліотеку'}
     </button>
   );
 }
@@ -132,7 +132,7 @@ function Actions({
     artwork: header.thumbnail ?? null,
   };
   const playing = current && !paused;
-  const playLabel = playing ? 'Пауза' : podcast ? 'Відтворити найновіший' : 'Відтворити';
+  const playLabel = playing ? 'Пауза' : podcast ? 'Слухати останній' : 'Відтворити';
 
   function start(request: PlayRequest | null): void {
     if (request !== null) store.start(request, chosen);
@@ -150,7 +150,7 @@ function Actions({
         type="button"
         className="round-play"
         aria-label={playLabel}
-        title={playing || podcast ? playLabel : 'Відтворити (Alt+клік перемішує)'}
+        title={playing || podcast ? playLabel : 'Відтворити (Alt-клік — перемішати)'}
         disabled={playback.play === null}
         onClick={onPlay}
       >

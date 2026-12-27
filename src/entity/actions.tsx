@@ -9,8 +9,8 @@ export function CopyLink({ url }: { readonly url: string }): ReactElement {
     <button
       type="button"
       className="icon round"
-      aria-label="Копіювати посилання"
-      title="Копіювати посилання"
+      aria-label="Скопіювати посилання"
+      title="Скопіювати посилання"
       onClick={() => {
         store.copyLink(url);
       }}

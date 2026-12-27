@@ -65,7 +65,7 @@ function PlaylistRow({
           {liked ? (
             <span className="playlist-subtitle">
               <Pin aria-hidden />
-              Автоматичний
+              Створено автоматично
             </span>
           ) : (
             subtitle !== null && <span className="playlist-subtitle">{subtitle}</span>
