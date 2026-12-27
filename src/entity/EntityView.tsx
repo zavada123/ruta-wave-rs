@@ -18,7 +18,7 @@ import { FilterField } from './FilterField';
 import { Header, type PagePlayback } from './Header';
 import { shareUrl } from './links';
 import { everyTrack, recounted, unliked } from './rating';
-import { inFrontOf, without } from './rows';
+import { inFrontOf, moved, reorderOf, without } from './rows';
 import type { EntityData } from './source';
 import { TrackList } from './TrackList';
 
@@ -101,6 +101,22 @@ function useRemoval(store: Store, target: BrowseTarget, rows: readonly Item[]) {
   };
 }
 
+/** How rows of one's own playlist change places. */
+function useReorder(store: Store, target: BrowseTarget, rows: readonly Item[], complete: boolean) {
+  const { moveTracks } = usePlaylistPrompts();
+  return (moving: readonly string[], before: string | null): void => {
+    const reorder = reorderOf(rows, moving, before, complete);
+    if (reorder === null) return;
+    moveTracks(target.browseId.replace(/^VL/, ''), reorder, (moves) => {
+      store.update(target, (data) =>
+        data.entity.kind === 'playlist'
+          ? { ...data, entity: { ...data.entity, tracks: moved(data.entity.tracks, moves) } }
+          : data,
+      );
+    });
+  };
+}
+
 /** Says that a song left the liked ones while their page was open, and can take that back. */
 function useLeftLiked(liked: boolean, gone: readonly Item[]): void {
   const player = usePlayerStore();
@@ -149,6 +165,8 @@ function Tracks({
   useLeftLiked(liked, gone);
   const [confirming, setConfirming] = useState(false);
   const remove = useRemoval(store, target, entity.tracks);
+  const complete = entity.kind !== 'playlist' || (entity.continuation ?? null) === null;
+  const reorder = useReorder(store, target, entity.tracks, complete);
   const { editDetails } = usePlaylistPrompts();
   const own = entity.kind === 'playlist' && entity.owned;
   const edit = own
@@ -221,6 +239,12 @@ function Tracks({
         art={!album || tracks.some((track) => (track.thumbnail ?? null) !== null)}
         filter={filter}
         onRemove={own ? remove : undefined}
+        reorder={
+          // Places are told apart only in the whole list, as it stands.
+          own && filter.trim() === ''
+            ? { playlistId: target.browseId.replace(/^VL/, ''), move: reorder }
+            : undefined
+        }
       />
       {confirming && (
         <ConfirmDialog

@@ -2,6 +2,8 @@ import { Square, SquareCheck } from 'lucide-react';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 import type { Item, Rank, Trend } from '../bindings';
+import { DRAG, dragOf, writeDrag, type Drag } from '../drag/payload';
+import { useRowDrop } from '../drag/useDropTarget';
 import type { MenuSubject } from '../menu/actions';
 import { useContextMenu } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
@@ -72,6 +74,10 @@ interface Props {
   readonly action?: ReactElement;
   /** What the row's menu knows about the list, when it is not a plain one. */
   readonly menu?: Omit<MenuSubject, 'item'>;
+  /** What dragging the row carries, when it is more than the row itself. */
+  readonly drag?: () => Drag | null;
+  /** Lets rows of the same list be put before or after this one. */
+  readonly onReorder?: ((drag: Drag, after: boolean) => void) | undefined;
 }
 
 function SelectButton({
@@ -156,8 +162,11 @@ export function Row({
   art = true,
   action,
   menu = plain,
+  drag,
+  onReorder,
 }: Props): ReactElement {
   const openMenu = useContextMenu();
+  const drop = useRowDrop(DRAG.rows, onReorder);
   const subject = { item, ...menu };
   const rank = item.rank ?? null;
   const line = byline(item, density);
@@ -175,6 +184,14 @@ export function Row({
       data-unavailable={!item.available}
       data-selected={selection?.selected === true}
       data-art={art}
+      data-drop={drop.line ?? undefined}
+      draggable={dragOf(item) !== null}
+      onDragStart={(event) => {
+        const carried = drag ? drag() : dragOf(item);
+        if (carried === null) event.preventDefault();
+        else writeDrag(event.dataTransfer, carried);
+      }}
+      {...drop.handlers}
       onContextMenu={(event) => {
         openMenu(subject, event);
       }}

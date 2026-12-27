@@ -4,8 +4,11 @@ import {
   type Item,
   type PlaylistChanges,
   type PlaylistDraft,
+  type PlaylistMove,
   type PlaylistRow,
 } from '../bindings';
+import type { Reorder } from '../entity/rows';
+import { plural } from '../plural';
 import type { Notices } from '../shell/notices';
 import type { EditablePlaylist } from './editable';
 import type { Details } from './PlaylistDialog';
@@ -208,6 +211,70 @@ export class PlaylistEdits {
       }, refused);
   }
 
+  /** Changes the order of rows, seen at once. `apply` shows moves on the page. */
+  move(
+    playlistId: string,
+    { moves, back }: Reorder,
+    apply: (moves: readonly PlaylistMove[]) => void,
+  ): void {
+    const account = this.#account;
+    const revert = (): void => {
+      // Without the way back the page is asked for again.
+      if (back === null) this.#changed(playlistId);
+      else apply(back);
+    };
+    const refused = (): void => {
+      if (account !== this.#account) return;
+      revert();
+      this.#notices.show('Не вдалося оновити плейлист');
+    };
+    apply(moves);
+    commands.playlistMove(playlistId, moves).then((reply) => {
+      if (account !== this.#account) return;
+      if (reply.kind === 'failed') {
+        refused();
+        return;
+      }
+      this.#changed(playlistId, true);
+      const said =
+        moves.length === 1
+          ? 'Переміщено в плейлисті'
+          : `Переміщено ${String(moves.length)} ${plural(moves.length, 'пісню', 'пісні', 'пісень')}`;
+      this.#notices.show(
+        said,
+        back === null
+          ? undefined
+          : {
+              undo: () => {
+                this.#moveBack(playlistId, moves, back, apply, account);
+              },
+              commit: () => undefined,
+            },
+      );
+    }, refused);
+  }
+
+  #moveBack(
+    playlistId: string,
+    moves: readonly PlaylistMove[],
+    back: PlaylistMove[],
+    apply: (moves: readonly PlaylistMove[]) => void,
+    account: number,
+  ): void {
+    if (account !== this.#account) return;
+    const failed = (): void => {
+      if (account !== this.#account) return;
+      apply(moves);
+      this.#notices.show('Не вдалося скасувати');
+    };
+    apply(back);
+    commands.playlistMove(playlistId, back).then((reply) => {
+      if (account !== this.#account) return;
+      if (reply.kind === 'failed') failed();
+      else this.#changed(playlistId, true);
+    }, failed);
+  }
+
   async create(draft: PlaylistDraft): Promise<Creation> {
     const account = this.#account;
     const reply = await commands
@@ -267,7 +334,8 @@ export class PlaylistEdits {
         taken.map(({ row }) => row),
         added.rows,
       );
-      // From the last up: a row is moved in front of one that stands where it should.
+      // From the last up: a row is moved in front of one that stands where it should. One that
+      // was last is at the end already.
       const moves = taken.toReversed().flatMap(({ row, successor }) => {
         const setVideoId = places.get(row.setVideoId);
         if (successor === null || setVideoId === undefined) return [];

@@ -5,9 +5,12 @@ import type { Item } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
 import { pageOf } from '../catalog/items';
 import { useOpen, type OpenPage } from '../catalog/open';
-import { isLiked, likedMusic } from '../library/liked';
+import { DRAG } from '../drag/payload';
+import { useDropTarget } from '../drag/useDropTarget';
+import { isLiked, likedBrowseId, likedMusic } from '../library/liked';
 import { useContextMenu } from '../menu/context';
 import { usePlaylistPrompts } from '../playlists/context';
+import { editableOf } from '../playlists/editable';
 import { sidebar } from '../library/source';
 import type { PlaylistEdits } from '../playlists/edits';
 import { removable } from '../playlists/ownership';
@@ -31,7 +34,7 @@ function PlaylistRow({
   readonly onOpen: OpenPage;
 }): ReactElement | null {
   const openMenu = useContextMenu();
-  const { removeList } = usePlaylistPrompts();
+  const { removeList, dropSongs, ownership } = usePlaylistPrompts();
   const page = pageOf(item);
   const browseId = page?.browseId ?? null;
   const deletable = browseId !== null && removable(browseId);
@@ -52,12 +55,25 @@ function PlaylistRow({
     };
   }, [picked]);
   usePickedKey('Delete', picked && deletable, askToRemove);
+  // Songs can be dropped on the liked songs and on lists that may be one's own.
+  const takes =
+    browseId !== null &&
+    (browseId === likedBrowseId ||
+      (editableOf([item]).length > 0 && ownership.of(browseId) !== false));
+  const drop = useDropTarget(
+    (kinds) => takes && kinds.includes(DRAG.songs),
+    ({ videoIds }) => {
+      if (browseId === null) return;
+      const playlistId = browseId.replace(/^VL/, '');
+      dropSongs({ browseId, playlistId, title: item.title }, videoIds);
+    },
+  );
   if (page === null) return null;
   const liked = isLiked(item);
   const subtitle = item.subtitle ?? null;
   const thumbnail = item.thumbnail ?? null;
   return (
-    <li>
+    <li data-over={drop.over || undefined} {...drop.handlers}>
       <button
         type="button"
         className="playlist-row"

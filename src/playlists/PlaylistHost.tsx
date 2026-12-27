@@ -9,6 +9,7 @@ import {
 
 import type { PlaylistDraft } from '../bindings';
 import type { Choices } from '../library/choices';
+import { likedBrowseId } from '../library/liked';
 import { useOpen } from '../catalog/open';
 import { usePlayerStore } from '../player/context';
 import type { MenuAnchor } from '../menu/context';
@@ -94,6 +95,18 @@ export function PlaylistHost({
       },
       removeTracks(playlistId, going, view) {
         edits.remove(playlistId, going, view);
+      },
+      moveTracks(playlistId, reorder, apply) {
+        edits.move(playlistId, reorder, apply);
+      },
+      dropSongs({ browseId, playlistId, title }, videoIds) {
+        if (!signedIn) {
+          show({ kind: 'prompt', reason: signInToAdd });
+        } else if (browseId === likedBrowseId) {
+          player.ratings.rateAll('like', () => Promise.resolve({ videoIds, complete: true }));
+        } else {
+          edits.add(videoIds, { playlistId, title });
+        }
       },
       create(videoIds) {
         show(signedIn ? { kind: 'create', videoIds } : { kind: 'prompt', reason: signInToCreate });

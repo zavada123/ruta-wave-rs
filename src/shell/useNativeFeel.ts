@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 const CONTROLS = 'button, [role="slider"]';
 
 function textField(target: EventTarget | null): boolean {
+  if (target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLInputElement && target.type !== 'range';
 }
 
@@ -22,13 +23,29 @@ export function useNativeFeel(): void {
         return;
       }
       if (event.target.closest(CONTROLS) === null) return;
+      // Held still here, a press could not start a drag: what can be dragged lets go on release.
+      if (event.target.closest('[draggable="true"]') !== null) return;
       event.preventDefault();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
     // A range input has to take the click to be dragged, so it lets go when the button does.
     function onPointerUp(): void {
       const focused = document.activeElement;
-      if (focused instanceof HTMLInputElement && focused.type === 'range') focused.blur();
+      const range = focused instanceof HTMLInputElement && focused.type === 'range';
+      const held =
+        focused instanceof HTMLButtonElement && focused.closest('[draggable="true"]') !== null;
+      // Focus reached with Tab stays: the press that put it here is what is undone.
+      if (focused instanceof HTMLElement && (range || (held && !focused.matches(':focus-visible'))))
+        focused.blur();
+    }
+    // Nothing from outside is opened by dropping it on the window.
+    function onDragOver(event: DragEvent): void {
+      if (event.defaultPrevented || textField(event.target)) return;
+      event.preventDefault();
+      if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'none';
+    }
+    function onDrop(event: DragEvent): void {
+      if (!textField(event.target)) event.preventDefault();
     }
     function onContextMenu(event: MouseEvent): void {
       // While developing, the menu is the way to the inspector.
@@ -37,10 +54,14 @@ export function useNativeFeel(): void {
     document.addEventListener('mousedown', onMouseDown, true);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('contextmenu', onContextMenu);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
     return () => {
       document.removeEventListener('mousedown', onMouseDown, true);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
     };
   }, []);
 }

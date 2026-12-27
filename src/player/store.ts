@@ -10,8 +10,11 @@ import type {
   ProblemKind,
   Queue,
   QueueEvent,
+  VideoId,
   View,
 } from '../bindings';
+import type { Drag } from '../drag/payload';
+import { requestOfDrag } from '../drag/requests';
 import { Notices } from '../shell/notices';
 import { playRequestOf, requestKey } from './items';
 import { Ratings } from './ratings';
@@ -60,6 +63,8 @@ function queueNotice(event: QueueEvent): string {
       return notAdded;
     case 'removed':
       return 'Видалено з черги';
+    case 'moved':
+      return 'Переміщено в черзі';
   }
 }
 
@@ -95,6 +100,8 @@ export class PlayerStore {
   readonly #listeners = new Set<() => void>();
   #startTimer: number | undefined;
   #connected = false;
+  /** The move that takes back the one just asked for. */
+  #moveBack: Command | null = null;
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -131,6 +138,19 @@ export class PlayerStore {
     commands.playerEnqueue(request, next).then(
       (reply) => {
         if (reply.kind === 'failed') this.notify(notAdded);
+      },
+      () => {
+        this.notify(notAdded);
+      },
+    );
+  }
+
+  /** Adds what was dropped on the queue or on the bar. */
+  enqueueDrag(drag: Drag, next: boolean): void {
+    requestOfDrag(drag).then(
+      (request) => {
+        if (request === null) this.notify(notAdded);
+        else this.enqueue(request, next);
       },
       () => {
         this.notify(notAdded);
@@ -185,6 +205,29 @@ export class PlayerStore {
     });
   }
 
+  /** Takes a row of the queue to another place, with a way back once the page has done it. */
+  move(from: number, videoId: VideoId, to: number): void {
+    this.#moveBack = { kind: 'move', index: to, videoId, to: from };
+    this.command({ kind: 'move', index: from, videoId, to });
+  }
+
+  #tellQueue(event: QueueEvent): void {
+    if (event.kind !== 'moved') {
+      this.notify(queueNotice(event));
+      return;
+    }
+    const back = this.#moveBack;
+    this.#moveBack = null;
+    // A move that was taken back says nothing.
+    if (back === null) return;
+    this.notices.show(queueNotice(event), {
+      undo: () => {
+        this.command(back);
+      },
+      commit: () => undefined,
+    });
+  }
+
   #isStarting(): boolean {
     return this.#snapshot.pending !== null || (this.#snapshot.view?.starting ?? null) !== null;
   }
@@ -205,7 +248,7 @@ export class PlayerStore {
     const change = view.queueChange ?? null;
     const last = this.#snapshot.view?.queueChange?.number ?? 0;
     if (change !== null && change.number !== last && this.#snapshot.view !== null) {
-      this.notify(queueNotice(change.event));
+      this.#tellQueue(change.event);
     }
     if (pending === null) window.clearTimeout(this.#startTimer);
     this.#set({ view, pending });

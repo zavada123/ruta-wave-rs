@@ -491,6 +491,17 @@ fn a_row_is_removed_or_moved_up_by_its_place_and_its_track() {
     engine.report(from("a", Report::Removed));
     let removed = engine.view().queue_change.unwrap();
     assert_eq!(removed.event, QueueEvent::Removed);
+    let dragged = Command::Move {
+        index: 4,
+        video_id: video("two"),
+        to: 1,
+    };
+    assert_eq!(
+        scripts(&engine.command(dragged)),
+        [r#"window.__rwBridge?.run("move",4,"two",1)"#]
+    );
+    engine.report(from("a", Report::Moved));
+    assert_eq!(engine.view().queue_change.unwrap().event, QueueEvent::Moved);
     engine.report(from("a", Report::Ad { on: true }));
     assert!(engine.command(remove).is_empty());
 }

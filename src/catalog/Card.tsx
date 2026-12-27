@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { Item } from '../bindings';
+import { dragOf, writeDrag } from '../drag/payload';
 import { useContextMenu } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
 import { playRequestOf } from '../player/items';
@@ -20,12 +21,17 @@ export function Card({ item }: { readonly item: Item }): ReactElement {
   const state = useIndicator(item);
   const subtitle = item.subtitle ?? null;
   const credits = [...item.artists, ...(item.album ? [item.album] : [])];
+  const drag = dragOf(item);
   return (
     <li
       className="card-item"
       data-artist={artist}
       data-track={track}
       data-unavailable={!item.available}
+      draggable={drag !== null}
+      onDragStart={(event) => {
+        if (drag !== null) writeDrag(event.dataTransfer, drag);
+      }}
       onContextMenu={(event) => {
         openMenu(subject, event);
       }}

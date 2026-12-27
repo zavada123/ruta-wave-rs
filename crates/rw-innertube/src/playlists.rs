@@ -238,11 +238,16 @@ pub(crate) fn removal(row: &PlaylistRow) -> Value {
 }
 
 pub(crate) fn reorder(step: &PlaylistMove) -> Value {
-    json!({
-        "action": "ACTION_MOVE_VIDEO_BEFORE",
-        "setVideoId": step.set_video_id.as_str(),
-        "movedSetVideoIdSuccessor": step.successor.as_str(),
-    })
+    let (action, place) = ("ACTION_MOVE_VIDEO_BEFORE", step.set_video_id.as_str());
+    // Without a successor the place goes to the end.
+    match &step.successor {
+        Some(successor) => json!({
+            "action": action,
+            "setVideoId": place,
+            "movedSetVideoIdSuccessor": successor.as_str(),
+        }),
+        None => json!({ "action": action, "setVideoId": place }),
+    }
 }
 
 /// The places an addition made.

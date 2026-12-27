@@ -152,8 +152,18 @@
 		const { taken, value } = call(player(), "isMuted");
 		return taken ? value === true : null;
 	}
-	function operate(operation, value, track) {
+	/** Moves a row to another place of the queue. The playing one stays where it is. */
+	function move(index, track, to) {
+		const items = queueWith(index, track);
+		if (items === null || isSelected(items[index]) || to === index) return false;
+		return to >= 0 && to < items.length && dispatch("MOVE_ITEM", {
+			fromIndex: index,
+			toIndex: to
+		});
+	}
+	function operate(operation, value, track, to) {
 		switch (operation) {
+			case "move": return value !== null && track !== void 0 && to !== void 0 && move(value, track, to);
 			case "jump": return value !== null && track !== void 0 && jump(value, track);
 			case "playNext": return value !== null && track !== void 0 && playNext(value, track);
 			case "remove": return value !== null && track !== void 0 && remove(value, track);
@@ -222,9 +232,9 @@
 			shouldAssignIds: true
 		}) ? items.length : 0;
 	}
-	function run(operation, value, track) {
+	function run(operation, value, track, to) {
 		try {
-			return operate(operation, value, track);
+			return operate(operation, value, track, to);
 		} catch {
 			return false;
 		}
@@ -448,9 +458,10 @@
 		}
 		return Object.freeze({
 			add,
-			run: (operation, value, track) => {
-				const done = run(operation, value, track);
+			run: (operation, value, track, to) => {
+				const done = run(operation, value, track, to);
 				if (done && operation === "remove") post({ type: "removed" });
+				if (done && operation === "move") post({ type: "moved" });
 				return done;
 			}
 		});

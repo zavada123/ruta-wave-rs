@@ -429,6 +429,8 @@ h1 {
 }
 
 .toasts {
+  /* Over the player page and the bar: what is said there can be taken back. */
+  z-index: 6;
   position: fixed;
   bottom: 16px;
   left: 50%;
@@ -2395,4 +2397,21 @@ textarea.field {
 .keep svg {
   width: 16px;
   height: 16px;
+}
+
+/* Where a dragged thing would go. */
+/* Inside the row, where the next one cannot paint over it. */
+.track[data-drop='before'] {
+  box-shadow: inset 0 2px 0 var(--text-primary);
+}
+
+.track[data-drop='after'] {
+  box-shadow: inset 0 -2px 0 var(--text-primary);
+}
+
+.playlists li[data-over] > .playlist-row,
+.player-bar[data-over],
+.queue-scroll[data-over] {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
 }

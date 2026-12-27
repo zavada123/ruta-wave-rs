@@ -72,6 +72,8 @@ pub enum QueueEvent {
     AddFailed,
     /// A row was taken out.
     Removed,
+    /// A row went to another place.
+    Moved,
 }
 
 /// A [`QueueEvent`] to tell the person, once per number.
@@ -218,6 +220,16 @@ pub enum Command {
         index: u32,
         /// The track in it.
         video_id: VideoId,
+    },
+    /// Move this row to another place of the queue. The playing row stays.
+    #[serde(rename_all = "camelCase")]
+    Move {
+        /// Where the row stands in the page's queue.
+        index: u32,
+        /// The track in it.
+        video_id: VideoId,
+        /// Where it is to stand.
+        to: u32,
     },
     /// Move this row to right after the playing one.
     #[serde(rename_all = "camelCase")]

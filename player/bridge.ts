@@ -7,7 +7,7 @@ export type Post = (report: Report) => void;
 
 export interface Bridge {
   /** Whether the page took the operation. `track` says which track a queue row must hold. */
-  readonly run: (operation: string, value: number | null, track?: string) => boolean;
+  readonly run: (operation: string, value: number | null, track?: string, to?: number) => boolean;
   /** Adds tracks to the queue and reports how it went. `total` is how many were chosen. */
   readonly add: (videoIds: readonly string[], next: boolean, total: number) => void;
 }
@@ -189,8 +189,22 @@ function muted(): boolean | null {
   return taken ? value === true : null;
 }
 
-function operate(operation: string, value: number | null, track: string | undefined): boolean {
+/** Moves a row to another place of the queue. The playing one stays where it is. */
+function move(index: number, track: string, to: number): boolean {
+  const items = queueWith(index, track);
+  if (items === null || isSelected(items[index]) || to === index) return false;
+  return to >= 0 && to < items.length && dispatch('MOVE_ITEM', { fromIndex: index, toIndex: to });
+}
+
+function operate(
+  operation: string,
+  value: number | null,
+  track: string | undefined,
+  to: number | undefined,
+): boolean {
   switch (operation) {
+    case 'move':
+      return value !== null && track !== undefined && to !== undefined && move(value, track, to);
     case 'jump':
       return value !== null && track !== undefined && jump(value, track);
     case 'playNext':
@@ -292,9 +306,9 @@ async function insert(videoIds: readonly string[], next: boolean): Promise<numbe
   return taken ? items.length : 0;
 }
 
-function run(operation: string, value: number | null, track?: string): boolean {
+function run(operation: string, value: number | null, track?: string, to?: number): boolean {
   try {
-    return operate(operation, value, track);
+    return operate(operation, value, track, to);
   } catch {
     // The page's own code threw; the operation did not happen.
     return false;
@@ -509,9 +523,10 @@ export function startBridge(post: Post): Bridge {
   }
   return Object.freeze({
     add,
-    run: (operation: string, value: number | null, track?: string): boolean => {
-      const done = run(operation, value, track);
+    run: (operation: string, value: number | null, track?: string, to?: number): boolean => {
+      const done = run(operation, value, track, to);
       if (done && operation === 'remove') post({ type: 'removed' });
+      if (done && operation === 'move') post({ type: 'moved' });
       return done;
     },
   });

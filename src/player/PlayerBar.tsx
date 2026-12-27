@@ -16,6 +16,8 @@ import { useState, type ReactElement } from 'react';
 
 import type { Command, Repeat as RepeatMode } from '../bindings';
 import { Artwork } from '../catalog/Artwork';
+import { DRAG } from '../drag/payload';
+import { useDropTarget } from '../drag/useDropTarget';
 import { useContextMenu } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
 import type { PlayerTab } from '../navigation';
@@ -227,9 +229,22 @@ export function PlayerBar(props: Props): ReactElement | null {
   const ad = usePlayer((snapshot) => snapshot.view?.ad === true);
   const repeat = usePlayer((snapshot) => snapshot.view?.repeat ?? 'off');
   const shuffle = usePlayer((snapshot) => snapshot.view?.shuffle === true);
+  const store = usePlayerStore();
+  // Tracks dropped on the bar play next.
+  const drop = useDropTarget(
+    (kinds) => !ad && kinds.includes(DRAG.any),
+    (drag) => {
+      store.enqueueDrag(drag, true);
+    },
+  );
   if (!shown) return null;
   return (
-    <footer className="player-bar" aria-label="Програвач">
+    <footer
+      className="player-bar"
+      aria-label="Програвач"
+      data-over={drop.over || undefined}
+      {...drop.handlers}
+    >
       <ProgressLine />
       <div className="transport">
         <BarButton label="Попередній" command={{ kind: 'previous' }}>

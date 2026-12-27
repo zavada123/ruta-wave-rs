@@ -7,6 +7,8 @@ import { ChipRow } from '../catalog/ChipRow';
 import { useOpen } from '../catalog/open';
 import type { PageState } from '../catalog/pageStore';
 import { Empty } from '../catalog/states';
+import { DRAG, writeDrag } from '../drag/payload';
+import { useDropTarget, useRowDrop } from '../drag/useDropTarget';
 import { useContextMenu, type MenuAnchor } from '../menu/context';
 import { MoreButton } from '../menu/MoreButton';
 import { anchorUnder } from '../menu/place';
@@ -137,12 +139,15 @@ function QueueRow({
   entry,
   index,
   picked,
+  locked,
   onPick,
 }: {
   readonly entry: QueueEntry;
   /** Where the row stands in the page's queue. */
   readonly index: number;
   readonly picked: boolean;
+  /** The queue cannot be changed now. */
+  readonly locked: boolean;
   readonly onPick: () => void;
 }): ReactElement {
   const store = usePlayerStore();
@@ -158,6 +163,18 @@ function QueueRow({
   }
   const current = entry.selected;
   const openMenu = useContextMenu();
+  // Rows of the queue change places; the playing one stays where it is.
+  const drop = useRowDrop(
+    DRAG.queued,
+    locked
+      ? undefined
+      : ({ queued }, after) => {
+          if (queued === null) return;
+          const at = after ? index + 1 : index;
+          const to = at > queued.index ? at - 1 : at;
+          if (to !== queued.index) store.move(queued.index, queued.videoId, to);
+        },
+  );
   // The playing row can be neither removed nor moved: the page would skip.
   const subject = {
     item: itemOfEntry(entry),
@@ -177,6 +194,18 @@ function QueueRow({
       className="track"
       data-density="compact"
       data-selected={picked}
+      data-drop={drop.line ?? undefined}
+      draggable
+      onDragStart={(event) => {
+        const { videoId } = entry;
+        writeDrag(event.dataTransfer, {
+          videoIds: [videoId],
+          list: null,
+          rows: null,
+          queued: current || locked ? null : { index, videoId },
+        });
+      }}
+      {...drop.handlers}
       aria-current={current ? 'true' : undefined}
       onContextMenu={(event) => {
         openMenu(subject, event);
@@ -226,6 +255,15 @@ function QueueList(): ReactElement {
   const list = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
   const current = queue.entries.findIndex((entry) => entry.selected);
+  const store = usePlayerStore();
+  const locked = usePlayer((snapshot) => snapshot.view?.ad === true);
+  // Tracks dragged from elsewhere join the end of the queue.
+  const drop = useDropTarget(
+    (kinds) => !locked && kinds.includes(DRAG.any) && !kinds.includes(DRAG.queued),
+    (drag) => {
+      store.enqueueDrag(drag, false);
+    },
+  );
 
   // The current track stays in the middle as the queue moves on.
   useEffect(() => {
@@ -255,7 +293,7 @@ function QueueList(): ReactElement {
   }, [picked]);
 
   return (
-    <div className="queue-scroll" ref={list}>
+    <div className="queue-scroll" ref={list} data-over={drop.over || undefined} {...drop.handlers}>
       <ol className="rows" aria-label="Черга">
         {queue.entries.map((entry, position) => {
           const index = queue.offset + position;
@@ -266,6 +304,7 @@ function QueueList(): ReactElement {
               entry={entry}
               index={index}
               picked={picked === key}
+              locked={locked}
               onPick={() => {
                 setPicked(key);
               }}

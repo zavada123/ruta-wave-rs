@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Item } from '../bindings';
-import { inFrontOf, without } from './rows';
+import { inFrontOf, moved, reorderOf, without } from './rows';
 
 function row(setVideoId: string): Item {
   return {
@@ -34,5 +34,39 @@ describe('rows of an own playlist', () => {
 
   it('are not doubled', () => {
     expect(places(inFrontOf(rows, row('b'), 'a'))).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('a change of order', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'].map(row);
+
+  function after(moving: string[], before: string | null): unknown[] | null {
+    const reorder = reorderOf(rows, moving, before, true);
+    if (reorder === null) return null;
+    const changed = moved(rows, reorder.moves);
+    expect(places(moved(changed, reorder.back ?? []))).toEqual(places(rows));
+    return places(changed);
+  }
+
+  it('takes rows as one block in front of another, and can be taken back', () => {
+    expect(after(['d'], 'b')).toEqual(['a', 'd', 'b', 'c', 'e']);
+    expect(after(['a', 'c'], 'e')).toEqual(['b', 'd', 'a', 'c', 'e']);
+    expect(after(['b', 'e'], null)).toEqual(['a', 'c', 'd', 'b', 'e']);
+    // Dropped on a row of the block itself: it goes in front of the next one that stays.
+    expect(after(['b', 'd'], 'b')).toEqual(['a', 'b', 'd', 'c', 'e']);
+  });
+
+  it('is nothing when nothing would move', () => {
+    expect(after(['b'], 'b')).toBeNull();
+    expect(after(['b'], 'c')).toBeNull();
+    expect(after(['e'], null)).toBeNull();
+    expect(after(['x'], 'a')).toBeNull();
+  });
+
+  it('does not guess at rows that are not loaded', () => {
+    expect(reorderOf(rows, ['a'], null, false)).toBeNull();
+    // Moving the last loaded row leaves no way to say where it was.
+    expect(reorderOf(rows, ['e'], 'a', false)?.back).toBeNull();
+    expect(reorderOf(rows, ['a'], 'c', false)?.back).toEqual([{ setVideoId: 'a', successor: 'b' }]);
   });
 });

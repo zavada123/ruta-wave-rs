@@ -2,9 +2,11 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react';
 
 import type { HistoryDay, HistoryEntry } from '../bindings';
+import { songsDrag, type Drag } from '../drag/payload';
 import { Row } from '../catalog/Row';
 import { Empty, LoadError, Skeleton } from '../catalog/states';
 import { SelectionBar } from '../selection/SelectionBar';
+import { songsOf } from '../selection/songs';
 import { useListSelection, type ListSelection } from '../selection/useListSelection';
 import type { HistoryStore } from './history';
 
@@ -16,10 +18,12 @@ function entryKey(entry: HistoryEntry, day: string, index: number): string {
 function Day({
   day,
   selection,
+  dragging,
   onRemove,
 }: {
   readonly day: HistoryDay;
   readonly selection: ListSelection;
+  readonly dragging: (entry: HistoryEntry, key: string) => Drag | null;
   readonly onRemove: (entries: readonly HistoryEntry[]) => void;
 }): ReactElement {
   return (
@@ -33,6 +37,7 @@ function Day({
             <Row
               key={key}
               item={entry.item}
+              drag={() => dragging(entry, key)}
               density="detailed"
               menu={{
                 place: 'historyRow',
@@ -105,6 +110,11 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
     },
   );
   const picked = taken(selection.picked);
+  /** A picked row takes the whole pick with it. */
+  function dragging(entry: HistoryEntry, key: string): Drag | null {
+    const entries = selection.isPicked(key) ? picked : [entry];
+    return songsDrag(songsOf(entries.map(({ item }) => item)));
+  }
   // Every visit shows what was played since the last one.
   useEffect(() => {
     store.refresh();
@@ -142,7 +152,13 @@ export function HistoryView({ store }: { readonly store: HistoryStore }): ReactE
           onClear={selection.clear}
         />
         {days.map((day) => (
-          <Day key={day.title} day={day} selection={selection} onRemove={remove} />
+          <Day
+            key={day.title}
+            day={day}
+            selection={selection}
+            dragging={dragging}
+            onRemove={remove}
+          />
         ))}
       </div>
     </>

@@ -290,6 +290,19 @@ describe('the script in the player page', () => {
     expect(only(reports, 'removed')).toEqual([{ type: 'removed' }]);
   });
 
+  it('moves a row to another place, but not the playing one', () => {
+    const page = fakePage();
+    const actions = withQueue(page, ['a', 'b', 'c', 'd'], 1);
+    const { reports, bridge } = attached(page);
+    expect(bridge.run('move', 1, 'b', 3)).toBe(false);
+    expect(bridge.run('move', 2, 'x', 0)).toBe(false);
+    expect(bridge.run('move', 2, 'c', 4)).toBe(false);
+    expect(bridge.run('move', 2, 'c', 2)).toBe(false);
+    expect(bridge.run('move', 3, 'd', 0)).toBe(true);
+    expect(actions).toEqual([{ type: 'MOVE_ITEM', payload: { fromIndex: 3, toIndex: 0 } }]);
+    expect(only(reports, 'moved')).toEqual([{ type: 'moved' }]);
+  });
+
   it('adds tracks as rows the site makes for them', async () => {
     const page = fakePage();
     const actions = withQueue(page, ['a', 'b'], 0);

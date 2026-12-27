@@ -1,11 +1,12 @@
 import { ListEnd, ListPlus, ListStart, CircleMinus, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactElement } from 'react';
 
-import type { Item, VideoId } from '../bindings';
+import type { Item } from '../bindings';
 import { anchorUnder } from '../menu/place';
 import { usePlayer, usePlayerStore } from '../player/context';
 import { usePlaylistPrompts } from '../playlists/context';
 import { plural } from '../plural';
+import { songsOf } from './songs';
 
 const DOUBLE_CLICK_MS = 500;
 
@@ -70,9 +71,7 @@ export function SelectionBar({
     };
   }, [several]);
   if (!open) return null;
-  const videoIds: VideoId[] = tracks.flatMap(({ target, available }) =>
-    available && target.kind === 'song' ? [target.videoId] : [],
-  );
+  const videoIds = songsOf(tracks);
   const none = videoIds.length === 0;
   const count = tracks.length;
   return (

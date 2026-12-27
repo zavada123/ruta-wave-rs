@@ -1,9 +1,11 @@
 import { useRef, type ReactElement } from 'react';
 
 import type { Item } from '../bindings';
+import { songsDrag, type Drag } from '../drag/payload';
 import { itemKey, type RowDensity } from '../catalog/items';
 import { Row } from '../catalog/Row';
 import { SelectionBar } from '../selection/SelectionBar';
+import { songsOf } from '../selection/songs';
 import { useListSelection } from '../selection/useListSelection';
 import { matches } from './filter';
 
@@ -15,10 +17,18 @@ interface Props {
   readonly filter: string;
   /** Present for one's own playlist, whose tracks can be taken out. */
   readonly onRemove?: ((items: readonly Item[]) => void) | undefined;
+  /** Present where rows of one's own playlist can be dragged to other places. */
+  readonly reorder?:
+    | {
+        readonly playlistId: string;
+        /** `before` is the place the rows are to stand in front of; `null` is the end. */
+        readonly move: (moving: readonly string[], before: string | null) => void;
+      }
+    | undefined;
 }
 
 /** A list to pick from: one click selects a row, two play it. */
-export function TrackList({ items, density, art, filter, onRemove }: Props): ReactElement {
+export function TrackList({ items, density, art, filter, onRemove, reorder }: Props): ReactElement {
   const shown = items
     .map((item, index) => ({ item, key: itemKey(item, index) }))
     .filter(({ item }) => matches(item, filter));
@@ -36,6 +46,25 @@ export function TrackList({ items, density, art, filter, onRemove }: Props): Rea
     { remove: onRemove && take },
   );
   const picked = shown.filter(({ key }) => selection.isPicked(key)).map(({ item }) => item);
+  /** A picked row takes the whole pick with it. */
+  function dragging(item: Item, key: string): Drag | null {
+    const taken = selection.isPicked(key) ? picked : [item];
+    const songs = songsDrag(songsOf(taken));
+    if (songs === null || !reorder) return songs;
+    const setVideoIds = taken.flatMap(({ setVideoId }) => setVideoId ?? []);
+    return setVideoIds.length === 0
+      ? songs
+      : { ...songs, rows: { playlistId: reorder.playlistId, setVideoIds } };
+  }
+  /** Rows of this list dropped before or after the one at `index` of it. */
+  function dropped(index: number): ((drag: Drag, after: boolean) => void) | undefined {
+    if (!reorder) return undefined;
+    return ({ rows }, after) => {
+      if (rows?.playlistId !== reorder.playlistId) return;
+      const before = items[after ? index + 1 : index]?.setVideoId ?? null;
+      reorder.move(rows.setVideoIds, before);
+    };
+  }
   return (
     <div className="track-list" ref={list}>
       <SelectionBar
@@ -66,6 +95,8 @@ export function TrackList({ items, density, art, filter, onRemove }: Props): Rea
             <Row
               key={key}
               item={item}
+              drag={() => dragging(item, key)}
+              onReorder={dropped(items.indexOf(item))}
               density={density}
               art={art}
               selection={{

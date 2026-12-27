@@ -61,6 +61,14 @@ pub(crate) fn on_row(operation: &'static str, index: u32, video: &VideoId) -> St
     )
 }
 
+/// A call that takes the row at `index`, which must still hold `video`, to `to`.
+pub(crate) fn move_row(index: u32, video: &VideoId, to: u32) -> String {
+    format!(
+        "window.__rwBridge?.run(\"move\",{index},\"{}\",{to})",
+        video.as_str()
+    )
+}
+
 /// The call that adds `videos` to the queue, out of `total` that were chosen.
 pub(crate) fn add(videos: &[VideoId], next: bool, total: usize) -> String {
     let ids = videos

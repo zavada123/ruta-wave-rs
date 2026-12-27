@@ -7,7 +7,7 @@ use rw_domain::catalog::{BrowseTarget, Credit};
 use rw_domain::{PlaylistId, VideoId};
 use url::Url;
 
-use crate::page::{add, call, mix_of, on_row, watch_url};
+use crate::page::{add, call, mix_of, move_row, on_row, watch_url};
 use crate::report::{PageMessage, QueueRow, Report, RowLink};
 use crate::title::clean;
 use crate::view::{
@@ -187,6 +187,7 @@ impl Engine {
                     | Command::SeekBy { .. }
                     | Command::Jump { .. }
                     | Command::Remove { .. }
+                    | Command::Move { .. }
                     | Command::PlayNext { .. }
             )
         {
@@ -214,6 +215,11 @@ impl Engine {
             Command::PlayNext { index, video_id } => {
                 vec![Effect::Run(on_row("playNext", index, &video_id))]
             }
+            Command::Move {
+                index,
+                video_id,
+                to,
+            } => vec![Effect::Run(move_row(index, &video_id, to))],
         }
     }
 
@@ -348,6 +354,7 @@ impl Engine {
             Report::Queue { offset, rows } => self.keep_queue(offset, rows),
             Report::Added { next, added, total } => self.added(next, added, total),
             Report::Removed => self.tell(QueueEvent::Removed),
+            Report::Moved => self.tell(QueueEvent::Moved),
             Report::Repeat { mode } => self.view.repeat = mode,
             Report::Shuffle { on } => self.view.shuffle = on,
             Report::Ad { on } => self.view.ad = on,

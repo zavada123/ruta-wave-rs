@@ -1135,7 +1135,7 @@ fn an_own_playlist_names_the_place_of_each_track() {
 fn a_move_names_the_place_it_comes_before() {
     let step = PlaylistMove {
         set_video_id: "AAAA".parse().unwrap(),
-        successor: "BBBB".parse().unwrap(),
+        successor: Some("BBBB".parse().unwrap()),
     };
     assert_eq!(
         playlists::reorder(&step),
@@ -1144,6 +1144,14 @@ fn a_move_names_the_place_it_comes_before() {
             "setVideoId": "AAAA",
             "movedSetVideoIdSuccessor": "BBBB",
         })
+    );
+    let last = PlaylistMove {
+        successor: None,
+        ..step
+    };
+    assert_eq!(
+        playlists::reorder(&last),
+        json!({ "action": "ACTION_MOVE_VIDEO_BEFORE", "setVideoId": "AAAA" })
     );
 }
 

@@ -93,6 +93,8 @@ pub enum Report {
     },
     /// A row was taken out of the queue.
     Removed,
+    /// A row of the queue went to another place.
+    Moved,
     /// What is queued. A long queue comes as the rows around the current one.
     Queue {
         /// Where the first of these rows stands in the page's queue.

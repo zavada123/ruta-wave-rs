@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
 
+import type { PlaylistMove, VideoId } from '../bindings';
+import type { Reorder } from '../entity/rows';
 import type { Choices } from '../library/choices';
 import type { MenuAnchor } from '../menu/context';
 import type { ListView, Removal } from './edits';
@@ -28,6 +30,14 @@ export interface PlaylistPrompts {
   readonly editDetails: (playlistId: string, details: Details) => void;
   /** Takes rows out of one's own playlist, in the order they stand in it. */
   readonly removeTracks: (playlistId: string, going: readonly Removal[], view: ListView) => void;
+  /** Changes the order of rows of one's own playlist. */
+  readonly moveTracks: (
+    playlistId: string,
+    reorder: Reorder,
+    apply: (moves: readonly PlaylistMove[]) => void,
+  ) => void;
+  /** Puts songs dropped on a list of the side into it; on the liked songs they are liked. */
+  readonly dropSongs: (list: ListedPlaylist, videoIds: readonly VideoId[]) => void;
   /** Asks what a new playlist is to be called; it starts with these tracks. */
   readonly create: (videoIds: readonly string[]) => void;
   /** Keeps a list in the library or gives it up, with `said` to be told and able to undo. */

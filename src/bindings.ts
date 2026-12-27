@@ -210,6 +210,14 @@ videoId: VideoId } |
 index: number; 
 /**  The track in it. */
 videoId: VideoId } | 
+/**  Move this row to another place of the queue. The playing row stays. */
+{ kind: "move"; 
+/**  Where the row stands in the page's queue. */
+index: number; 
+/**  The track in it. */
+videoId: VideoId; 
+/**  Where it is to stand. */
+to: number } | 
 /**  Move this row to right after the playing one. */
 { kind: "playNext"; 
 /**  Where the row stands in the page's queue. */
@@ -644,12 +652,12 @@ export type PlaylistDraft = {
 /**  A playlist. */
 export type PlaylistId = string;
 
-/**  Puts a place of a playlist in front of another one. */
+/**  Puts a place of a playlist in front of another one, or at the end. */
 export type PlaylistMove = {
 	/**  The place that moves. */
 	setVideoId: Token,
-	/**  The one it comes before. */
-	successor: Token,
+	/**  The one it comes before; none for the end of the list. */
+	successor?: Token | null,
 };
 
 /**  One place in a playlist. The same track has another one in every playlist. */
@@ -769,7 +777,9 @@ total: number } |
 /**  Nothing was added. */
 { kind: "addFailed" } | 
 /**  A row was taken out. */
-{ kind: "removed" };
+{ kind: "removed" } | 
+/**  A row went to another place. */
+{ kind: "moved" };
 
 /**  A row of the page's queue, as the page has it. */
 export type QueueRow = {
@@ -902,6 +912,8 @@ added: number;
 total: number } | 
 /**  A row was taken out of the queue. */
 { type: "removed" } | 
+/**  A row of the queue went to another place. */
+{ type: "moved" } | 
 /**  What is queued. A long queue comes as the rows around the current one. */
 { type: "queue"; 
 /**  Where the first of these rows stands in the page's queue. */
